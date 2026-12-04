@@ -768,7 +768,7 @@ const invoiceColumns = computed<TableColumn[]>(() => {
       },
       {
         key: 'invoice_date',
-        label: t('invoices.date'),
+        label: t('lorry_receipts.receipt_date'),
         thClass: 'extra',
         mobile: 'subtitle',
       },
@@ -817,7 +817,7 @@ const invoiceColumns = computed<TableColumn[]>(() => {
       },
       {
         key: 'invoice_date',
-        label: t('invoices.date'),
+        label: t('lr_receipts.lr_date'),
         thClass: 'extra',
         mobile: 'subtitle',
       },

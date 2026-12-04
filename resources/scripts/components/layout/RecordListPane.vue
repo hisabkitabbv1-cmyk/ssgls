@@ -17,8 +17,8 @@
     <div class="flex items-center gap-2 p-3 border-b border-line-light">
       <BaseInput
         :model-value="search ?? ''"
-        :placeholder="$t('general.search')"
-        :aria-label="$t('general.search')"
+        :placeholder="searchPlaceholder || $t('general.search')"
+        :aria-label="searchPlaceholder || $t('general.search')"
         type="search"
         container-class="flex-1"
         @update:model-value="onSearch"
@@ -92,6 +92,7 @@ export interface SortOption {
 
 interface Props {
   search?: string | null
+  searchPlaceholder?: string
   sortOptions?: SortOption[]
   sortField?: string | null
   ascending?: boolean
@@ -104,6 +105,7 @@ interface Props {
 
 withDefaults(defineProps<Props>(), {
   search: '',
+  searchPlaceholder: '',
   sortOptions: () => [],
   sortField: null,
   ascending: false,

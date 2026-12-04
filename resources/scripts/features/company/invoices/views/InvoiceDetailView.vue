@@ -94,7 +94,7 @@
             {{ invoiceData.customer.name }}
           </router-link>
         </BaseStat>
-        <BaseStat :label="$t('invoices.invoice_date')">
+        <BaseStat :label="detailDateLabel">
           {{ invoiceData.formatted_invoice_date }}
         </BaseStat>
         <BaseStat :label="$t(isReceiptMode ? (isLorryReceipt ? 'lorry_receipts.lorry_no' : receiptGroup + '.truck_no') : 'invoices.due_date')">
@@ -170,7 +170,7 @@
               <!-- An invoice receipt's net amount is its total; LR receipts keep their own figure. -->
               <BaseFormatMoney
                 v-if="isInvoiceReceipt ? invoiceData.total !== null : invoiceData.tr_net_amount !== null && invoiceData.tr_net_amount !== undefined"
-                :amount="isInvoiceReceipt ? invoiceData.total : invoiceData.tr_net_amount"
+                :amount="isInvoiceReceipt ? invoiceData.total : invoiceData.tr_net_amount * 100"
                 :currency="documentCurrency"
               />
               <span v-else>-</span>
@@ -218,6 +218,17 @@
             </dd>
           </div>
           <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.advance_amount') }}</dt>
+            <dd class="mt-1 font-medium text-heading">
+              <BaseFormatMoney
+                v-if="invoiceData.tr_advance_amount !== null && invoiceData.tr_advance_amount !== undefined"
+                :amount="invoiceData.tr_advance_amount"
+                :currency="documentCurrency"
+              />
+              <span v-else>-</span>
+            </dd>
+          </div>
+          <div v-if="!(Number(invoiceData.tr_final_amount_paid ?? 0) > 0)">
             <dt class="text-subtle">{{ $t('lorry_receipts.net_amount_payable') }}</dt>
             <dd class="mt-1 font-medium text-heading">
               <BaseFormatMoney
@@ -234,17 +245,6 @@
               <BaseFormatMoney
                 v-if="invoiceData.tr_final_amount_paid !== null && invoiceData.tr_final_amount_paid !== undefined"
                 :amount="invoiceData.tr_final_amount_paid"
-                :currency="documentCurrency"
-              />
-              <span v-else>-</span>
-            </dd>
-          </div>
-          <div>
-            <dt class="text-subtle">{{ $t('lorry_receipts.advance_amount') }}</dt>
-            <dd class="mt-1 font-medium text-heading">
-              <BaseFormatMoney
-                v-if="invoiceData.tr_advance_amount !== null && invoiceData.tr_advance_amount !== undefined"
-                :amount="invoiceData.tr_advance_amount"
                 :currency="documentCurrency"
               />
               <span v-else>-</span>
@@ -409,6 +409,7 @@
     <RecordListPane
       ref="listPane"
       :search="searchData.searchText"
+      :search-placeholder="sidebarSearchPlaceholder"
       :sort-options="sortOptions"
       :sort-field="searchData.orderByField"
       :ascending="getOrderBy"
@@ -425,8 +426,8 @@
         :key="invoice.id"
         :to="recordListPath(invoice)"
         :active="hasActiveUrl(invoice.id)"
-        :title="invoice.customer?.name ?? ''"
-        :subtitle="invoice.invoice_number"
+        :title="recordListTitle(invoice)"
+        :subtitle="recordListSubtitle(invoice)"
         :meta="invoice.formatted_invoice_date"
       >
         <template #badges>
@@ -612,6 +613,35 @@ function recordListPath(invoice: Invoice): string {
   return `/admin/invoices/${invoice.id}/view`
 }
 
+const sidebarSearchPlaceholder = computed<string>(() => {
+  if (receiptType.value === 'LR_RECEIPT') return t('lr_receipts.search_placeholder')
+  if (receiptType.value === 'INVOICE_RECEIPT') return t('invoice_receipts.search_placeholder')
+  if (receiptType.value === 'LORRY_RECEIPT') return t('lorry_receipts.search_placeholder')
+  return ''
+})
+
+const detailDateLabel = computed<string>(() => {
+  if (isLorryReceipt.value) return t('lorry_receipts.receipt_date')
+  if (receiptType.value === 'LR_RECEIPT') return t('lr_receipts.lr_date')
+  return t('invoices.invoice_date')
+})
+
+function recordListTitle(invoice: Invoice & Record<string, unknown>): string {
+  if (invoice.type === 'LORRY_RECEIPT') {
+    const lorryParty = [invoice.tr_paid_to, invoice.tr_broker_name, invoice.tr_owner_name]
+      .map((val) => String(val ?? '').trim())
+      .find((val) => val.length > 0)
+    if (lorryParty) return lorryParty
+  }
+  return invoice.customer?.name ?? ''
+}
+
+function recordListSubtitle(invoice: Invoice & Record<string, unknown>): string {
+  const num = invoice.invoice_number ?? ''
+  const vehicle = String(invoice.tr_truck_no ?? invoice.tr_lorry_no ?? '').trim()
+  return vehicle ? `${num} · ${vehicle}` : num
+}
+
 const invoiceList = ref<Invoice[] | null>(null)
 const currentPageNumber = ref<number>(1)
 const lastPageNumber = ref<number>(1)
@@ -743,16 +773,21 @@ function hasActiveUrl(id: number): boolean {
   return Number(route.params.id) === id
 }
 
+let listRequestSeq = 0
+
 async function loadInvoices(
   pageNumber?: number,
   fromScrollListener = false,
+  resetList = false,
 ): Promise<void> {
-  if (isLoading.value) return
+  if (isLoading.value && !resetList) return
 
+  const requestSeq = ++listRequestSeq
   const params: Record<string, unknown> = {}
 
-  if (searchData.searchText) {
-    params.search = searchData.searchText
+  const trimmedSearch = searchData.searchText?.trim() ?? ''
+  if (trimmedSearch !== '') {
+    params.search = trimmedSearch
   }
   if (searchData.orderBy != null) {
     params.orderBy = searchData.orderBy
@@ -769,13 +804,18 @@ async function loadInvoices(
     page: pageNumber,
     ...params,
   } as never).catch(() => null)
+
+  if (requestSeq !== listRequestSeq) return
   isLoading.value = false
 
   // A failed page is skipped, and the next scroll or search tries again
   if (!response) return
 
-  invoiceList.value = invoiceList.value ?? []
-  invoiceList.value = [...invoiceList.value, ...response.data.data]
+  if (resetList) {
+    invoiceList.value = [...response.data.data]
+  } else {
+    invoiceList.value = [...(invoiceList.value ?? []), ...response.data.data]
+  }
 
   currentPageNumber.value = pageNumber ?? 1
   lastPageNumber.value = response.data.meta.last_page
@@ -840,8 +880,7 @@ function onSearchText(value: string): void {
 function onSearched(): void {
   if (searchTimeout) clearTimeout(searchTimeout)
   searchTimeout = setTimeout(() => {
-    invoiceList.value = []
-    loadInvoices()
+    void loadInvoices(1, false, true)
   }, 500)
 }
 
@@ -850,8 +889,7 @@ function onSearched(): void {
 // note), since `loadInvoices()` alone only appends (it's built for
 // infinite-scroll pagination) and would duplicate already-loaded rows.
 function refreshInvoiceList(): void {
-  invoiceList.value = []
-  loadInvoices()
+  void loadInvoices(1, false, true)
 }
 
 function sortData(): void {

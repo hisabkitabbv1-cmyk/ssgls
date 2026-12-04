@@ -245,6 +245,15 @@
       "lr_empty_title": "No LR receipts due",
       "lr_empty_description": "LR receipts that still have money coming show up here."
     },
+    "recent_invoice_receipts_card": {
+      "title": "Recent Invoice Receipts",
+      "date": "Date",
+      "customer": "Customer",
+      "amount": "Amount",
+      "view_all": "View all",
+      "empty_title": "No invoice receipts yet",
+      "empty_description": "Invoice receipts you create show up here."
+    },
     "recent_estimate_card": {
       "title": "Recent estimates",
       "date": "Date",
@@ -285,7 +294,8 @@
       "estimates": "estimate | estimates",
       "invoice_receipts": "invoice receipt | invoice receipts",
       "lr_receipts": "LR receipt | LR receipts",
-      "lorry_receipts": "lorry receipt | lorry receipts"
+      "lorry_receipts": "lorry receipt | lorry receipts",
+      "quotations": "quotation | quotations"
     }
   },
   "tax_types": {
@@ -398,6 +408,10 @@
     "shipping_address": "Shipping Address",
     "copy_billing_address": "Copy from Billing",
     "copy_basic_info": "Copy from Basic Info",
+    "pick_from_contacts": "Choose from phone contacts",
+    "contact_no_phone": "The selected contact does not have a phone number.",
+    "contacts_picker_unsupported": "Phone contact picker is supported on compatible mobile browsers (such as Chrome on Android over HTTPS).",
+    "contacts_picker_failed": "Could not read the selected contact.",
     "no_customers": "No customers yet",
     "empty_description": "Add the people and businesses you bill, then invoice them in a few clicks.",
     "no_customers_found": "No customers found!",
@@ -608,6 +622,7 @@
   },
   "lr_receipts": {
     "title": "LR Receipts",
+    "search_placeholder": "Search LR no, customer, consignee, truck",
     "receipt": "LR Receipt | LR Receipts",
     "new_receipt": "New LR Receipt",
     "related_documents": "Related Documents",
@@ -657,6 +672,7 @@
     "empty_description": "Create your first lorry receipt to record a consignment",
     "receipt_number": "Docket No.",
     "receipt_date": "Docket Date",
+    "lr_date": "LR Date",
     "consignor": "Consignor",
     "consignee": "Consignee",
     "select_consignee": "Select consignee (delivery party)",
@@ -712,6 +728,7 @@
   },
   "invoice_receipts": {
     "download_receipt": "Download Invoice Receipt",
+    "search_placeholder": "Search receipt no, LR no, customer, truck",
     "filter_number": "Invoice Number",
     "title": "Invoice Receipts",
     "receipt": "Invoice Receipt | Invoice Receipts",
@@ -792,6 +809,7 @@
   },
   "lorry_receipts": {
     "download_receipt": "Download Lorry Receipt",
+    "search_placeholder": "Search challan no, LR no, truck, broker",
     "filter_number": "Challan Number",
     "title": "Lorry Receipts",
     "receipt": "Lorry Receipt | Lorry Receipts",
@@ -804,6 +822,7 @@
     "empty_description": "Create your first lorry receipt to record a lorry hire challan",
     "receipt_number": "Challan No.",
     "receipt_date": "Challan Date",
+    "party": "Supplier",
     "select_party": "Select Party (Owner / Driver / Broker)",
     "select_party_hint": "Select a party profile to auto-fill the Owner, Driver, and Broker details below.",
     "party_picker": "Select Party",
@@ -3140,6 +3159,7 @@
   "pdf_supplier_payments_label": "Supplier payments (including advances)",
   "pdf_supplier_refunds_label": "Supplier refunds",
   "pdf_cash_basis_note": "Cash view: payments and refunds are counted on their transaction dates. Supplier advances are included. See Purchases for costs by document date.",
+  "pdf_profit_loss_basis_note": "Income reflects billed Invoices and Invoice Receipts (net of Credit Notes) by document date. Expenses include recorded expenses and net supplier payments (including advances) on their transaction dates.",
   "page_help": {
     "dashboard": "Review the selected company’s key totals and recent activity. Change the period to explore another date range, or open Reports for a detailed breakdown.",
     "customers": "Manage the people and businesses you invoice. Open a customer to review their documents, payments, and outstanding balance.",

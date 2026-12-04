@@ -219,19 +219,43 @@ function clean_slug($model, $title, $companyId, $id = 0)
  * @param  Currency|null  $currency
  * @return string
  */
-function format_money_pdf($money, $currency = null)
+function format_currency_digits($amount, int $precision, string $decimalSeparator, string $thousandSeparator, ?string $currencyCode = null): string
 {
-    $amount = $money / 100;
+    $fixed = number_format(abs((float) $amount), $precision, '.', '');
+    $parts = explode('.', $fixed, 2);
+    $integerPart = $parts[0];
+    $fractionPart = $parts[1] ?? '';
+
+    if ($thousandSeparator !== '' && strlen($integerPart) > 3) {
+        if (strtoupper((string) $currencyCode) === 'INR') {
+            $lastThree = substr($integerPart, -3);
+            $prefix = substr($integerPart, 0, -3);
+            $groupedPrefix = strrev(implode($thousandSeparator, str_split(strrev($prefix), 2)));
+            $integerPart = $groupedPrefix.$thousandSeparator.$lastThree;
+        } else {
+            $integerPart = strrev(implode($thousandSeparator, str_split(strrev($integerPart), 3)));
+        }
+    }
+
+    return $precision > 0
+        ? $integerPart.$decimalSeparator.$fractionPart
+        : $integerPart;
+}
+
+function format_pdf_currency_amount($amount, $currency = null): string
+{
+    $amount = (float) $amount;
 
     // Quirk, deliberately preserved: with no currency in hand this falls back
     // to company 1's setting rather than to the amount's own company.
     $currency = $currency ?: Currency::findOrFail(CompanySetting::getSetting('currency', 1));
 
-    $digits = number_format(
-        abs($amount),
-        $currency->precision,
-        $currency->decimal_separator,
-        $currency->thousand_separator
+    $digits = format_currency_digits(
+        $amount,
+        (int) $currency->precision,
+        (string) $currency->decimal_separator,
+        (string) $currency->thousand_separator,
+        $currency->code ?? null
     );
 
     $symbol = '<span style="font-family: DejaVu Sans;">'.$currency->symbol.'</span>';
@@ -243,6 +267,11 @@ function format_money_pdf($money, $currency = null)
     $signed = $amount < 0 && preg_match('/[1-9]/', $digits) === 1;
 
     return $signed ? '-'.$rendered : $rendered;
+}
+
+function format_money_pdf($money, $currency = null)
+{
+    return format_pdf_currency_amount($money / 100, $currency);
 }
 
 /**

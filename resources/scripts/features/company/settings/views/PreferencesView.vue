@@ -142,41 +142,45 @@ async function updatePreferencesData(): Promise<void> {
 
   isSaving.value = true
 
-  const data = {
-    settings: { ...settingsForm } as Record<string, string>,
-  }
-  delete data.settings.link_expiry_days
-
-  if (companyStore.selectedCompanySettings.language !== settingsForm.language) {
-    const win = window as Record<string, unknown>
-    if (typeof win.loadLanguage === 'function') {
-      await (win.loadLanguage as (lang: string) => Promise<void>)(settingsForm.language)
+  try {
+    const data = {
+      settings: { ...settingsForm } as Record<string, string>,
     }
+    delete data.settings.link_expiry_days
+
+    if (companyStore.selectedCompanySettings.language !== settingsForm.language) {
+      const win = window as Record<string, unknown>
+      if (typeof win.loadLanguage === 'function') {
+        await (win.loadLanguage as (lang: string) => Promise<void>)(settingsForm.language)
+      }
+    }
+
+    await companyStore.updateCompanySettings({
+      data,
+      message: 'settings.preferences.updated_message',
+    })
+  } finally {
+    isSaving.value = false
   }
-
-  await companyStore.updateCompanySettings({
-    data,
-    message: 'settings.preferences.updated_message',
-  })
-
-  isSaving.value = false
 }
 
 async function submitData(): Promise<void> {
   isDataSaving.value = true
 
-  await companyStore.updateCompanySettings({
-    data: {
-      settings: {
-        link_expiry_days: settingsForm.link_expiry_days,
-        automatically_expire_public_links:
-          settingsForm.automatically_expire_public_links,
+  try {
+    await companyStore.updateCompanySettings({
+      data: {
+        settings: {
+          link_expiry_days: settingsForm.link_expiry_days,
+          automatically_expire_public_links:
+            settingsForm.automatically_expire_public_links,
+        },
       },
-    },
-    message: 'settings.preferences.updated_message',
-  })
-
-  isDataSaving.value = false
+      message: 'settings.preferences.updated_message',
+    })
+  } finally {
+    isDataSaving.value = false
+  }
 }
 </script>
 

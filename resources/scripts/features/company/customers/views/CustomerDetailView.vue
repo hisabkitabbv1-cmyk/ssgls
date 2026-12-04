@@ -143,14 +143,6 @@ function refreshData(): void {
               </span>
             </template>
 
-            <BaseDropdownItem
-              v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE)"
-              :to="`/admin/invoices/create?customer=${$route.params.id}`"
-            >
-              <BaseIcon name="DocumentTextIcon" class="w-5 h-5 me-3 text-subtle" />
-              {{ $t('invoices.new_invoice') }}
-            </BaseDropdownItem>
-
             <!-- HisabKitab feature — quick actions for the receipt and
                  quotation documents; the create views accept ?customer=. -->
             <BaseDropdownItem
@@ -183,14 +175,6 @@ function refreshData(): void {
             >
               <BaseIcon name="DocumentIcon" class="w-5 h-5 me-3 text-subtle" />
               {{ $t('estimates.new_quotation') }}
-            </BaseDropdownItem>
-
-            <BaseDropdownItem
-              v-if="userStore.hasAbilities(ABILITIES.CREATE_ESTIMATE)"
-              :to="`/admin/estimates/create?customer=${$route.params.id}`"
-            >
-              <BaseIcon name="DocumentIcon" class="w-5 h-5 me-3 text-subtle" />
-              {{ $t('estimates.new_estimate') }}
             </BaseDropdownItem>
 
             <BaseDropdownItem

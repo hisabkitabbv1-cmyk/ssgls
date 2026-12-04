@@ -152,9 +152,28 @@
                 }
             }
 
+            $minorUnitColumns = [
+                'tr_lorry_hire_amount',
+                'tr_other_charges_amount',
+                'tr_advance_amount',
+                'tr_detention_amount',
+                'tr_extra_hire_amount',
+                'tr_final_other_amount',
+                'tr_less_advance_other_branch_amount',
+                'tr_less_deduction_claims_amount',
+                'tr_net_amount_payable',
+                'tr_final_amount_paid',
+            ];
+
             // Check if column exists directly on the invoice model
             if (isset($invoice->$normalizedKey) && trim((string)$invoice->$normalizedKey) !== '') {
-                $value = $invoice->$normalizedKey;
+                $rawValue = $invoice->$normalizedKey;
+                if (in_array($normalizedKey, $minorUnitColumns, true) && is_numeric($rawValue)) {
+                    $rupees = ((float) $rawValue) / 100;
+                    $value = (float) (int) $rupees === $rupees ? (int) $rupees : $rupees;
+                } else {
+                    $value = $rawValue;
+                }
                 break;
             }
             
@@ -205,8 +224,9 @@
         }
 
         $amount = (float) $value;
+        $hasDecimals = abs($amount - round($amount)) > 0.0001;
 
-        return (string) ((float) (int) $amount === $amount ? (int) $amount : $amount);
+        return format_currency_digits($amount, $hasDecimals ? 2 : 0, '.', ',', 'INR');
     };
     $splitLines = function ($value, array $widths) {
         $value = trim(str_replace(["\r\n", "\r"], "\n", (string) $value));
@@ -255,12 +275,13 @@
         }
     };
     $rupeesInWords = fn ($value) => $value === '' || $value === null ? '' : trim($numberToWords(round((float) str_replace(',', '', (string) $value))).' Rupees Only');
-    $lorryHireAmount = $fv(['Lorry Hire', 'Lorry Hire Amount']);
-    $otherChargesAmount = $fv(['Add Other Charges', 'Other Charges Amount']);
-    $advanceAmount = $fv(['Advance Paid Rs', 'Advance Amount']);
     $lorryHireNumber = $number(['Lorry Hire', 'Lorry Hire Amount']);
     $otherChargesNumber = $number(['Add Other Charges', 'Other Charges Amount']);
-    $advanceNumber = $number(['Advance Paid Rs', 'Advance Amount']) ?? 0;
+    $advanceRawNumber = $number(['Advance Paid Rs', 'Advance Amount']);
+    $advanceNumber = $advanceRawNumber ?? 0;
+    $lorryHireAmount = $formatAmount($lorryHireNumber);
+    $otherChargesAmount = $formatAmount($otherChargesNumber);
+    $advanceAmount = $formatAmount($advanceRawNumber);
     $grossHireNumber = $number(['Gross Hire Amount', 'Gross Hire Rupees'])
         ?? $sumAmounts([$lorryHireNumber, $otherChargesNumber]);
     $grossHireRupees = $formatAmount($grossHireNumber);
@@ -271,16 +292,16 @@
     $balanceAmount = $formatAmount($balanceNumber);
     $grossHireRupeesOnly = $toUpper($fv('Gross Hire Rupees') ?: $rupeesInWords($grossHireRupees));
     $balanceRupeesOnly = $toUpper($fv('Balance Rupees Only') ?: $rupeesInWords($balanceAmount));
-    $detentionAmount = $fv(['Add Detention Rs.', 'Detention Amount']);
-    $extraHireAmount = $fv(['Extra Hire Rs', 'Extra Hire Amount']);
-    $finalOtherAmount = $fv(['Other Rs', 'Final Other Amount']);
-    $lessAdvanceOtherBranchAmount = $fv(['Less Adv. at other branch', 'Less Advance Other Branch Amount']);
-    $lessDeductionClaimsAmount = $fv(['Less Deduction for Claims', 'Less Deduction Claims Amount']);
     $detentionNumber = $number(['Add Detention Rs.', 'Detention Amount']);
     $extraHireNumber = $number(['Extra Hire Rs', 'Extra Hire Amount']);
     $finalOtherNumber = $number(['Other Rs', 'Final Other Amount']);
     $lessAdvanceOtherBranchNumber = $number(['Less Adv. at other branch', 'Less Advance Other Branch Amount']);
     $lessDeductionClaimsNumber = $number(['Less Deduction for Claims', 'Less Deduction Claims Amount']);
+    $detentionAmount = $formatAmount($detentionNumber);
+    $extraHireAmount = $formatAmount($extraHireNumber);
+    $finalOtherAmount = $formatAmount($finalOtherNumber);
+    $lessAdvanceOtherBranchAmount = $formatAmount($lessAdvanceOtherBranchNumber);
+    $lessDeductionClaimsAmount = $formatAmount($lessDeductionClaimsNumber);
     $hasFinalPaymentOperation = collect([
         $detentionNumber,
         $extraHireNumber,

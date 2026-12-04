@@ -29,7 +29,7 @@ const userStore = useUserStore()
 const dashboardStore = useDashboardStore()
 
 // [Hisabkitabb feature v1] the company's document-type switches.
-const { showInvoices, showInvoiceReceipts, showLrReceipts, showLorryReceipts, showEstimates } = useDocumentTypes()
+const { showInvoices, showInvoiceReceipts, showLrReceipts, showLorryReceipts, showEstimates, showQuotations } = useDocumentTypes()
 const { t } = useI18n()
 
 const presets = computed(() => yearPresets(t))
@@ -68,6 +68,9 @@ const counts = computed<Count[]>(() => {
   }
   if (userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE) && showEstimates.value) {
     list.push({ key: 'estimates', to: '/admin/estimates', value: stats.totalEstimateCount, label: t('dashboard.counts.estimates', stats.totalEstimateCount) })
+  }
+  if (userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE) && showQuotations.value) {
+    list.push({ key: 'quotations', to: '/admin/quotations', value: stats.totalQuotationCount, label: t('dashboard.counts.quotations', stats.totalQuotationCount) })
   }
 
   return list

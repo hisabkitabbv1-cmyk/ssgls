@@ -43,6 +43,7 @@ export interface DashboardResponse {
   total_lr_receipt_count: number
   total_lorry_receipt_count: number
   total_estimate_count: number
+  total_quotation_count?: number
   chart_data: ChartData
   total_sales: string
   total_receipts: string
@@ -54,6 +55,18 @@ export interface DashboardResponse {
     invoice_number: string
     due_amount: number
     formatted_due_date: string
+    customer?: {
+      id: number
+      name: string
+    }
+  }>
+  recent_invoice_receipts?: Array<{
+    id: number
+    invoice_number: string
+    total: number
+    due_amount: number
+    formattedInvoiceDate?: string
+    formatted_invoice_date?: string
     customer?: {
       id: number
       name: string

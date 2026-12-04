@@ -13,13 +13,11 @@ export interface CreateAction {
 }
 
 const ACTIONS: Array<CreateAction & { ability: string }> = [
-  // Hisabkitabb feature v1 changes — New Invoice opens Invoice Receipt creation;
-  // receipt quick-create entries follow.
-  { label: 'invoices.new_invoice', icon: 'DocumentTextIcon', to: '/admin/invoice-receipts/create', ability: ABILITIES.CREATE_INVOICE },
+  // Hisabkitabb feature v1 changes — receipt and quotation quick-create
+  // entries (plain New Invoice and New Estimate stay hidden).
+  { label: 'invoice_receipts.new_receipt', icon: 'DocumentDuplicateIcon', to: '/admin/invoice-receipts/create', ability: ABILITIES.CREATE_INVOICE },
   { label: 'lr_receipts.new_receipt', icon: 'TruckIcon', to: '/admin/lr-receipts/create', ability: ABILITIES.CREATE_INVOICE },
   { label: 'lorry_receipts.new_receipt', icon: 'ClipboardDocumentListIcon', to: '/admin/lorry-receipts/create', ability: ABILITIES.CREATE_INVOICE },
-  { label: 'estimates.new_estimate', icon: 'DocumentIcon', to: '/admin/estimates/create', ability: ABILITIES.CREATE_ESTIMATE },
-  // Hisabkitabb feature v1 changes — quotation quick create (rate card).
   { label: 'quotations.new_quotation', icon: 'ClipboardDocumentListIcon', to: '/admin/quotations/create', ability: ABILITIES.CREATE_ESTIMATE },
   { label: 'payments.new_payment', icon: 'CreditCardIcon', to: '/admin/payments/create', ability: ABILITIES.CREATE_PAYMENT },
   { label: 'expenses.new_expense', icon: 'CalculatorIcon', to: '/admin/expenses/create', ability: ABILITIES.CREATE_EXPENSE },

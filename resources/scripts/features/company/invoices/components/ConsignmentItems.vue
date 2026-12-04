@@ -114,12 +114,13 @@
               v-model="item.tr_rate"
               :placeholder="$t(rt('rate_placeholder'))"
               :content-loading="isLoading"
+              @update:model-value="recomputeAmount(item)"
             />
           </BaseInputGroup>
 
           <BaseInputGroup :label="$t(rt('other_charge'))" :content-loading="isLoading">
             <BaseInput
-              :model-value="toRupees(item.tr_other_charge)"
+              :model-value="chargeDisplay(item.tr_other_charge)"
               type="number"
               :content-loading="isLoading"
               @update:model-value="(value: string | number) => setCharge(item, 'tr_other_charge', value)"
@@ -128,7 +129,7 @@
 
           <BaseInputGroup :label="$t(rt('lr_charge'))" :content-loading="isLoading">
             <BaseInput
-              :model-value="toRupees(item.tr_lr_charge)"
+              :model-value="chargeDisplay(item.tr_lr_charge)"
               type="number"
               :content-loading="isLoading"
               @update:model-value="(value: string | number) => setCharge(item, 'tr_lr_charge', value)"
@@ -137,7 +138,7 @@
 
           <BaseInputGroup :label="$t(rt('dd_charge'))" :content-loading="isLoading">
             <BaseInput
-              :model-value="toRupees(item.tr_dd_charge)"
+              :model-value="chargeDisplay(item.tr_dd_charge)"
               type="number"
               :content-loading="isLoading"
               @update:model-value="(value: string | number) => setCharge(item, 'tr_dd_charge', value)"
@@ -213,11 +214,12 @@ const formData = computed<DocumentFormData>(
 // document totals follow without any special casing.
 // ----------------------------------------------------------------
 
-// Charges are stored as integer minor units (paise) and shown in rupees.
-function toRupees(value: number | null | undefined): string {
+// Rate and LR/DD/Other charges live directly in rupees (matching the DB
+// columns and Invoice Receipt PDF); only `price` and `total` use minor units.
+function chargeDisplay(value: number | null | undefined): string {
   return value === null || value === undefined || value === 0
     ? ''
-    : String(value / 100)
+    : String(value)
 }
 
 function setCharge(
@@ -225,15 +227,22 @@ function setCharge(
   field: 'tr_lr_charge' | 'tr_dd_charge' | 'tr_other_charge',
   value: string | number,
 ): void {
-  item[field] = value === '' || value === null ? null : Math.round(Number(value) * 100)
+  item[field] = value === '' || value === null ? null : Math.round(Number(value))
   recomputeAmount(item)
 }
 
 function recomputeAmount(item: DocumentItem): void {
-  const charges =
-    (item.tr_lr_charge ?? 0) + (item.tr_dd_charge ?? 0) + (item.tr_other_charge ?? 0)
-  item.price = charges
-  item.total = Math.round(charges * (item.quantity || 1))
+  const rateRaw = String(item.tr_rate ?? '').replace(/,/g, '').trim()
+  const rateParsed = rateRaw === '' ? 0 : Number(rateRaw)
+  const rateRupees = Number.isFinite(rateParsed) ? rateParsed : 0
+  const totalRupees =
+    rateRupees +
+    Number(item.tr_lr_charge ?? 0) +
+    Number(item.tr_dd_charge ?? 0) +
+    Number(item.tr_other_charge ?? 0)
+  const minorUnits = Math.round(totalRupees * 100)
+  item.price = minorUnits
+  item.total = Math.round(minorUnits * (item.quantity || 1))
 }
 
 function amountDisplay(item: DocumentItem): string {

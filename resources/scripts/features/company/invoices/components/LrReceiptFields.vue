@@ -470,30 +470,32 @@ const podRequiredValue = computed<string>({
 })
 
 // ----------------------------------------------------------------
-// Money fields: shown in major units, stored as integer minor units
+// Goods value & freight fields: stored directly in whole rupees (matching
+// legacy LR receipt rows and the PDF template) without * 100 scaling.
 // ----------------------------------------------------------------
 
-function moneyField(key: string) {
+function rupeeField(key: string) {
   return computed<number | ''>({
     get: () => {
       const value = (invoiceStore.newInvoice as unknown as Record<string, number | null>)[key]
-      return value === null || value === undefined || value === 0 ? '' : value / 100
+      return value === null || value === undefined || value === 0 ? '' : value
     },
     set: (value) => {
-      const parsed = value === '' || value === null ? null : Math.round(Number(value) * 100)
+      const parsed = value === '' || value === null ? null : Math.round(Number(value))
       ;(invoiceStore.newInvoice as unknown as Record<string, number | null>)[key] = parsed
     },
   })
 }
 
-const goodsValueRupees = moneyField('tr_goods_value')
-const basicFreightRupees = moneyField('tr_basic_freight')
-const hamaliRupees = moneyField('tr_hamali')
-const fovRupees = moneyField('tr_fov')
-const localCollectionRupees = moneyField('tr_local_collection')
-const doorDeliveryRupees = moneyField('tr_door_delivery')
-const docketChargeRupees = moneyField('tr_docket_charge')
-const netAmountRupees = moneyField('tr_net_amount')
+const goodsValueRupees = rupeeField('tr_goods_value')
+const basicFreightRupees = rupeeField('tr_basic_freight')
+const hamaliRupees = rupeeField('tr_hamali')
+const fovRupees = rupeeField('tr_fov')
+const localCollectionRupees = rupeeField('tr_local_collection')
+const doorDeliveryRupees = rupeeField('tr_door_delivery')
+const docketChargeRupees = rupeeField('tr_docket_charge')
+const otherChargeRupees = rupeeField('tr_other_charge')
+const netAmountRupees = rupeeField('tr_net_amount')
 
 // ----------------------------------------------------------------
 // Net amount: the sum of the seven freight charges, recalculated live
@@ -510,14 +512,15 @@ const chargeKeys = [
   'tr_other_charge',
 ] as const
 
-// Only an LR Receipt hides its line items: the freight sum is mirrored into
-// a single "Freight" item so the document's Sub Total and Total equal the
-// Net Amount. An invoice receipt keeps its own consignment lines.
+// Only an LR Receipt hides its line items: the freight sum (converted to
+// minor units/paise for the invoice ledger) is mirrored into a single "Freight"
+// item so the document's Sub Total and Total equal the Net Amount.
 const isLrReceiptKind = computed<boolean>(() => route.meta.documentType === 'LR_RECEIPT')
 
-function syncNetAmountToItems(netMinor: number): void {
+function syncNetAmountToItems(netRupees: number): void {
   if (!isLrReceiptKind.value) return
 
+  const netMinor = Math.round(netRupees * 100)
   const items = invoiceStore.newInvoice.items
   if (!Array.isArray(items)) return
 
@@ -566,8 +569,8 @@ watch(
   },
 )
 
-// A new receipt starts with a docket charge of 100 (minor units: ₹100 is
-// 10000) — never re-applied to an existing receipt being edited, and never
+// A new receipt starts with a docket charge of ₹100 (stored directly in
+// rupees) — never re-applied to an existing receipt being edited, and never
 // while the settings or the receipt content are still loading.
 const initializedInvoices = new WeakSet<object>()
 
@@ -585,7 +588,7 @@ function initDefaultCharges(): void {
     const charges = invoiceStore.newInvoice as unknown as Record<string, number | null>
 
     if (charges.tr_docket_charge === null || charges.tr_docket_charge === undefined) {
-      charges.tr_docket_charge = 10000
+      charges.tr_docket_charge = 100
     }
   }
 

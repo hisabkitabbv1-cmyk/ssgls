@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCustomerStore } from '../../features/company/customers/store'
 import { useModalStore } from '../../stores/modal.store'
 import { useUserStore } from '../../stores/user.store'
+import { customerService } from '../../api/services/customer.service'
 import { ABILITIES } from '../../config/abilities'
 import CustomerModal from '../../features/company/customers/components/CustomerModal.vue'
 
 interface Props {
   modelValue?: string | number | Record<string, unknown> | null
+  selectedCustomer?: Record<string, unknown> | null
   fetchAll?: boolean
   showAction?: boolean
   /** For an optional customer, such as on an expense */
@@ -17,6 +19,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
+  selectedCustomer: null,
   fetchAll: false,
   showAction: false,
   canDeselect: false,
@@ -38,6 +41,9 @@ const selectedCustomer = computed({
   },
 })
 
+const loadedOptionIds = new Set<number>()
+const resolvedCustomerCache = new Map<number, Record<string, unknown>>()
+
 async function searchCustomers(search: string) {
   const data: Record<string, unknown> = { search }
 
@@ -46,11 +52,15 @@ async function searchCustomers(search: string) {
   }
 
   const response = await customerStore.fetchCustomers(data)
-  const results = response.data ?? []
+  const results = [...(response.data ?? [])]
 
   // A customer just added here may sort past the first page of results
   if (created.value && !results.some((c: Record<string, unknown>) => c.id === created.value?.id)) {
     results.unshift(created.value as typeof results[0])
+  }
+
+  if (props.selectedCustomer?.id && !results.some((c: Record<string, unknown>) => c.id === props.selectedCustomer?.id)) {
+    results.unshift(props.selectedCustomer as typeof results[0])
   }
 
   if (results.length > 0 && customerStore.editCustomer) {
@@ -63,6 +73,39 @@ async function searchCustomers(search: string) {
     }
   }
 
+  const selectedId = typeof props.modelValue === 'number'
+    ? props.modelValue
+    : Number(props.modelValue || 0)
+
+  if (
+    !search &&
+    selectedId > 0 &&
+    !results.some((c: Record<string, unknown>) => Number(c.id) === selectedId)
+  ) {
+    let fallbackCustomer = resolvedCustomerCache.get(selectedId)
+    if (!fallbackCustomer) {
+      try {
+        const singleResponse = await customerService.get(selectedId)
+        if (singleResponse.data?.id) {
+          fallbackCustomer = singleResponse.data as unknown as Record<string, unknown>
+          resolvedCustomerCache.set(selectedId, fallbackCustomer)
+        }
+      } catch {
+        // Ignore if the customer no longer exists
+      }
+    }
+    if (fallbackCustomer) {
+      results.unshift(fallbackCustomer as typeof results[0])
+    }
+  }
+
+  loadedOptionIds.clear()
+  for (const item of results) {
+    if (item?.id) {
+      loadedOptionIds.add(Number(item.id))
+    }
+  }
+
   return results
 }
 
@@ -70,6 +113,21 @@ const created = ref<Record<string, unknown> | null>(null)
 
 // Remounting the select reloads its options, so the new customer shows by name
 const reloadKey = ref<number>(0)
+
+watch(
+  () => [props.modelValue, props.selectedCustomer?.id] as const,
+  ([modelVal, selectedObjId]) => {
+    const id = Number(modelVal || 0)
+    if (!id) return
+    if (selectedObjId && Number(selectedObjId) === id && !loadedOptionIds.has(id)) {
+      reloadKey.value++
+      return
+    }
+    if (!loadedOptionIds.has(id) && !props.selectedCustomer?.id) {
+      reloadKey.value++
+    }
+  },
+)
 
 function addCustomer(): void {
   customerStore.resetCurrentCustomer()

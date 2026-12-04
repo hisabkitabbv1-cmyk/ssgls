@@ -163,6 +163,12 @@ function openCustomerModal(): void {
     title: t('customers.add_customer'),
     componentName: 'CustomerModal',
     variant: 'md',
+    refreshData: (data: unknown) => {
+      const customer = data as { id?: number } | null
+      if (customer?.id) {
+        selectNewCustomer(customer.id)
+      }
+    },
   })
 }
 

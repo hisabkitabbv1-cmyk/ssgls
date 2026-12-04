@@ -72,7 +72,15 @@ class DashboardController extends Controller
             ->groupBy('type')
             ->pluck('aggregate', 'type');
 
-        $estimateCount = Estimate::query()->whereCompany()->count();
+        $estimateCount = Estimate::query()
+            ->whereCompany()
+            ->where(fn ($query) => $query->whereNull('template_name')->orWhere('template_name', '!=', 'quotation'))
+            ->count();
+
+        $quotationCount = Estimate::query()
+            ->whereCompany()
+            ->where('template_name', 'quotation')
+            ->count();
 
         $amountDue = Invoice::query()
             ->whereCompany()
@@ -91,6 +99,13 @@ class DashboardController extends Controller
         $recentDueInvoices = Invoice::with('customer')
             ->whereCompany()->where('base_due_amount', '>', 0)
             ->where('type', Invoice::TYPE_LR_RECEIPT)
+            ->take(5)
+            ->latest()
+            ->get();
+
+        $recentInvoiceReceipts = Invoice::with('customer')
+            ->whereCompany()
+            ->where('type', Invoice::TYPE_INVOICE_RECEIPT)
             ->take(5)
             ->latest()
             ->get();
@@ -115,8 +130,10 @@ class DashboardController extends Controller
             'total_lr_receipt_count' => (int) ($documentTypeCounts[Invoice::TYPE_LR_RECEIPT] ?? 0),
             'total_lorry_receipt_count' => (int) ($documentTypeCounts[Invoice::TYPE_LORRY_RECEIPT] ?? 0),
             'total_estimate_count' => $estimateCount,
+            'total_quotation_count' => $quotationCount,
 
             'recent_due_invoices' => BouncerFacade::can('view-invoice', Invoice::class) ? $recentDueInvoices : [],
+            'recent_invoice_receipts' => BouncerFacade::can('view-invoice', Invoice::class) ? $recentInvoiceReceipts : [],
             'recent_estimates' => BouncerFacade::can('view-estimate', Estimate::class) ? $recentEstimates : [],
 
             'chart_data' => $chartData,

@@ -48,7 +48,7 @@ class CompanySetting extends Model
         foreach ($settings as $option => $value) {
             self::updateOrCreate(
                 ['option' => $option, 'company_id' => $company_id],
-                ['option' => $option, 'company_id' => $company_id, 'value' => $value]
+                ['option' => $option, 'company_id' => $company_id, 'value' => $value ?? '']
             );
         }
     }

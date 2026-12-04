@@ -19,6 +19,7 @@ import { useCompanyStore } from '../../../../stores/company.store'
 import { useGlobalStore } from '../../../../stores/global.store'
 import { useNotificationStore } from '../../../../stores/notification.store'
 import CopyInputField from '@/scripts/features/company/customers/components/CopyInputField.vue'
+import PhoneContactButton from '@/scripts/features/company/customers/components/PhoneContactButton.vue'
 import { customerBaseUrl } from '@/scripts/utils/documents'
 
 // These stores are needed for auto-selecting customer after creation
@@ -131,10 +132,6 @@ const getCustomerPortalUrl = computed<string>(() => {
   return `${customerBaseUrl()}/${companyStore.selectedCompany?.slug}/customer/login`
 })
 
-function copyAddress(): void {
-  customerStore.copyAddress()
-}
-
 async function setInitialData(): Promise<void> {
   await Promise.all([
     globalStore.fetchCurrencies(),
@@ -150,7 +147,11 @@ async function setInitialData(): Promise<void> {
 async function submitCustomerData(): Promise<void> {
   v$.value.$touch()
 
-  if (v$.value.$invalid && customerStore.currentCustomer.email === '') {
+  if (
+    v$.value.$invalid &&
+    customerStore.currentCustomer.email === '' &&
+    customerStore.currentCustomer.enable_portal
+  ) {
     notificationStore.showNotification({
       type: 'error',
       message: t('settings.notification.please_enter_email'),
@@ -301,7 +302,13 @@ function closeCustomerModal(): void {
                     type="text"
                     name="phone"
                     class="mt-1 md:mt-0"
-                  />
+                  >
+                    <template #right>
+                      <PhoneContactButton
+                        @select="customerStore.currentCustomer.phone = $event"
+                      />
+                    </template>
+                  </BaseInput>
                 </BaseInputGroup>
 
                 <BaseInputGroup
@@ -390,6 +397,17 @@ function closeCustomerModal(): void {
           </BaseTab>
 
           <BaseTab :title="$t('customers.billing_address')">
+            <div class="flex justify-end mb-3">
+              <BaseButton
+                variant="primary-outline"
+                type="button"
+                size="xs"
+                @click="customerStore.copyBasicInfoToBilling()"
+              >
+                {{ $t('customers.copy_basic_info') }}
+              </BaseButton>
+            </div>
+
             <BaseInputGrid layout="one-column">
               <BaseInputGroup :label="$t('customers.name')">
                 <BaseInput
@@ -478,127 +496,20 @@ function closeCustomerModal(): void {
                   type="text"
                   name="phone"
                   class="mt-1 md:mt-0"
-                />
+                >
+                  <template #right>
+                    <PhoneContactButton
+                      @select="
+                        customerStore.currentCustomer.billing.phone = $event
+                      "
+                    />
+                  </template>
+                </BaseInput>
               </BaseInputGroup>
 
               <BaseInputGroup :label="$t('customers.zip_code')">
                 <BaseInput
                   v-model="customerStore.currentCustomer.billing.zip"
-                  type="text"
-                  class="mt-1 md:mt-0"
-                />
-              </BaseInputGroup>
-            </BaseInputGrid>
-          </BaseTab>
-
-          <BaseTab :title="$t('customers.shipping_address')">
-            <div class="grid md:grid-cols-12">
-              <div class="flex justify-end col-span-12">
-                <BaseButton
-                  variant="primary"
-                  type="button"
-                  size="xs"
-                  @click="copyAddress"
-                >
-                  {{ $t('customers.copy_billing_address') }}
-                </BaseButton>
-              </div>
-            </div>
-
-            <BaseInputGrid layout="one-column">
-              <BaseInputGroup :label="$t('customers.name')">
-                <BaseInput
-                  v-model="customerStore.currentCustomer.shipping.name"
-                  type="text"
-                  class="mt-1 md:mt-0"
-                />
-              </BaseInputGroup>
-
-              <BaseInputGroup :label="$t('customers.country')">
-                <BaseMultiselect
-                  v-model="customerStore.currentCustomer.shipping.country_id"
-                  :options="globalStore.countries"
-                  :searchable="true"
-                  :show-labels="false"
-                  :allow-empty="false"
-                  :placeholder="$t('general.select_country')"
-                  track-by="name"
-                  class="mt-1 md:mt-0"
-                  label="name"
-                  value-prop="id"
-                />
-              </BaseInputGroup>
-
-              <BaseInputGroup :label="$t('customers.state')">
-                <BaseInput
-                  v-model="customerStore.currentCustomer.shipping.state"
-                  type="text"
-                  name="shippingState"
-                  class="mt-1 md:mt-0"
-                />
-              </BaseInputGroup>
-
-              <BaseInputGroup :label="$t('customers.city')">
-                <BaseInput
-                  v-model="customerStore.currentCustomer.shipping.city"
-                  type="text"
-                  name="shippingCity"
-                  class="mt-1 md:mt-0"
-                />
-              </BaseInputGroup>
-
-              <BaseInputGroup
-                :label="$t('customers.address')"
-                :error="
-                  v$.shipping.address_street_1.$error &&
-                  v$.shipping.address_street_1.$errors[0].$message
-                "
-              >
-                <BaseTextarea
-                  v-model="
-                    customerStore.currentCustomer.shipping.address_street_1
-                  "
-                  :placeholder="$t('general.street_1')"
-                  rows="2"
-                  cols="50"
-                  class="mt-1 md:mt-0"
-                  :invalid="v$.shipping.address_street_1.$error"
-                  @input="v$.shipping.address_street_1.$touch()"
-                />
-              </BaseInputGroup>
-            </BaseInputGrid>
-
-            <BaseInputGrid layout="one-column">
-              <BaseInputGroup
-                :error="
-                  v$.shipping.address_street_2.$error &&
-                  v$.shipping.address_street_2.$errors[0].$message
-                "
-              >
-                <BaseTextarea
-                  v-model="
-                    customerStore.currentCustomer.shipping.address_street_2
-                  "
-                  :placeholder="$t('general.street_2')"
-                  rows="2"
-                  cols="50"
-                  :invalid="v$.shipping.address_street_2.$error"
-                  @input="v$.shipping.address_street_2.$touch()"
-                />
-              </BaseInputGroup>
-
-              <BaseInputGroup :label="$t('customers.phone')">
-                <BaseInput
-                  v-model.trim="customerStore.currentCustomer.shipping.phone"
-                  type="text"
-                  name="phone"
-                  class="mt-1 md:mt-0"
-                />
-              </BaseInputGroup>
-
-              <BaseInputGroup :label="$t('customers.zip_code')">
-                <BaseInput
-                  v-model="customerStore.currentCustomer.shipping.zip"
                   type="text"
                   class="mt-1 md:mt-0"
                 />

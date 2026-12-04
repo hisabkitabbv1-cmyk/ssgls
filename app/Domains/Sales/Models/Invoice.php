@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Nwidart\Modules\Facades\Module;
 use Spatie\MediaLibrary\HasMedia;
@@ -527,21 +528,69 @@ class Invoice extends Model implements HasMedia
     }
 
     /**
-     * Keep only documents whose contact matches every whitespace-separated
-     * term, a term counting as matched when it turns up in the display name,
-     * the contact person or the company name.
+     * Keep only documents matching every whitespace-separated term across
+     * document number, customer/consignee details, transport header fields
+     * (truck/lorry no, bilty list, party invoice, route, broker/driver/paid-to),
+     * or consignment item lines (LR/docket number, line truck/party invoice).
      */
     public function scopeWhereSearch($query, $search)
     {
-        $terms = explode(' ', $search);
+        $terms = preg_split('/\s+/', trim((string) $search), -1, PREG_SPLIT_NO_EMPTY);
+        if (! $terms) {
+            return $query;
+        }
+
+        $headerSearchColumns = array_values(array_intersect(
+            Schema::connection($this->getConnectionName())->getColumnListing($this->getTable()),
+            [
+                'invoice_number',
+                'reference_number',
+                'tr_truck_no',
+                'tr_lorry_no',
+                'tr_party_invoice_no',
+                'tr_received_no_bilties',
+                'tr_from_name',
+                'tr_to_name',
+                'tr_eway_bill_no',
+                'tr_paid_to',
+                'tr_final_paid_to',
+                'tr_broker_name',
+                'tr_owner_name',
+                'tr_driver_name',
+                'tr_consignor',
+                'tr_consignee',
+            ]
+        ));
 
         foreach ($terms as $term) {
-            $query->whereHas('customer', function ($contact) use ($term) {
-                $needle = '%'.$term.'%';
+            $needle = '%'.$term.'%';
 
-                $contact->where('name', 'LIKE', $needle)
-                    ->orWhere('contact_name', 'LIKE', $needle)
-                    ->orWhere('company_name', 'LIKE', $needle);
+            $query->where(function ($group) use ($needle, $headerSearchColumns): void {
+                foreach ($headerSearchColumns as $index => $column) {
+                    $method = $index === 0 ? 'where' : 'orWhere';
+                    $group->$method($this->qualifyColumn($column), 'LIKE', $needle);
+                }
+
+                $group->orWhereHas('customer', function ($contact) use ($needle): void {
+                    $contact->where('name', 'LIKE', $needle)
+                        ->orWhere('contact_name', 'LIKE', $needle)
+                        ->orWhere('company_name', 'LIKE', $needle);
+                });
+
+                $group->orWhereHas('consigneeCustomer', function ($contact) use ($needle): void {
+                    $contact->where('name', 'LIKE', $needle)
+                        ->orWhere('contact_name', 'LIKE', $needle)
+                        ->orWhere('company_name', 'LIKE', $needle);
+                });
+
+                $group->orWhereHas('items', function ($item) use ($needle): void {
+                    $item->where('tr_consignment_number', 'LIKE', $needle)
+                        ->orWhere('tr_truck_no', 'LIKE', $needle)
+                        ->orWhere('tr_party_inv_no', 'LIKE', $needle)
+                        ->orWhere('tr_from_name', 'LIKE', $needle)
+                        ->orWhere('tr_to_name', 'LIKE', $needle)
+                        ->orWhere('name', 'LIKE', $needle);
+                });
             });
         }
     }
@@ -639,17 +688,16 @@ class Invoice extends Model implements HasMedia
 
     /**
      * HisabKitab feature — narrow to the documents customers owe money on:
-     * plain invoices and the customer-facing receipt kinds. A lorry receipt
-     * (challan) is left out — what it owes sits on the purchases side, as a
-     * bill to the lorry owner — and a credit note never carries a due amount
-     * of its own.
+     * plain invoices and invoice receipts only. An LR receipt is a consignment
+     * note whose freight is billed on an invoice receipt, so counting it too
+     * would count receivables twice; a lorry receipt (challan) owes on the
+     * purchases side, and a credit note never carries a due amount of its own.
      */
     public function scopeWhereSalesDocument($query)
     {
         $query->whereIn($this->qualifyColumn('type'), [
             self::TYPE_INVOICE,
             self::TYPE_INVOICE_RECEIPT,
-            self::TYPE_LR_RECEIPT,
         ]);
     }
 

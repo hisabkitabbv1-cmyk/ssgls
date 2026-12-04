@@ -99,10 +99,10 @@ test('another company\'s invoices stay out of the figures', function () {
     expect(dashboardReceivables())->toEqual($before);
 });
 
-// HisabKitab feature — the transport receipt kinds. A customer-facing receipt
-// (invoice receipt, LR receipt) is owed exactly like an invoice; a challan is
-// not owed by the customer at all, and its lorry hire must not read as sales.
-test('customer-facing receipt kinds are receivables', function () {
+// HisabKitab feature — only invoice receipts and plain invoices count toward
+// customer receivables; an LR receipt is a consignment note whose freight is
+// billed on an invoice receipt, and a challan sits on the purchases side.
+test('customer invoice receipts are receivables while lr receipts stay out', function () {
     $before = dashboardReceivables();
 
     dashboardReceivable('2026-06-14', 1500, ['type' => Invoice::TYPE_INVOICE_RECEIPT]);
@@ -110,9 +110,9 @@ test('customer-facing receipt kinds are receivables', function () {
 
     $after = dashboardReceivables();
 
-    expect($after['overdue'] - $before['overdue'])->toBe(4000)
-        ->and($after['overdue_count'] - $before['overdue_count'])->toBe(2)
-        ->and($after['outstanding'] - $before['outstanding'])->toBe(4000);
+    expect($after['overdue'] - $before['overdue'])->toBe(1500)
+        ->and($after['overdue_count'] - $before['overdue_count'])->toBe(1)
+        ->and($after['outstanding'] - $before['outstanding'])->toBe(1500);
 });
 
 test('a challan stays out of the receivables, the counts and the sales', function () {

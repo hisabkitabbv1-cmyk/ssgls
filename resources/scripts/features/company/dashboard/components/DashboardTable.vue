@@ -31,7 +31,7 @@ const { t } = useI18n()
 const userStore = useUserStore()
 
 // [Hisabkitabb feature v1] the company's document-type switches.
-const { showEstimates } = useDocumentTypes()
+const { showEstimates, showInvoiceReceipts } = useDocumentTypes()
 
 const invoiceTableComponent = ref<InstanceType<typeof Object> | null>(null)
 const estimateTableComponent = ref<InstanceType<typeof Object> | null>(null)
@@ -50,6 +50,32 @@ const dueInvoiceColumns = computed<TableColumn[]>(() => [
   {
     key: 'due_amount',
     label: t('dashboard.recent_invoices_card.amount_due'),
+    align: 'end',
+    mobile: 'trailing',
+  },
+  {
+    key: 'actions',
+    tdClass: 'text-end text-sm font-medium w-12',
+    thClass: 'text-end',
+    sortable: false,
+    mobile: 'actions',
+  },
+])
+
+const recentInvoiceReceiptColumns = computed<TableColumn[]>(() => [
+  {
+    key: 'user',
+    label: t('dashboard.recent_invoice_receipts_card.customer'),
+    mobile: 'title',
+  },
+  {
+    key: 'formattedInvoiceDate',
+    label: t('dashboard.recent_invoice_receipts_card.date'),
+    mobile: 'subtitle',
+  },
+  {
+    key: 'total',
+    label: t('dashboard.recent_invoice_receipts_card.amount'),
     align: 'end',
     mobile: 'trailing',
   },
@@ -92,6 +118,10 @@ const recentEstimateColumns = computed<TableColumn[]>(() => [
 // follow their routes.
 function invoiceLink(row: { id?: number | string }): string {
   return `/admin/lr-receipts/${row.id}/view`
+}
+
+function invoiceReceiptLink(row: { id?: number | string }): string {
+  return `/admin/invoice-receipts/${row.id}/view`
 }
 
 function estimateLink(row: { id?: number | string }): string {
@@ -210,6 +240,86 @@ const canCreateInvoiceFromEstimate = computed(() => userStore.hasAbilities(ABILI
                     <BaseIcon name="PlusIcon" :class="slotProps.class" />
                   </template>
                   {{ $t('lr_receipts.new_receipt') }}
+                </BaseButton>
+              </template>
+            </BaseEmptyPlaceholder>
+          </template>
+        </BaseTable>
+      </div>
+
+      <!-- Recent Invoice Receipts -->
+      <div
+        v-if="userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && showInvoiceReceipts"
+        class="recent-invoice-receipts"
+      >
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="flex items-center gap-2.5 font-semibold text-section text-heading">
+            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-50 text-primary-600" aria-hidden="true">
+              <BaseIcon name="DocumentDuplicateIcon" class="w-4.5 h-4.5" />
+            </span>
+            {{ $t('dashboard.recent_invoice_receipts_card.title') }}
+          </h2>
+
+          <router-link
+            to="/admin/invoice-receipts"
+            class="text-sm font-medium rounded-md text-primary-600 hover:text-primary-700 focus-visible:outline-2"
+          >
+            {{ $t('dashboard.recent_invoice_receipts_card.view_all') }}
+          </router-link>
+        </div>
+
+        <BaseTable
+          :data="dashboardStore.recentInvoiceReceipts"
+          :columns="recentInvoiceReceiptColumns"
+          :loading="!dashboardStore.isDashboardDataLoaded"
+          :row-to="invoiceReceiptLink"
+        >
+          <template #cell-user="{ row }">
+            <router-link
+              :to="{ path: `invoice-receipts/${row.data.id}/view` }"
+              class="font-medium text-heading hover:text-primary-600"
+            >
+              {{ row.data.customer?.name ?? "-" }}
+            </router-link>
+          </template>
+
+          <template #cell-total="{ row }">
+            <BaseFormatMoney
+              :amount="row.data.total"
+              :currency="row.data.customer?.currency"
+            />
+          </template>
+
+          <template
+            v-if="hasAtleastOneInvoiceAbility()"
+            #cell-actions="{ row }"
+          >
+            <InvoiceDropdown
+              :row="row.data"
+              :table="invoiceTableComponent"
+              :can-edit="canEditInvoice"
+              :can-view="canViewInvoice"
+              :can-create="canCreateInvoice"
+              :can-delete="canDeleteInvoice"
+              :can-send="canSendInvoice"
+              :can-create-payment="canCreatePayment"
+              :can-create-estimate="canCreateEstimate"
+            />
+          </template>
+          <template #empty>
+            <BaseEmptyPlaceholder
+              compact
+              art="due"
+              :ghost="3"
+              :title="$t('dashboard.recent_invoice_receipts_card.empty_title')"
+              :description="$t('dashboard.recent_invoice_receipts_card.empty_description')"
+            >
+              <template v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE)" #actions>
+                <BaseButton size="sm" variant="primary-outline" @click="$router.push('/admin/invoice-receipts/create')">
+                  <template #left="slotProps">
+                    <BaseIcon name="PlusIcon" :class="slotProps.class" />
+                  </template>
+                  {{ $t('invoice_receipts.new_receipt') }}
                 </BaseButton>
               </template>
             </BaseEmptyPlaceholder>

@@ -86,16 +86,23 @@ class UpdateSettingsRequest extends FormRequest
     }
 
     /**
-     * An emptied payment link arrives as null (ConvertEmptyStringsToNull),
-     * and a setting cannot hold null, so it is stored as an empty string:
-     * no link.
+     * An emptied setting arrives as null (ConvertEmptyStringsToNull),
+     * and `company_settings.value` cannot hold null, so normalize null
+     * values back to an empty string before saving.
      */
     protected function passedValidation(): void
     {
         $settings = $this->input('settings');
 
-        if (array_key_exists(InvoicePaymentLinks::SETTING, $settings) && $settings[InvoicePaymentLinks::SETTING] === null) {
-            $this->merge(['settings' => [...$settings, InvoicePaymentLinks::SETTING => '']]);
+        if (! is_array($settings)) {
+            return;
         }
+
+        $normalized = array_map(
+            fn (mixed $value): mixed => $value === null ? '' : $value,
+            $settings,
+        );
+
+        $this->merge(['settings' => $normalized]);
     }
 }

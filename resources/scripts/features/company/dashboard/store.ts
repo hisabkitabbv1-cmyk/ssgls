@@ -17,6 +17,7 @@ export interface DashboardStats {
   totalLrReceiptCount: number
   totalLorryReceiptCount: number
   totalEstimateCount: number
+  totalQuotationCount: number
 }
 
 export interface DashboardChartData {
@@ -33,6 +34,24 @@ export interface DueInvoice {
   due_amount: number
   formattedDueDate: string
   formatted_due_date: string
+  customer: {
+    id: number
+    name: string
+    currency?: {
+      id: number
+      code: string
+      symbol: string
+    }
+  }
+}
+
+export interface RecentInvoiceReceipt {
+  id: number
+  invoice_number: string
+  total: number
+  due_amount: number
+  formattedInvoiceDate: string
+  formatted_invoice_date?: string
   customer: {
     id: number
     name: string
@@ -73,6 +92,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     totalLrReceiptCount: 0,
     totalLorryReceiptCount: 0,
     totalEstimateCount: 0,
+    totalQuotationCount: 0,
   })
 
   const chartData = ref<DashboardChartData>({
@@ -100,6 +120,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const totalNetIncome = ref<number>(0)
 
   const recentDueInvoices = ref<DueInvoice[]>([])
+  const recentInvoiceReceipts = ref<RecentInvoiceReceipt[]>([])
   const recentEstimates = ref<RecentEstimate[]>([])
 
   const isDashboardDataLoaded = ref<boolean>(false)
@@ -134,6 +155,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
       stats.value.totalLrReceiptCount = response.total_lr_receipt_count ?? 0
       stats.value.totalLorryReceiptCount = response.total_lorry_receipt_count ?? 0
       stats.value.totalEstimateCount = response.total_estimate_count ?? 0
+      stats.value.totalQuotationCount = response.total_quotation_count ?? 0
 
       if (response.receivables) {
         receivables.value = response.receivables
@@ -160,6 +182,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
       // Table Data
       recentDueInvoices.value = (response.recent_due_invoices ?? []) as unknown as DueInvoice[]
+      recentInvoiceReceipts.value = (response.recent_invoice_receipts ?? []) as unknown as RecentInvoiceReceipt[]
       recentEstimates.value = (response.recent_estimates ?? []) as unknown as RecentEstimate[]
 
       isDashboardDataLoaded.value = true
@@ -186,6 +209,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     totalExpenses,
     totalNetIncome,
     recentDueInvoices,
+    recentInvoiceReceipts,
     recentEstimates,
     isDashboardDataLoaded,
     loadError,

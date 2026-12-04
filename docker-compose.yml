@@ -38,6 +38,9 @@ services:
       - APP_URL=https://hisabkitabb.in
       - FORCE_HTTPS=true
       - TRUSTED_PROXIES=*
+      - INVOICESHELF_POWERED_BY=true
+      - INVOICESHELF_POWERED_BY_NAME=HisabKitabb
+      - INVOICESHELF_POWERED_BY_URL=/brand
       - DB_CONNECTION=mysql
       - DB_HOST=database
       - DB_PORT=3306

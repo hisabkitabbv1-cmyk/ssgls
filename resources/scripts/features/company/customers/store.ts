@@ -114,12 +114,51 @@ export const useCustomerStore = defineStore('customer', () => {
   }
 
   // HisabKitab feature
+  function resolveCountryIdFromCurrency(currencyId: number | null): number | null {
+    const globalStore = useGlobalStore()
+    const companyStore = useCompanyStore()
+    const countries = globalStore.countries
+
+    if (!countries.length) {
+      return companyStore.selectedCompany?.address?.country_id ?? null
+    }
+
+    if (currencyId) {
+      const currency = globalStore.currencies.find((item) => item.id === currencyId)
+
+      if (currency) {
+        const codePrefix = currency.code?.slice(0, 2).toUpperCase()
+        if (codePrefix) {
+          const byCode = countries.find((country) => country.code?.toUpperCase() === codePrefix)
+          if (byCode) {
+            return byCode.id
+          }
+        }
+
+        const currencyName = currency.name?.toLowerCase() ?? ''
+        const byName = [...countries]
+          .filter((country) => country.name && currencyName.includes(country.name.toLowerCase()))
+          .sort((a, b) => b.name.length - a.name.length)[0]
+        if (byName) {
+          return byName.id
+        }
+      }
+    }
+
+    return companyStore.selectedCompany?.address?.country_id ?? null
+  }
+
   function copyBasicInfoToBilling(): void {
     const customer = currentCustomer.value
 
     if (customer.billing) {
       customer.billing.name = customer.name ?? ''
       customer.billing.phone = customer.phone ?? ''
+
+      const matchedCountryId = resolveCountryIdFromCurrency(customer.currency_id)
+      if (matchedCountryId) {
+        customer.billing.country_id = matchedCountryId
+      }
     }
   }
 

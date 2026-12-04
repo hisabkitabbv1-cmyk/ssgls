@@ -617,16 +617,76 @@
         if (! $customer) {
             return '';
         }
-        $address = $customer->billingAddress ?: ($customer->shippingAddress ?: $customer->addresses?->first());
-        if (! $address) {
+
+        $candidates = collect([
+            $customer->billingAddress,
+            $customer->shippingAddress,
+        ])->merge($customer->addresses ?? collect())->filter();
+
+        foreach ($candidates as $address) {
+            $street = array_filter([$address->address_street_1, $address->address_street_2], fn ($v) => trim((string) $v) !== '');
+            $cityState = implode(', ', array_filter([$address->city, $address->state], fn ($v) => trim((string) $v) !== ''));
+            $cityStateZip = trim($cityState . ($address->zip ? ' ' . trim((string) $address->zip) : ''));
+
+            $lines = array_merge($street, array_filter([$cityStateZip], fn ($v) => trim((string) $v) !== ''));
+            $formatted = implode("\n", array_filter(array_map('trim', $lines), fn ($v) => $v !== ''));
+
+            if ($formatted !== '') {
+                return $formatted;
+            }
+        }
+
+        return '';
+    };
+
+    $customerPhone = function ($customer): string {
+        if (! $customer) {
             return '';
         }
-        $street = array_filter([$address->address_street_1, $address->address_street_2]);
-        $cityState = implode(', ', array_filter([$address->city, $address->state]));
-        $cityStateZip = trim($cityState . ($address->zip ? ' ' . $address->zip : ''));
 
-        $lines = array_merge($street, array_filter([$cityStateZip]));
-        return implode("\n", array_filter(array_map('trim', $lines)));
+        $candidates = [
+            $customer->phone,
+            $customer->billingAddress?->phone,
+            $customer->shippingAddress?->phone,
+        ];
+
+        foreach ($customer->addresses ?? [] as $address) {
+            $candidates[] = $address->phone ?? null;
+        }
+
+        foreach ($candidates as $candidate) {
+            $value = trim((string) $candidate);
+            if ($value !== '') {
+                return $value;
+            }
+        }
+
+        return '';
+    };
+
+    $customerGstin = function ($customer) use ($fieldValue): string {
+        if (! $customer) {
+            return '';
+        }
+
+        $candidates = [
+            $customer->tax_id,
+            $customer->billingAddress?->tax_id,
+            $customer->shippingAddress?->tax_id,
+        ];
+
+        foreach ($customer->addresses ?? [] as $address) {
+            $candidates[] = $address->tax_id ?? null;
+        }
+
+        foreach ($candidates as $candidate) {
+            $value = trim((string) $candidate);
+            if ($value !== '') {
+                return $value;
+            }
+        }
+
+        return trim((string) $fieldValue($customer->fields ?? [], ['gstin', 'gst_no', 'gstin_no', 'gst']));
     };
 
     $parseParty = function ($partyText) {
@@ -649,14 +709,21 @@
         return $item ? $fieldValue($item->fields ?? [], $keys) : '';
     };
 
-    $moneyText = function ($paise) use ($invoice) {
-        if (! $paise) {
+    $moneyText = function ($rupees) use ($invoice) {
+        if (! $rupees || (float) $rupees <= 0) {
             return '';
         }
 
-        $currency = $invoice->customer ? $invoice->customer->currency : null;
+        $currency = ($invoice->customer ? $invoice->customer->currency : null)
+            ?: \App\Domains\Money\Models\Currency::find(
+                \App\Domains\Accounts\Models\CompanySetting::getSetting('currency', $invoice->company_id ?: 1)
+            );
 
-        return format_money_pdf((int) round($paise), $currency);
+        if (! $currency) {
+            return format_currency_digits((float) $rupees, 2, '.', ',', 'INR');
+        }
+
+        return format_pdf_currency_amount((float) $rupees, $currency);
     };
 
     $companyName = $invoiceField(['company_name']) ?: ($invoice->company?->name ?: '');
@@ -755,8 +822,8 @@
         + $numericField($docketCharge)
         + $numericField($otherCharge)
         + $numericField($fov)
-    ) * 100;
-    $storedNet = $numericField($invoiceField(['net_amount'])) * 100;
+    );
+    $storedNet = $numericField($invoiceField(['net_amount']));
     $netAmount = $calculatedNet > 0 ? $calculatedNet : ($storedNet > 0 ? $storedNet : 0);
 
     $modeOfPayment = $toUpper($invoiceField(['mode_of_payment']) ?: 'TO PAY');
@@ -776,6 +843,7 @@
 
     // Consignor (Customer)
     $consignorCustomer = $invoice->customer;
+    $consignorCustomer?->loadMissing(['addresses', 'billingAddress', 'shippingAddress', 'fields.customField']);
     $parsedConsignor = $parseParty($invoiceField(['consignor', 'tr_consignor']));
     $consignorName = $toUpper($consignorCustomer?->name ?: ($parsedConsignor['name'] ?: ''));
     $consignorAddrFromCust = $formatAddress($consignorCustomer);
@@ -783,14 +851,15 @@
         ? $consignorAddrFromCust
         : ($parsedConsignor['address'] ?: $consignorAddrFromCust));
     $consignorPhone = $toUpper($invoiceField(['consignor_phone', 'consignor_phone_no', 'tr_consignor_phone'])
-        ?: ($consignorCustomer?->phone ?: ($consignorCustomer?->billingAddress?->phone ?: '')));
+        ?: $customerPhone($consignorCustomer));
     $consignorGstin = $toUpper($invoiceField(['consignor_gst', 'consignor_gst_no', 'tr_consignor_gst'])
-        ?: ($consignorCustomer?->tax_id ?: ($consignorCustomer?->billingAddress?->tax_id ?: ($consignorCustomer?->shippingAddress?->tax_id ?: ''))));
+        ?: $customerGstin($consignorCustomer));
 
     // Consignee
     $consigneeCustomer = $invoice->relationLoaded('consigneeCustomer')
         ? $invoice->consigneeCustomer
-        : ($invoice->tr_consignee_customer_id ? \App\Domains\Contacts\Models\Customer::with(['addresses', 'billingAddress', 'shippingAddress'])->find($invoice->tr_consignee_customer_id) : null);
+        : ($invoice->consignee_customer_id ? \App\Domains\Contacts\Models\Customer::with(['addresses', 'billingAddress', 'shippingAddress', 'fields.customField'])->find($invoice->consignee_customer_id) : null);
+    $consigneeCustomer?->loadMissing(['addresses', 'billingAddress', 'shippingAddress', 'fields.customField']);
     $parsedConsignee = $parseParty($invoiceField(['consignee', 'tr_consignee']));
     $consigneeName = $toUpper($consigneeCustomer?->name ?: ($parsedConsignee['name'] ?: ''));
     $consigneeAddrFromCust = $formatAddress($consigneeCustomer);
@@ -798,9 +867,9 @@
         ? $consigneeAddrFromCust
         : ($parsedConsignee['address'] ?: $consigneeAddrFromCust));
     $consigneePhone = $toUpper($invoiceField(['consignee_phone', 'consignee_phone_no', 'tr_consignee_phone'])
-        ?: ($consigneeCustomer?->phone ?: ($consigneeCustomer?->billingAddress?->phone ?: '')));
+        ?: $customerPhone($consigneeCustomer));
     $consigneeGstin = $toUpper($invoiceField(['consignee_gst', 'consignee_gst_no', 'tr_consignee_gst'])
-        ?: ($consigneeCustomer?->tax_id ?: ($consigneeCustomer?->billingAddress?->tax_id ?: ($consigneeCustomer?->shippingAddress?->tax_id ?: ''))));
+        ?: $customerGstin($consigneeCustomer));
 
     $docketNumber = $toUpper($invoice->invoice_number);
     $descriptionOfGoods = $toUpper(trim((string) $invoiceField(['description_of_goods', 'description_goods'])));
@@ -872,7 +941,26 @@
     $actualWeight = $toUpper($invoiceField(['actual_weight']));
     $chargedWeight = $toUpper($invoiceField(['charged_weight']));
     $packing = $toUpper($invoiceField(['packing']));
-    $podRequired = $toUpper($invoiceField(['pod_required']));
+    $rawPod = $invoice->tr_pod_required;
+    if ($rawPod !== null) {
+        if (is_bool($rawPod) || is_int($rawPod)) {
+            $podRequired = $rawPod ? 'YES' : 'NO';
+        } else {
+            $normPod = strtoupper(trim((string) $rawPod));
+            $podRequired = match ($normPod) {
+                '1', 'TRUE', 'YES', 'Y' => 'YES',
+                '0', 'FALSE', 'NO', 'N' => 'NO',
+                default => $normPod,
+            };
+        }
+    } else {
+        $cfPod = strtoupper(trim((string) $fieldValue($invoice->fields ?? [], ['pod_required', 'tr_pod_required'])));
+        $podRequired = match ($cfPod) {
+            '1', 'TRUE', 'YES', 'Y' => 'YES',
+            '0', 'FALSE', 'NO', 'N' => 'NO',
+            default => $cfPod,
+        };
+    }
 
     // Charges table
     $basicFreightStyle = $getFontForWidth($basicFreight, 140, 12, 7);

@@ -6,8 +6,8 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Money\Models\Currency;
 use App\Domains\Purchases\Models\Expense;
-use App\Domains\Receivables\Models\Payment;
 use App\Domains\Reporting\Queries\PurchasesQuery;
+use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\PdfPageSetup;
@@ -18,13 +18,12 @@ use Illuminate\Support\Facades\App;
 use Silber\Bouncer\BouncerFacade;
 
 /**
- * Money in against money out over a period.
+ * Billed income against expenses and supplier payments over a period.
  *
- * Income is what was actually received in the window rather than what was
- * billed, so an unpaid invoice contributes nothing; the other side is spending
- * rolled up per category, each with a count and a sum. The two figures are
- * handed over side by side and the template is what subtracts one from the
- * other.
+ * Income sums Invoices and Invoice Receipts (net of Credit Notes) by document
+ * date; the other side is direct spending rolled up per category plus net
+ * supplier payments (including advances) over the same window. The two figures
+ * are handed over side by side and the template subtracts one from the other.
  */
 class ProfitLossReportController extends Controller
 {
@@ -41,10 +40,15 @@ class ProfitLossReportController extends Controller
 
         $window = $request->only(['from_date', 'to_date']);
 
-        $received = Payment::query()
+        $billedIncome = Invoice::query()
             ->whereCompanyId($company->id)
+            ->whereIn('type', [
+                Invoice::TYPE_INVOICE,
+                Invoice::TYPE_INVOICE_RECEIPT,
+                Invoice::TYPE_CREDIT_NOTE,
+            ])
             ->applyFilters($window)
-            ->sum('base_amount');
+            ->sum('base_total');
 
         $spending = Expense::query()
             ->with('category')
@@ -69,7 +73,7 @@ class ProfitLossReportController extends Controller
         }
 
         view()->share([
-            'income' => $received,
+            'income' => $billedIncome,
             'expenseCategories' => $spending,
             'totalExpense' => $spending->sum('total_amount'),
         ] + $this->pageChrome($request, $company));

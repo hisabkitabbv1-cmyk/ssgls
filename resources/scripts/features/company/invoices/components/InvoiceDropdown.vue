@@ -211,7 +211,13 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const isDetailView = computed<boolean>(() => route.name === 'invoices.view')
+const DETAIL_ROUTE_NAMES = new Set([
+  'invoices.view',
+  'lr-receipts.view',
+  'invoice-receipts.view',
+  'lorry-receipts.view',
+])
+const isDetailView = computed<boolean>(() => DETAIL_ROUTE_NAMES.has(String(route.name ?? '')))
 
 // Hisabkitabb feature v1 changes — a receipt edits on its own page, picked
 // by the row's document kind.
@@ -306,8 +312,12 @@ function removeInvoice(): void {
     if (res) {
       const response = await invoiceStore.deleteInvoice({ ids: [props.row.id] })
       if (response.data.success) {
-        router.push('/admin/invoices')
+        const listPath = receiptBasePath.value ?? '/admin/invoices'
+        if (route.path !== listPath) {
+          router.push(listPath)
+        }
         props.table?.refresh()
+        props.loadData?.()
         invoiceStore.$patch((state) => {
           state.selectedInvoices = []
           state.selectAllField = false

@@ -18,6 +18,7 @@ import { useGlobalStore } from '../../../../stores/global.store'
 import { useCompanyStore } from '../../../../stores/company.store'
 import CustomFieldsSection from '@/scripts/features/shared/custom-fields/CustomFieldsSection.vue'
 import CopyInputField from '@/scripts/features/company/customers/components/CopyInputField.vue'
+import PhoneContactButton from '@/scripts/features/company/customers/components/PhoneContactButton.vue'
 import { customerBaseUrl } from '@/scripts/utils/documents'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { entityFormContext } from '@/scripts/extensions/records'
@@ -267,7 +268,13 @@ async function submitCustomerData(): Promise<void> {
                 :content-loading="isFetchingInitialData"
                 type="text"
                 name="phone"
-              />
+              >
+                <template #right>
+                  <PhoneContactButton
+                    @select="customerStore.currentCustomer.phone = $event"
+                  />
+                </template>
+              </BaseInput>
             </BaseInputGroup>
 
             <BaseInputGroup
@@ -434,13 +441,31 @@ async function submitCustomerData(): Promise<void> {
 
         <!-- Billing Address -->
         <div class="grid grid-cols-5 gap-4 mb-8">
-          <h2 class="col-span-5 font-semibold text-start text-section text-heading lg:col-span-1">
-            {{ $t('customers.billing_address') }}
-          </h2>
+          <div class="col-span-5 flex flex-wrap items-center justify-between gap-3 md:justify-start md:gap-4">
+            <h2 class="font-semibold text-start text-section text-heading">
+              {{ $t('customers.billing_address') }}
+            </h2>
+
+            <BaseButton
+              type="button"
+              :content-loading="isFetchingInitialData"
+              size="sm"
+              variant="primary-outline"
+              @click="customerStore.copyBasicInfoToBilling()"
+            >
+              <template #left="slotProps">
+                <BaseIcon
+                  name="DocumentDuplicateIcon"
+                  :class="slotProps.class"
+                />
+              </template>
+              {{ $t('customers.copy_basic_info') }}
+            </BaseButton>
+          </div>
 
           <BaseInputGrid
             v-if="customerStore.currentCustomer.billing"
-            class="col-span-5 lg:col-span-4"
+            class="col-span-5 lg:col-start-2 lg:col-span-4"
           >
             <BaseInputGroup
               :label="$t('customers.name')"
@@ -546,7 +571,15 @@ async function submitCustomerData(): Promise<void> {
                   :content-loading="isFetchingInitialData"
                   type="text"
                   name="phone"
-                />
+                >
+                  <template #right>
+                    <PhoneContactButton
+                      @select="
+                        customerStore.currentCustomer.billing.phone = $event
+                      "
+                    />
+                  </template>
+                </BaseInput>
               </BaseInputGroup>
 
               <BaseInputGroup
@@ -565,182 +598,7 @@ async function submitCustomerData(): Promise<void> {
           </BaseInputGrid>
         </div>
 
-        <!-- HisabKitab feature -->
-        <div class="flex items-center justify-start mb-6 md:justify-end md:mb-0">
-          <div class="p-1">
-            <BaseButton
-              type="button"
-              :content-loading="isFetchingInitialData"
-              size="sm"
-              variant="primary-outline"
-              @click="customerStore.copyBasicInfoToBilling()"
-            >
-              <template #left="slotProps">
-                <BaseIcon
-                  name="DocumentDuplicateIcon"
-                  :class="slotProps.class"
-                />
-              </template>
-              {{ $t('customers.copy_basic_info') }}
-            </BaseButton>
-          </div>
-        </div>
-
         <BaseDivider class="mb-5 md:mb-8" />
-
-        <!-- Billing Address Copy Button -->
-        <div
-          class="flex items-center justify-start mb-6 md:justify-end md:mb-0"
-        >
-          <div class="p-1">
-            <BaseButton
-              type="button"
-              :content-loading="isFetchingInitialData"
-              size="sm"
-              variant="primary-outline"
-              @click="customerStore.copyAddress(true)"
-            >
-              <template #left="slotProps">
-                <BaseIcon
-                  name="DocumentDuplicateIcon"
-                  :class="slotProps.class"
-                />
-              </template>
-              {{ $t('customers.copy_billing_address') }}
-            </BaseButton>
-          </div>
-        </div>
-
-        <!-- Shipping Address -->
-        <div
-          v-if="customerStore.currentCustomer.shipping"
-          class="grid grid-cols-5 gap-4 mb-8"
-        >
-          <h2 class="col-span-5 font-semibold text-start text-section text-heading lg:col-span-1">
-            {{ $t('customers.shipping_address') }}
-          </h2>
-
-          <BaseInputGrid class="col-span-5 lg:col-span-4">
-            <BaseInputGroup
-              :content-loading="isFetchingInitialData"
-              :label="$t('customers.name')"
-            >
-              <BaseInput
-                v-model.trim="customerStore.currentCustomer.shipping.name"
-                :content-loading="isFetchingInitialData"
-                type="text"
-                name="address_name"
-              />
-            </BaseInputGroup>
-
-            <BaseInputGroup
-              :label="$t('customers.country')"
-              :content-loading="isFetchingInitialData"
-            >
-              <BaseMultiselect
-                v-model="customerStore.currentCustomer.shipping.country_id"
-                value-prop="id"
-                label="name"
-                track-by="name"
-                resolve-on-load
-                searchable
-                :content-loading="isFetchingInitialData"
-                :options="globalStore.countries"
-                :placeholder="$t('general.select_country')"
-                class="w-full"
-              />
-            </BaseInputGroup>
-
-            <BaseInputGroup
-              :label="$t('customers.state')"
-              :content-loading="isFetchingInitialData"
-            >
-              <BaseInput
-                v-model="customerStore.currentCustomer.shipping.state"
-                :content-loading="isFetchingInitialData"
-                name="shipping.state"
-                type="text"
-              />
-            </BaseInputGroup>
-
-            <BaseInputGroup
-              :content-loading="isFetchingInitialData"
-              :label="$t('customers.city')"
-            >
-              <BaseInput
-                v-model="customerStore.currentCustomer.shipping.city"
-                :content-loading="isFetchingInitialData"
-                name="shipping.city"
-                type="text"
-              />
-            </BaseInputGroup>
-
-            <BaseInputGroup
-              :label="$t('customers.address')"
-              :content-loading="isFetchingInitialData"
-              :error="
-                (v$.currentCustomer.shipping.address_street_1.$error &&
-                  v$.currentCustomer.shipping.address_street_1.$errors[0]
-                    .$message) ||
-                (v$.currentCustomer.shipping.address_street_2.$error &&
-                  v$.currentCustomer.shipping.address_street_2.$errors[0]
-                    .$message)
-              "
-            >
-              <BaseTextarea
-                v-model.trim="
-                  customerStore.currentCustomer.shipping.address_street_1
-                "
-                :content-loading="isFetchingInitialData"
-                type="text"
-                :placeholder="$t('general.street_1')"
-                name="shipping_street1"
-                @input="v$.currentCustomer.shipping.address_street_1.$touch()"
-              />
-
-              <BaseTextarea
-                v-model.trim="
-                  customerStore.currentCustomer.shipping.address_street_2
-                "
-                :content-loading="isFetchingInitialData"
-                type="text"
-                :placeholder="$t('general.street_2')"
-                name="shipping_street2"
-                class="mt-3"
-                :container-class="`mt-3`"
-                @input="v$.currentCustomer.shipping.address_street_2.$touch()"
-              />
-            </BaseInputGroup>
-
-            <div class="space-y-6">
-              <BaseInputGroup
-                :content-loading="isFetchingInitialData"
-                :label="$t('customers.phone')"
-                class="text-start"
-              >
-                <BaseInput
-                  v-model.trim="customerStore.currentCustomer.shipping.phone"
-                  :content-loading="isFetchingInitialData"
-                  type="text"
-                  name="phone"
-                />
-              </BaseInputGroup>
-
-              <BaseInputGroup
-                :label="$t('customers.zip_code')"
-                :content-loading="isFetchingInitialData"
-                class="mt-2 text-start"
-              >
-                <BaseInput
-                  v-model.trim="customerStore.currentCustomer.shipping.zip"
-                  :content-loading="isFetchingInitialData"
-                  type="text"
-                  name="zip"
-                />
-              </BaseInputGroup>
-            </div>
-          </BaseInputGrid>
-        </div>
 
         <CustomFieldsSection
           type="Customer"
