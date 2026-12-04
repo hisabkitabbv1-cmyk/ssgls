@@ -5,16 +5,21 @@
         <BaseBreadcrumb>
           <BaseBreadcrumbItem :title="$t('general.home')" to="/admin/dashboard" />
           <BaseBreadcrumbItem
-            :title="$t('estimates.estimate', 2)"
-            to="/admin/estimates"
+            :title="isQuotation ? $t('quotations.quotation', 2) : $t('estimates.estimate', 2)"
+            :to="isQuotation ? '/admin/quotations' : '/admin/estimates'"
           />
           <BaseBreadcrumbItem
             v-if="isEdit"
-            :title="$t('estimates.edit_estimate')"
+            :title="isQuotation ? $t('quotations.edit_quotation') : $t('estimates.edit_estimate')"
             to="#"
             active
           />
-          <BaseBreadcrumbItem v-else :title="$t('estimates.new_estimate')" to="#" active />
+          <BaseBreadcrumbItem
+            v-else
+            :title="isQuotation ? $t('quotations.new_quotation') : $t('estimates.new_estimate')"
+            to="#"
+            active
+          />
         </BaseBreadcrumb>
 
         <!-- Phones get these in the bottom bar instead -->
@@ -48,15 +53,16 @@
                 name="ArrowDownOnSquareIcon"
               />
             </template>
-            {{ $t('estimates.save_estimate') }}
+            {{ saveLabel }}
           </BaseButton>
         </template>
       </BasePageHeader>
 
       <DocumentFormActionBar
         :total="estimateStore.getTotal"
+        :hide-total="isQuotation"
         :currency="estimateStore.newEstimate.selectedCurrency"
-        :save-label="$t('estimates.save_estimate')"
+        :save-label="saveLabel"
         :saving="isSaving"
         :loading="isLoadingContent"
         :pdf-url="isEdit ? `/estimates/pdf/${estimateStore.newEstimate.unique_hash}` : null"
@@ -72,11 +78,18 @@
         :v="v$"
         :is-loading="isLoadingContent"
         :is-edit="isEdit"
+        :is-quotation="isQuotation"
       />
 
       <BaseScrollPane>
+        <!-- Hisabkitabb feature v1 — a quotation swaps the line-items table
+             for the station rate card. Its subject, validity and terms live
+             in the document's Notes, which every new quotation starts with. -->
+        <QuotationItemsTable v-if="isQuotation" :is-loading="isLoadingContent" />
+
         <!-- Estimate Items -->
         <DocumentItemsTable
+          v-else
           :currency="estimateStore.newEstimate.selectedCurrency"
           :is-loading="isLoadingContent"
           :item-validation-scope="estimateValidationScope"
@@ -89,7 +102,8 @@
 
         <!-- Estimate Footer Section -->
         <div
-          class="block mt-10 estimate-foot lg:flex lg:justify-between lg:items-start"
+          class="block estimate-foot lg:flex lg:justify-between lg:items-start"
+          :class="isQuotation ? '' : 'mt-10'"
         >
           <div class="relative w-full lg:w-1/2">
             <!-- Estimate Custom Notes -->
@@ -97,7 +111,7 @@
               :store="estimateStore"
               store-prop="newEstimate"
               :fields="estimateNoteFieldList"
-              type="Estimate"
+              :type="isQuotation ? 'Quotation' : 'Estimate'"
             />
 
             <!-- Estimate Template Button -->
@@ -109,7 +123,10 @@
             <SelectTemplateModal />
           </div>
 
+          <!-- Hisabkitabb feature v1 — a quotation is a rate card; it has no
+               billable totals to show. -->
           <DocumentTotals
+            v-if="!isQuotation"
             :currency="estimateStore.newEstimate.selectedCurrency"
             :is-loading="isLoadingContent"
             :store="estimateStore"
@@ -144,6 +161,8 @@ import {
   getErrorTranslationKey,
 } from '@/scripts/utils/error-handling'
 import EstimateBasicFields from '../components/EstimateBasicFields.vue'
+// Hisabkitabb feature v1 — the quotation form's rate card.
+import QuotationItemsTable from '../components/QuotationItemsTable.vue'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { useEntityContributions } from '@/scripts/extensions/runtime'
 import { currencyCodeOf, entityFormContext } from '@/scripts/extensions/records'
@@ -175,11 +194,31 @@ const isLoadingContent = computed<boolean>(
   () => estimateStore.isFetchingInitialSettings,
 )
 
-const pageTitle = computed<string>(() =>
-  isEdit.value ? t('estimates.edit_estimate') : t('estimates.new_estimate'),
+const pageTitle = computed<string>(() => {
+  if (isQuotation.value) {
+    return isEdit.value
+      ? t('quotations.edit_quotation')
+      : t('quotations.new_quotation')
+  }
+
+  return isEdit.value ? t('estimates.edit_estimate') : t('estimates.new_estimate')
+})
+
+// Hisabkitabb feature v1 — a quotation is an estimate carrying the quotation
+// template; its routes (or a ?template= link) switch the form.
+const isQuotation = computed<boolean>(() =>
+  String(route.name ?? '').startsWith('quotations.')
+  || route.meta.template === 'quotation'
+  || route.query.template === 'quotation',
 )
 
-const isEdit = computed<boolean>(() => route.name === 'estimates.edit')
+const saveLabel = computed<string>(() =>
+  isQuotation.value ? t('quotations.save_quotation') : t('estimates.save_estimate'),
+)
+
+const isEdit = computed<boolean>(() =>
+  route.name === 'estimates.edit' || route.name === 'quotations.edit',
+)
 
 /** Module form actions, sections and save hooks; see registerEntityFormSection / registerEntitySaveHook. */
 const extensionFormContext = entityFormContext('estimate', {
@@ -222,8 +261,23 @@ estimateStore.resetCurrentEstimate()
 v$.value.$reset
 estimateStore.fetchEstimateInitialSettings(
   isEdit.value,
-  { id: route.params.id as string, query: route.query as Record<string, string> },
+  {
+    id: route.params.id as string,
+    // [Hisabkitabb feature v1] the quotation routes carry their document
+    // kind into the store's number series and template choice.
+    query: {
+      ...(route.query as Record<string, string>),
+      ...(isQuotation.value && !route.query.template ? { template: 'quotation' } : {}),
+    },
+  },
 )
+
+// [Hisabkitabb feature v1] a new quotation's terms — its subject, validity,
+// payment and delivery terms — live in the document's Notes: every new
+// quotation starts with the scaffold in place, ready to be filled in.
+if (isQuotation.value && !isEdit.value) {
+  estimateStore.newEstimate.notes = t('quotations.default_notes')
+}
 
 watch(
   () => estimateStore.newEstimate.customer,
@@ -282,7 +336,12 @@ async function submitForm(): Promise<void> {
       // The estimate is saved; module hooks cannot fail the save (see useEntitySaveHooks).
       const handled = await saveHooks.run('estimate', res.data.data, extensionFormContext)
       if (!handled) {
-        router.push(`/admin/estimates/${res.data.data.id}/view`)
+        // [Hisabkitabb feature v1] a quotation lands on the quotations view.
+        router.push(
+          isQuotation.value
+            ? `/admin/quotations/${res.data.data.id}/view`
+            : `/admin/estimates/${res.data.data.id}/view`,
+        )
       }
     }
   } catch (err: unknown) {

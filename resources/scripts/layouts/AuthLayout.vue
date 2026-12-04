@@ -1,3 +1,4 @@
+<!-- [Hisabkitabb feature v1] -->
 <template>
   <div class="bg-glass-gradient relative min-h-screen w-full overflow-hidden">
     <NotificationRoot />
@@ -17,7 +18,7 @@
         <img
           v-else
           :src="loginPageLogo"
-          alt="InvoiceShelf"
+          alt="HisabKitabb"
           class="h-12 w-auto"
         />
       </div>

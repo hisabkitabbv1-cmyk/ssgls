@@ -3,6 +3,9 @@
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Customer;
+use App\Domains\Money\Models\Currency;
+use App\Domains\Purchases\Models\Supplier;
+use App\Domains\Purchases\Models\SupplierPayment;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Reporting\Mail\SendCustomerStatementMail;
@@ -215,6 +218,86 @@ test('statement email ignores a submitted sender address', function () {
 
     Mail::assertSent(SendCustomerStatementMail::class, fn (SendCustomerStatementMail $mail) => $mail->data['from'] === 'configured@example.test'
         && $mail->data['from_name'] === 'Configured Sender');
+});
+
+// HisabKitab feature — an Invoice Receipt is the sale itself, so it lands
+// as a debit entry; LR Receipts and Lorry Receipts move no sale money and
+// stay off the statement.
+test('invoice receipts appear as sale debits while LR receipts and lorry receipts stay off the statement', function () {
+    $customer = statementCustomer();
+    statementInvoice($customer, '2026-02-10', [
+        'type' => Invoice::TYPE_INVOICE_RECEIPT,
+        'invoice_number' => 'IR-001',
+        'total' => 700,
+        'base_total' => 700,
+    ]);
+    statementInvoice($customer, '2026-02-11', [
+        'type' => Invoice::TYPE_LORRY_RECEIPT,
+        'invoice_number' => 'CH-001',
+    ]);
+    statementInvoice($customer, '2026-02-11', [
+        'type' => Invoice::TYPE_LR_RECEIPT,
+        'invoice_number' => 'LR-001',
+    ]);
+
+    $entries = getJson("/api/v1/customers/{$customer->id}/statement?from_date=2026-02-01&to_date=2026-02-28")
+        ->assertOk()
+        ->json('data.entries');
+
+    expect($entries)->toHaveCount(1)
+        ->and($entries[0]['entry_type'])->toBe('invoice_receipt')
+        ->and($entries[0]['reference'])->toBe('IR-001')
+        ->and($entries[0]['debit_amount'])->toBe(700)
+        ->and($entries[0]['credit_amount'])->toBe(0);
+});
+
+// HisabKitab feature — the advance/final payments recorded against a lorry
+// receipt (challan) show on the party's own statement as credits referenced
+// by the challan number, and open later periods too.
+test('challan settlement payments show as credits referenced by the challan number and open the balance', function () {
+    $customer = statementCustomer();
+
+    $supplier = Supplier::create([
+        'company_id' => $this->company->id,
+        'name' => 'Hari Transport',
+        'currency_id' => Currency::find(1)->id,
+    ]);
+
+    $payment = SupplierPayment::create([
+        'company_id' => $this->company->id,
+        'supplier_id' => $supplier->id,
+        'currency_id' => Currency::find(1)->id,
+        'number' => 'SP-000001',
+        'status' => 'OPEN',
+        'payment_date' => '2026-01-15',
+        'amount' => 400,
+        'base_amount' => 400,
+    ]);
+
+    statementInvoice($customer, '2026-01-10', [
+        'type' => Invoice::TYPE_LORRY_RECEIPT,
+        'invoice_number' => 'CH-77',
+        'tr_advance_supplier_payment_id' => $payment->id,
+    ]);
+
+    $statement = getJson("/api/v1/customers/{$customer->id}/statement?from_date=2026-01-01&to_date=2026-01-31")
+        ->assertOk()
+        ->json('data');
+
+    expect($statement['entries'])->toHaveCount(1)
+        ->and($statement['entries'][0]['entry_type'])->toBe('challan_payment')
+        ->and($statement['entries'][0]['reference'])->toBe('CH-77')
+        ->and($statement['entries'][0]['credit_amount'])->toBe(400)
+        ->and($statement['closing_balance'])->toBe(-400);
+
+    // A later period opens with the challan payment already credited.
+    $later = getJson("/api/v1/customers/{$customer->id}/statement?from_date=2026-02-01&to_date=2026-02-28")
+        ->assertOk()
+        ->json('data');
+
+    expect($later['entries'])->toBeEmpty()
+        ->and($later['opening_balance'])->toBe(-400)
+        ->and($later['closing_balance'])->toBe(-400);
 });
 
 test('the authenticated report route streams the customer statement PDF', function () {

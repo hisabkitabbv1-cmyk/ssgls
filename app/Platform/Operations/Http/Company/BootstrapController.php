@@ -8,6 +8,7 @@ use App\Domains\Accounts\Http\Resources\CompanyResource;
 use App\Domains\Accounts\Http\Resources\UserResource;
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanyInvitation;
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Money\Models\Currency;
 use App\Platform\Announcements\Application\AnnouncementService;
 use App\Platform\Http\Controller;
@@ -127,7 +128,15 @@ class BootstrapController extends Controller
 
         // Both menus are resolved against the abilities Bouncer has cached so
         // far, i.e. before the refresh further down. Keep that order.
-        $mainMenu = $this->mainMenuWithModules($user);
+        // Hisabkitabb feature v1 — a company may switch each document type
+        // (invoices, estimates and the three receipt kinds) off for its
+        // members; the sidebar then simply never shows them. The purchases
+        // side is never touched: bills, suppliers and the supplier payments
+        // built on challans keep working whatever is switched off here.
+        $mainMenu = $this->withoutHiddenDocumentTypes(
+            $this->mainMenuWithModules($user),
+            (int) $company->id
+        );
         $settingMenu = $this->generateMenu('setting_menu', $user);
 
         // Every member gets this payload, so it carries no credentials: the
@@ -189,6 +198,49 @@ class BootstrapController extends Controller
         }
 
         return $menu;
+    }
+
+    // Hisabkitabb feature v1 — the company's document-type switches, one per
+    // kind of sales document. The purchases side (bills, suppliers, supplier
+    // payments) has no switch and is never filtered.
+    private const DOCUMENT_TYPE_SETTINGS = [
+        'show_estimates' => 'Estimates',
+        // Hisabkitabb feature v1 — the rate-card document kind on the
+        // estimates table gets the same switch as the other kinds.
+        'show_quotations' => 'Quotations',
+        'show_invoices' => 'Invoices',
+        'show_invoice_receipts' => 'Invoice Receipts',
+        'show_lr_receipts' => 'LR Receipts',
+        'show_lorry_receipts' => 'Lorry Receipts',
+    ];
+
+    /**
+     * Hisabkitabb feature v1 — drop the sidebar entries of every document
+     * type the company has switched off. Hiding only: the data, the routes and
+     * the purchases side stay untouched, so switching a type back on brings
+     * everything straight back.
+     *
+     * @param  array<int, array<string, mixed>>  $menu
+     * @return array<int, array<string, mixed>>
+     */
+    private function withoutHiddenDocumentTypes(array $menu, int $companyId): array
+    {
+        $hidden = [];
+
+        foreach (self::DOCUMENT_TYPE_SETTINGS as $setting => $name) {
+            if (CompanySetting::getSetting($setting, $companyId) === 'NO') {
+                $hidden[] = $name;
+            }
+        }
+
+        if ($hidden === []) {
+            return $menu;
+        }
+
+        return array_values(array_filter(
+            $menu,
+            fn (array $entry): bool => ! in_array($entry['name'] ?? '', $hidden, true)
+        ));
     }
 
     /**

@@ -2,9 +2,12 @@
   <div v-if="invoiceData" class="flex min-h-full">
 
     <BasePage class="min-w-0">
-      <BasePageHeader :help="$t(invoiceData?.type === 'CREDIT_NOTE' ? 'page_help.credit_notes' : 'page_help.invoices')" :title="pageTitle">
+      <BaseLrReturnBanner />
+      <BasePageHeader :help="$t(invoiceData?.type === 'CREDIT_NOTE' ? 'page_help.credit_notes' : (isReceiptMode ? receiptGroup + '.page_help' : 'page_help.invoices'))" :title="pageTitle">
         <BaseBreadcrumb>
-          <BaseBreadcrumbItem :title="$t('invoices.invoice', 2)" to="/admin/invoices" />
+          <!-- Hisabkitabb feature v1 changes — receipt breadcrumbs. -->
+          <BaseBreadcrumbItem v-if="isReceiptMode" :title="$t(receiptGroup + '.title')" :to="receiptBasePath" />
+          <BaseBreadcrumbItem v-else :title="$t('invoices.invoice', 2)" to="/admin/invoices" />
         </BaseBreadcrumb>
 
         <div class="flex flex-wrap items-center gap-1.5 mt-2">
@@ -23,8 +26,10 @@
         </div>
 
         <template v-if="!isPhone" #actions>
+      <!-- Hisabkitabb feature v1 changes — LR and lorry receipts: never sent;
+           no receipt records a payment (a receipt is not a receivable). -->
           <BaseButton
-            v-if="invoiceData.status === 'DRAFT' && canEdit"
+            v-if="invoiceData.status === 'DRAFT' && canSend && canSendDocument"
             :disabled="isMarkAsSent"
             variant="white"
             @click="onMarkAsSent"
@@ -33,7 +38,7 @@
           </BaseButton>
 
           <BaseButton
-            v-if="invoiceData.status === 'DRAFT' && canSend"
+            v-if="invoiceData.status === 'DRAFT' && canSend && canSendDocument"
             variant="primary"
             @click="onSendInvoice"
           >
@@ -44,7 +49,7 @@
           </BaseButton>
 
           <router-link
-            v-if="canRecordPayment"
+            v-if="canRecordPayment && (!isReceiptMode || isInvoiceReceipt)"
             :to="`/admin/payments/${$route.params.id}/create`"
             class="inline-flex rounded-lg"
           >
@@ -80,7 +85,7 @@
         <BaseStat :label="$t('invoices.total')">
           <BaseFormatMoney :amount="invoiceData.total" :currency="documentCurrency" />
         </BaseStat>
-        <BaseStat :label="$t('invoices.customer')">
+        <BaseStat :label="$t(isReceiptMode ? (isLorryReceipt ? 'lorry_receipts.party' : receiptGroup + '.consignor') : 'invoices.customer')">
           <router-link
             v-if="invoiceData.customer?.id"
             :to="`/admin/customers/${invoiceData.customer.id}/view`"
@@ -92,12 +97,173 @@
         <BaseStat :label="$t('invoices.invoice_date')">
           {{ invoiceData.formatted_invoice_date }}
         </BaseStat>
-        <BaseStat :label="$t('invoices.due_date')">
-          <span :class="invoiceData.overdue ? 'text-status-red' : ''">
+        <BaseStat :label="$t(isReceiptMode ? (isLorryReceipt ? 'lorry_receipts.lorry_no' : receiptGroup + '.truck_no') : 'invoices.due_date')">
+          <span v-if="isLorryReceipt">
+            {{ invoiceData.tr_lorry_no || '-' }}
+          </span>
+          <span v-else-if="isReceiptMode">
+            {{ consignmentText('tr_truck_no') }}
+          </span>
+          <span v-else :class="invoiceData.overdue ? 'text-status-red' : ''">
             {{ invoiceData.formatted_due_date || '-' }}
           </span>
         </BaseStat>
       </BaseStatStrip>
+
+      <!-- Hisabkitabb feature v1 changes — the LR's chain at a glance: billed
+           party, invoice, lorry, owner bill and POD, above the transport details. -->
+      <LrChainSummary
+        v-if="receiptType === 'LR_RECEIPT' && invoiceData?.id"
+        class="mt-4"
+        :invoice-id="invoiceData.id"
+        :currency="documentCurrency ?? undefined"
+      />
+
+      <!-- Hisabkitabb feature v1 changes — LR and invoice receipt transport
+           details. -->
+      <BaseCard v-if="isReceiptMode && !isLorryReceipt" class="mt-4">
+        <h2 class="mb-4 font-semibold text-section text-heading">
+          {{ $t(receiptGroup + '.transport_details') }}
+        </h2>
+        <dl class="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+          <div>
+            <dt class="text-subtle">{{ $t(receiptGroup + '.consignee') }}</dt>
+            <dd class="mt-1 font-medium text-heading">
+              <router-link
+                v-if="invoiceData.consignee?.id"
+                :to="`/admin/customers/${invoiceData.consignee.id}/view`"
+                class="hover:text-primary-600"
+              >
+                {{ invoiceData.consignee.name }}
+              </router-link>
+              <span v-else>-</span>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t(receiptGroup + '.from_station') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ consignmentText('tr_from_name') }}</dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t(receiptGroup + '.to_station') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ consignmentText('tr_to_name') }}</dd>
+          </div>
+          <!-- The invoice receipt form does not ask for these two, so they are hidden there. -->
+          <div v-if="!isInvoiceReceipt">
+            <dt class="text-subtle">{{ $t(receiptGroup + '.mode_of_payment') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_mode_of_payment || '-' }}</dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t(receiptGroup + '.gst_payable_by') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_gst_payable_by || '-' }}</dd>
+          </div>
+          <div v-if="!isInvoiceReceipt">
+            <dt class="text-subtle">{{ $t(receiptGroup + '.description_goods') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_description_goods || '-' }}</dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t(receiptGroup + '.charged_weight') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ consignmentText('tr_charged_weight') }}</dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t(receiptGroup + '.net_amount') }}</dt>
+            <dd class="mt-1 font-medium text-heading">
+              <!-- An invoice receipt's net amount is its total; LR receipts keep their own figure. -->
+              <BaseFormatMoney
+                v-if="isInvoiceReceipt ? invoiceData.total !== null : invoiceData.tr_net_amount !== null && invoiceData.tr_net_amount !== undefined"
+                :amount="isInvoiceReceipt ? invoiceData.total : invoiceData.tr_net_amount"
+                :currency="documentCurrency"
+              />
+              <span v-else>-</span>
+            </dd>
+          </div>
+        </dl>
+      </BaseCard>
+
+      <!-- Hisabkitabb feature v1 changes — the lorry challan: its lorry
+           details, hire and settlement figures. -->
+      <BaseCard v-if="isLorryReceipt" class="mt-4">
+        <h2 class="mb-4 font-semibold text-section text-heading">
+          {{ $t('lorry_receipts.lorry_details') }}
+        </h2>
+        <dl class="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.lorry_no') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_lorry_no || '-' }}</dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.no_of_pages') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_no_of_pages || '-' }}</dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.no_of_packages') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_no_of_packages || '-' }}</dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.regd_at') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_regd_at || '-' }}</dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.received_no_bilties') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_received_no_bilties || '-' }}</dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.lorry_hire_amount') }}</dt>
+            <dd class="mt-1 font-medium text-heading">
+              <BaseFormatMoney
+                v-if="invoiceData.tr_lorry_hire_amount !== null && invoiceData.tr_lorry_hire_amount !== undefined"
+                :amount="invoiceData.tr_lorry_hire_amount"
+                :currency="documentCurrency"
+              />
+              <span v-else>-</span>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.net_amount_payable') }}</dt>
+            <dd class="mt-1 font-medium text-heading">
+              <BaseFormatMoney
+                v-if="invoiceData.tr_net_amount_payable !== null && invoiceData.tr_net_amount_payable !== undefined"
+                :amount="invoiceData.tr_net_amount_payable"
+                :currency="documentCurrency"
+              />
+              <span v-else>-</span>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.final_amount_paid') }}</dt>
+            <dd class="mt-1 font-medium text-heading">
+              <BaseFormatMoney
+                v-if="invoiceData.tr_final_amount_paid !== null && invoiceData.tr_final_amount_paid !== undefined"
+                :amount="invoiceData.tr_final_amount_paid"
+                :currency="documentCurrency"
+              />
+              <span v-else>-</span>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.advance_amount') }}</dt>
+            <dd class="mt-1 font-medium text-heading">
+              <BaseFormatMoney
+                v-if="invoiceData.tr_advance_amount !== null && invoiceData.tr_advance_amount !== undefined"
+                :amount="invoiceData.tr_advance_amount"
+                :currency="documentCurrency"
+              />
+              <span v-else>-</span>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.advance_on') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_advance_on || '-' }}</dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.final_balance_on') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_final_balance_on || '-' }}</dd>
+          </div>
+          <div>
+            <dt class="text-subtle">{{ $t('lorry_receipts.balance_payable_at') }}</dt>
+            <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_balance_payable_at || '-' }}</dd>
+          </div>
+        </dl>
+      </BaseCard>
 
       <!-- Credit note: link back to the invoice it reverses -->
       <div
@@ -166,12 +332,19 @@
               <span v-else class="font-medium text-heading">{{ $t('payments.payment') }}</span>
               <span v-if="allocation.payment?.formatted_payment_date" class="block mt-0.5 text-xs text-muted">{{ allocation.payment.formatted_payment_date }}</span>
             </div>
-            <BaseFormatMoney :amount="allocation.amount" :currency="invoiceData.customer?.currency" class="font-medium text-heading" />
+            <div class="text-end">
+              <BaseFormatMoney :amount="allocation.amount + (allocation.tds_amount ?? 0)" :currency="invoiceData.customer?.currency" class="font-medium text-heading" />
+              <div v-if="allocation.tds_amount" class="text-xs text-muted">
+                Bank: <BaseFormatMoney :amount="allocation.amount" :currency="invoiceData.customer?.currency" />
+                | TDS: <BaseFormatMoney :amount="allocation.tds_amount" :currency="invoiceData.customer?.currency" />
+              </div>
+            </div>
           </div>
         </div>
       </BaseCard>
 
       <InvoiceRemindersCard
+        v-if="!isReceiptMode"
         :invoice-id="invoiceData.id"
         :invoice-status="`${invoiceData.status}:${invoiceData.paid_status}`"
         :can-send="canSend"
@@ -186,9 +359,11 @@
       />
 
       <!-- Phones: the next step for this invoice, within thumb reach -->
+      <!-- Hisabkitabb feature v1 changes — a receipt is never sent, never
+           paid through an allocation and has no PDF yet. -->
       <BaseActionBar>
         <BaseButton
-          v-if="invoiceData.status === 'DRAFT' && canSend"
+          v-if="invoiceData.status === 'DRAFT' && canSend && canSendDocument"
           variant="primary"
           class="flex-1"
           @click="onSendInvoice"
@@ -199,7 +374,7 @@
           {{ $t('invoices.send_invoice') }}
         </BaseButton>
         <BaseButton
-          v-else-if="canRecordPayment"
+          v-else-if="canRecordPayment && (!isReceiptMode || isInvoiceReceipt)"
           variant="primary"
           class="flex-1"
           @click="$router.push(`/admin/payments/${$route.params.id}/create`)"
@@ -248,7 +423,7 @@
         v-for="invoice in (invoiceList ?? []).filter(Boolean)"
         :id="'invoice-' + invoice.id"
         :key="invoice.id"
-        :to="`/admin/invoices/${invoice.id}/view`"
+        :to="recordListPath(invoice)"
         :active="hasActiveUrl(invoice.id)"
         :title="invoice.customer?.name ?? ''"
         :subtitle="invoice.invoice_number"
@@ -300,6 +475,7 @@ import { useDialogStore } from '../../../../stores/dialog.store'
 import { useModalStore } from '../../../../stores/modal.store'
 import type { Invoice, InvoicePaymentAllocation } from '../../../../types/domain/invoice'
 import { scrollBehavior } from '@/scripts/utils/motion'
+import LrChainSummary from '../components/LrChainSummary.vue'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { entityContext } from '@/scripts/extensions/records'
 
@@ -370,6 +546,71 @@ const canCreateEstimate = computed<boolean>(() => {
 const invoiceData = ref<Invoice | null>(null)
 const isMarkAsSent = ref<boolean>(false)
 const isLoading = ref<boolean>(false)
+
+// Hisabkitabb feature v1 changes — an LR Receipt renders its own labels,
+// transport card and actions; keyed off the document, not the route.
+// Hisabkitabb feature v1 changes — receipt mode: any of the three receipt
+// kinds reuses this view; the document's own type drives the labels and
+// which detail card renders.
+const RECEIPT_TYPES = ['INVOICE_RECEIPT', 'LR_RECEIPT', 'LORRY_RECEIPT']
+
+const receiptType = computed<string | null>(() => {
+  const type = invoiceData.value?.type
+  return type && RECEIPT_TYPES.includes(type) ? type : null
+})
+
+const isReceiptMode = computed<boolean>(() => receiptType.value !== null)
+
+// Hisabkitabb — an invoice receipt can be sent like an invoice; LR and lorry
+// receipts are not sent from here.
+const canSendDocument = computed<boolean>(
+  () => !isReceiptMode.value || receiptType.value === 'INVOICE_RECEIPT',
+)
+
+// Invoice receipts keep the route on each consignment line, not on the
+// document, so the card reads the lines when the document field is empty.
+const isInvoiceReceipt = computed<boolean>(() => receiptType.value === 'INVOICE_RECEIPT')
+
+function consignmentText(field: 'tr_from_name' | 'tr_to_name' | 'tr_charged_weight' | 'tr_truck_no'): string {
+  const documentValue = invoiceData.value?.[field]
+
+  if (documentValue) {
+    return documentValue
+  }
+
+  const values = [
+    ...new Set(
+      (invoiceData.value?.items ?? [])
+        .map((item) => (item as unknown as Record<string, unknown>)[field])
+        .filter((value): value is string => typeof value === 'string' && value !== ''),
+    ),
+  ]
+
+  return values.length ? values.join(', ') : '-'
+}
+
+const isLorryReceipt = computed<boolean>(() => receiptType.value === 'LORRY_RECEIPT')
+
+const receiptGroup = computed<string>(() => {
+  if (receiptType.value === 'INVOICE_RECEIPT') return 'invoice_receipts'
+  if (receiptType.value === 'LORRY_RECEIPT') return 'lorry_receipts'
+  return 'lr_receipts'
+})
+
+const receiptBasePath = computed<string>(() => {
+  if (receiptType.value === 'INVOICE_RECEIPT') return '/admin/invoice-receipts'
+  if (receiptType.value === 'LORRY_RECEIPT') return '/admin/lorry-receipts'
+  return '/admin/lr-receipts'
+})
+
+// Hisabkitabb feature v1 changes — the sidebar list routes each record by
+// its own document kind.
+function recordListPath(invoice: Invoice): string {
+  if (invoice.type === 'INVOICE_RECEIPT') return `/admin/invoice-receipts/${invoice.id}/view`
+  if (invoice.type === 'LORRY_RECEIPT') return `/admin/lorry-receipts/${invoice.id}/view`
+  if (invoice.type === 'LR_RECEIPT') return `/admin/lr-receipts/${invoice.id}/view`
+  return `/admin/invoices/${invoice.id}/view`
+}
 
 const invoiceList = ref<Invoice[] | null>(null)
 const currentPageNumber = ref<number>(1)
@@ -452,11 +693,18 @@ const shareableLink = computed<string>(() => {
   return `/invoices/pdf/${invoiceData.value?.unique_hash ?? ''}`
 })
 
-watch(route, (to) => {
-  if (to.name === 'invoices.view') {
-    loadInvoice()
-  }
-})
+// Any view route reuses this page: invoices, invoice receipts, LR and lorry
+// receipts. Clicking another document in the side list changes only the id.
+watch(
+  () => route.params.id,
+  (id) => {
+    if (id && String(route.name ?? '').endsWith('.view')) {
+      // The side list is rebuilt for this document's type: rows loaded for
+      // another kind (say invoices, when opened from the lorry list) must go.
+      loadInvoice().finally(() => refreshInvoiceList())
+    }
+  },
+)
 
 function onMarkAsSent(): void {
   dialogStore.openDialog({
@@ -515,6 +763,9 @@ async function loadInvoices(
 
   isLoading.value = true
   const response = await invoiceStore.fetchInvoices({
+    // Hisabkitabb feature v1 changes — a receipt's sidebar lists its own
+    // kind only.
+    type: receiptType.value ?? undefined,
     page: pageNumber,
     ...params,
   } as never).catch(() => null)
@@ -612,7 +863,7 @@ function sortData(): void {
   onSearched()
 }
 
-// Initialize
-loadInvoices()
-loadInvoice()
+// Initialize — the sidebar list needs the document's type, so it loads once
+// the invoice has arrived. Loading both at once sent no type and listed no receipts.
+loadInvoice().finally(() => loadInvoices())
 </script>

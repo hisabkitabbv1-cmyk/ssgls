@@ -7,6 +7,7 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Metadata\Contracts\CustomFieldValueWriter;
 use App\Domains\Metadata\Models\CustomField;
+use App\Domains\Purchases\Application\ChallanSettlementService;
 use App\Domains\Sales\Contracts\DocumentExchangeRateRecorder;
 use App\Domains\Sales\Contracts\InvoiceEmailSender;
 use App\Domains\Sales\Contracts\InvoicePdfAttachments;
@@ -23,6 +24,7 @@ use App\Support\MoneyConversion;
 use App\Support\PublicToken;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -43,6 +45,8 @@ class InvoiceService implements InvoicePdfDataProvider
         private readonly InvoiceEmailSender $invoiceEmailSender,
         private readonly InvoicePdfAttachments $pdfAttachments,
         private readonly InvoicePaymentLinks $paymentLinks,
+        private readonly ChallanSettlementService $challanSettlements,
+        private readonly LrLinkService $lrLinks,
     ) {}
 
     /**
@@ -56,13 +60,36 @@ class InvoiceService implements InvoicePdfDataProvider
         ?array $taxes = null,
         ?iterable $customFields = null,
     ): Invoice {
+        // Hisabkitab feature — LR links are checked before anything is written;
+        // the controller runs this save inside one transaction.
+        $lorryLrs = null;
+        $type = $attributes['type'] ?? Invoice::TYPE_INVOICE;
+
+        // Hisabkitabb v1 — every LR receipt requires a proof of delivery.
+        if ($type === Invoice::TYPE_LR_RECEIPT) {
+            $attributes['tr_pod_required'] = true;
+        }
+
+        if ($type === Invoice::TYPE_INVOICE_RECEIPT) {
+            $items = $this->lrLinks->prepareInvoiceReceiptItems((int) $attributes['company_id'], null, $items);
+        }
+
+        if ($type === Invoice::TYPE_LORRY_RECEIPT) {
+            $lorryLrs = $this->lrLinks->resolveLorryLrs((int) $attributes['company_id'], (string) ($attributes['tr_received_no_bilties'] ?? ''));
+            $attributes['tr_received_no_bilties'] = $lorryLrs === [] ? null : $this->lrLinks->numberList($lorryLrs);
+        }
+
         $invoice = Invoice::create($attributes);
+
+        if ($lorryLrs !== null) {
+            $this->lrLinks->syncLorryLinks($invoice, $lorryLrs);
+        }
 
         $serial = (new SerialNumberService)
             ->setCompany($invoice->company_id)
             ->setCustomer($invoice->customer_id)
-            ->setSequenceScope(['type' => Invoice::TYPE_INVOICE])
-            ->setModel($invoice)
+            ->setModel($invoice);
+        $serial = $this->applyDocumentTypeNumbering($serial, $invoice->type)
             ->setNextNumbers();
 
         // Both sequences fall out of the same resolution pass. The visible
@@ -90,6 +117,9 @@ class InvoiceService implements InvoicePdfDataProvider
             $this->customFieldValueWriter->attach($invoice, $customFields);
         }
 
+        // Hisabkitab feature
+        $this->syncChallanSettlement($invoice);
+
         return Invoice::with(self::DETAIL_RELATIONS)->findOrFail($invoice->id);
     }
 
@@ -103,11 +133,28 @@ class InvoiceService implements InvoicePdfDataProvider
         ?array $taxes = null,
         ?iterable $customFields = null,
     ): Invoice {
+        // Hisabkitab feature — LR links are checked before anything is written.
+        $lorryLrs = null;
+
+        // Hisabkitabb v1 — every LR receipt requires a proof of delivery.
+        if ($invoice->type === Invoice::TYPE_LR_RECEIPT) {
+            $attributes['tr_pod_required'] = true;
+        }
+
+        if ($invoice->type === Invoice::TYPE_INVOICE_RECEIPT) {
+            $items = $this->lrLinks->prepareInvoiceReceiptItems((int) $invoice->company_id, (int) $invoice->id, $items);
+        }
+
+        if ($invoice->type === Invoice::TYPE_LORRY_RECEIPT) {
+            $lorryLrs = $this->lrLinks->resolveLorryLrs((int) $invoice->company_id, (string) ($attributes['tr_received_no_bilties'] ?? ''), (int) $invoice->id);
+            $attributes['tr_received_no_bilties'] = $lorryLrs === [] ? null : $this->lrLinks->numberList($lorryLrs);
+        }
+
         $serial = (new SerialNumberService)
             ->setCompany($invoice->company_id)
             ->setModel($invoice)
-            ->setCustomer($attributes['customer_id'])
-            ->setSequenceScope(['type' => Invoice::TYPE_INVOICE])
+            ->setCustomer($attributes['customer_id']);
+        $serial = $this->applyDocumentTypeNumbering($serial, $invoice->type)
             ->setModelObject($invoice->id)
             ->setNextNumbers();
 
@@ -161,6 +208,10 @@ class InvoiceService implements InvoicePdfDataProvider
         $invoice->items()->delete();
         $invoice->taxes()->delete();
 
+        if ($lorryLrs !== null) {
+            $this->lrLinks->syncLorryLinks($invoice, $lorryLrs);
+        }
+
         $this->documentItemService->createItems($invoice, $items);
 
         if ($taxes) {
@@ -171,7 +222,35 @@ class InvoiceService implements InvoicePdfDataProvider
             $this->customFieldValueWriter->update($invoice, $customFields);
         }
 
+        // Hisabkitab feature
+        $this->syncChallanSettlement($invoice);
+
         return Invoice::with(self::DETAIL_RELATIONS)->findOrFail($invoice->id);
+    }
+
+    /**
+     * A lorry receipt posts itself to the supplier ledger on save. The sync
+     * never fails the receipt: a ledger problem is logged and left to the
+     * next save to heal.
+     */
+    // Hisabkitab feature
+    private function syncChallanSettlement(Invoice $invoice): void
+    {
+        if ($invoice->type !== Invoice::TYPE_LORRY_RECEIPT) {
+            return;
+        }
+
+        try {
+            $this->challanSettlements->sync(
+                $invoice,
+                $invoice->creator_id !== null ? (int) $invoice->creator_id : null,
+            );
+        } catch (Throwable $e) {
+            Log::warning('challan_settlement_sync_failed', [
+                'invoice_id' => $invoice->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     public function delete(Collection $ids): bool
@@ -181,6 +260,11 @@ class InvoiceService implements InvoicePdfDataProvider
         // batch deleting several credit notes of the same invoice settles on
         // the right figure instead of one per deleted document.
         $creditedInvoiceIds = [];
+
+        // Hisabkitab feature — a deleted lorry receipt releases its LR links.
+        $this->lrLinks->forgetLorries(
+            Invoice::query()->whereIn('id', $ids)->where('type', Invoice::TYPE_LORRY_RECEIPT)->pluck('id'),
+        );
 
         foreach ($ids as $id) {
             $invoice = Invoice::find($id);
@@ -199,6 +283,11 @@ class InvoiceService implements InvoicePdfDataProvider
 
             if ($invoice->isCreditNote() && $invoice->related_invoice_id && ! $ids->contains($invoice->related_invoice_id)) {
                 $creditedInvoiceIds[$invoice->related_invoice_id] = $invoice->related_invoice_id;
+            }
+
+            // Hisabkitab feature
+            if ($invoice->type === Invoice::TYPE_LORRY_RECEIPT) {
+                $this->challanSettlements->detach($invoice);
             }
 
             $invoice->reminders()->delete();
@@ -385,8 +474,8 @@ class InvoiceService implements InvoicePdfDataProvider
         $serial = (new SerialNumberService)
             ->setCompany($invoice->company_id)
             ->setCustomer($invoice->customer_id)
-            ->setSequenceScope(['type' => Invoice::TYPE_INVOICE])
-            ->setModel($invoice)
+            ->setModel($invoice);
+        $serial = $this->applyDocumentTypeNumbering($serial, $invoice->type)
             ->setNextNumbers();
 
         $dueDate = null;
@@ -556,5 +645,21 @@ class InvoiceService implements InvoicePdfDataProvider
 
             $invoice->changeInvoiceStatus((int) $invoice->due_amount);
         }
+    }
+
+    // Hisabkitabb feature v1 changes — every document kind sharing the
+    // invoices table numbers inside its own series (the credit-note
+    // pattern): the sequence lookup is pinned to the row's `type`, and a
+    // receipt reads its own `<type>_number_format` setting, falling back to
+    // the invoice format until one is configured.
+    private function applyDocumentTypeNumbering(SerialNumberService $serial, ?string $type): SerialNumberService
+    {
+        $type = $type ?: Invoice::TYPE_INVOICE;
+
+        if (in_array($type, Invoice::RECEIPT_TYPES, true)) {
+            $serial->setSettingKey(strtolower($type).'_number_format');
+        }
+
+        return $serial->setSequenceScope(['type' => $type]);
     }
 }

@@ -4,7 +4,10 @@
     <BasePage class="min-w-0">
       <BasePageHeader :help="$t('page_help.estimates')" :title="pageTitle">
         <BaseBreadcrumb>
-          <BaseBreadcrumbItem :title="$t('estimates.estimate', 2)" to="/admin/estimates" />
+          <BaseBreadcrumbItem
+            :title="isQuotation ? $t('quotations.quotation', 2) : $t('estimates.estimate', 2)"
+            :to="isQuotation ? '/admin/quotations' : '/admin/estimates'"
+          />
         </BaseBreadcrumb>
 
         <div class="flex flex-wrap items-center gap-1.5 mt-2">
@@ -33,11 +36,13 @@
             <template #left="slotProps">
               <BaseIcon name="PaperAirplaneIcon" :class="slotProps.class" />
             </template>
-            {{ $t('estimates.send_estimate') }}
+            {{ $t(isQuotation ? 'quotations.send_quotation' : 'estimates.send_estimate') }}
           </BaseButton>
 
+          <!-- [Hisabkitabb feature v1] a quotation is a rate card; it carries
+               no billable figures, so it is never converted to an invoice. -->
           <BaseButton
-            v-else-if="canConvert"
+            v-else-if="canConvert && !isQuotation"
             :content-loading="isLoadingEstimate"
             variant="primary"
             @click="onConvertToInvoice"
@@ -63,8 +68,11 @@
       </BasePageHeader>
 
       <!-- What the document says, without opening it -->
-      <BaseStatStrip :columns="4">
-        <BaseStat :label="$t('estimates.total')" emphasis>
+      <!-- [Hisabkitabb feature v1] a quotation is a rate card: it carries
+           reference rates, not billable figures, so its strip leaves the
+           money out; its terms live in the notes. -->
+      <BaseStatStrip :columns="isQuotation ? 3 : 4">
+        <BaseStat v-if="!isQuotation" :label="$t('estimates.total')" emphasis>
           <BaseFormatMoney :amount="estimateData.total" :currency="documentCurrency" />
         </BaseStat>
         <BaseStat :label="$t('estimates.customer')" wide>
@@ -76,7 +84,7 @@
             {{ estimateData.customer.name }}
           </router-link>
         </BaseStat>
-        <BaseStat :label="$t('reports.estimates.estimate_date')">
+        <BaseStat :label="$t(isQuotation ? 'quotations.quotation_date' : 'reports.estimates.estimate_date')">
           {{ estimateData.formatted_estimate_date }}
         </BaseStat>
         <BaseStat :label="$t('estimates.expiry_date')">
@@ -105,10 +113,12 @@
           <template #left="slotProps">
             <BaseIcon name="PaperAirplaneIcon" :class="slotProps.class" />
           </template>
-          {{ $t('estimates.send_estimate') }}
+          {{ $t(isQuotation ? 'quotations.send_quotation' : 'estimates.send_estimate') }}
         </BaseButton>
+        <!-- [Hisabkitabb feature v1] a quotation is never converted; its
+             rate card carries no billable figures. -->
         <BaseButton
-          v-else-if="canConvert"
+          v-else-if="canConvert && !isQuotation"
           variant="primary"
           class="flex-1"
           @click="onConvertToInvoice"
@@ -165,7 +175,7 @@
         v-for="estimate in (estimateList ?? []).filter(Boolean)"
         :id="'estimate-' + estimate.id"
         :key="estimate.id"
-        :to="`/admin/estimates/${estimate.id}/view`"
+        :to="`/admin/${isQuotation ? 'quotations' : 'estimates'}/${estimate.id}/view`"
         :active="hasActiveUrl(estimate.id)"
         :title="estimate.customer?.name ?? ''"
         :subtitle="estimate.estimate_number"
@@ -293,6 +303,12 @@ const searchData = reactive<SearchData>({
 })
 
 const pageTitle = computed<string>(() => estimateData.value?.estimate_number ?? '')
+
+// Hisabkitabb feature v1 — a quotation is this estimate carrying the
+// quotation template; the page says Quotation and offers no conversion.
+const isQuotation = computed<boolean>(
+  () => estimateData.value?.template_name === 'quotation',
+)
 
 const { isPhone } = useBreakpoints()
 const pdfPreview = ref<InstanceType<typeof BasePdfPreview> | null>(null)

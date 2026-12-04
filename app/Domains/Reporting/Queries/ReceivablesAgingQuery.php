@@ -63,7 +63,7 @@ class ReceivablesAgingQuery
     {
         return Invoice::query()
             ->whereCompanyId($companyId)
-            ->where('type', Invoice::TYPE_INVOICE)
+            ->whereSalesDocument()
             ->where('status', '!=', Invoice::STATUS_DRAFT)
             ->where('base_due_amount', '>', 0);
     }

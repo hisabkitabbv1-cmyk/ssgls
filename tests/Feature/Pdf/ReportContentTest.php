@@ -153,6 +153,36 @@ test('the item sales report puts every item in one table', function () {
     expect(substr_count($response->getContent(), 'class="report-table"'))->toBe(1);
 });
 
+test('the lr number sales report rolls up sales items by consignment number', function () {
+    $customer = reportCustomer($this->company->id, 'Express Cargo Co');
+    $invoice = reportCustomerInvoice($customer, '2026-01-12', [
+        'invoice_number' => 'INV-LR-101',
+        'base_total' => 300000,
+    ]);
+
+    InvoiceItem::factory()->create([
+        'company_id' => $this->company->id,
+        'invoice_id' => $invoice->id,
+        'name' => 'Consignment 1',
+        'tr_consignment_number' => 'LR-501',
+        'base_total' => 200000,
+    ]);
+    InvoiceItem::factory()->create([
+        'company_id' => $this->company->id,
+        'invoice_id' => $invoice->id,
+        'name' => 'Consignment 2',
+        'tr_consignment_number' => 'LR-502',
+        'base_total' => 100000,
+    ]);
+
+    reportPreview('sales/lr-numbers', $this->company->unique_hash, '2026-01-01', '2026-01-31')
+        ->assertOk()
+        ->assertSee('LR-501')
+        ->assertSee('LR-502')
+        ->assertSee('INV-LR-101')
+        ->assertSee('Express Cargo Co');
+});
+
 /**
  * Every report gets the same branded header as the documents do. Four of the
  * five never shared the logo path, so they fell back to printing the company
@@ -165,6 +195,7 @@ test('every report shares the company logo with its header', function (string $r
 })->with([
     'sales/customers',
     'sales/items',
+    'sales/lr-numbers',
     'expenses',
     'tax-summary',
     'profit-loss',

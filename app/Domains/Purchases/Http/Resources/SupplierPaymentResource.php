@@ -18,6 +18,8 @@ class SupplierPaymentResource extends JsonResource
             'currency_id' => (int) $this->currency_id,
             'exchange_rate' => (float) $this->exchange_rate,
             'number' => (string) $this->number,
+            // HisabKitab feature
+            'unique_hash' => $this->unique_hash === null ? null : (string) $this->unique_hash,
             'reference' => $this->reference === null ? null : (string) $this->reference,
             'payment_date' => (string) $this->payment_date,
             'amount' => (int) $this->amount,

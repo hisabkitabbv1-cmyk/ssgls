@@ -30,6 +30,10 @@ export interface Payment {
   payment_date: string
   notes: string | null
   amount: number
+  bank_amount?: number
+  tds_amount?: number
+  base_tds_amount?: number
+  total_settlement_amount?: number
   unique_hash: string
   company_id: number
   payment_method_id: number | null
@@ -47,6 +51,9 @@ export interface Payment {
   allocations?: PaymentAllocation[]
   allocated_amount?: number
   unallocated_amount?: number
+  allocated_bank_amount?: number
+  allocated_tds_amount?: number
+  unallocated_tds_amount?: number
   base_allocated_amount?: number
   base_unallocated_amount?: number
   payment_method?: PaymentMethod
@@ -61,6 +68,10 @@ export interface PaymentAllocation {
   invoice_id: number
   amount: number
   base_amount?: number
+  tds_amount?: number
+  base_tds_amount?: number
+  total_amount?: number
+  consignment_numbers?: string[]
   invoice?: Invoice
 }
 
@@ -69,7 +80,8 @@ export interface CreatePaymentPayload {
   payment_number: string
   customer_id: number
   amount: number
-  allocations?: Array<Pick<PaymentAllocation, 'invoice_id' | 'amount'>>
+  tds_amount?: number
+  allocations?: Array<Pick<PaymentAllocation, 'invoice_id' | 'amount' | 'tds_amount'>>
   payment_method_id?: number | null
   notes?: string | null
   exchange_rate?: number

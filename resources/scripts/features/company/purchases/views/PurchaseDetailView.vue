@@ -1,5 +1,6 @@
 <template>
   <BasePage>
+    <BaseLrReturnBanner />
     <BasePageHeader
       :help="
         kind === 'recurring-costs'

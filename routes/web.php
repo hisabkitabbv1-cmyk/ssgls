@@ -21,6 +21,8 @@ Route::middleware('auth:sanctum')->prefix('reports')->group(function () {
 Route::middleware('pdf-auth')->group(function () {
     require app_path('Domains/Sales/routes/pdf.php');
     require app_path('Domains/Receivables/routes/pdf.php');
+    // HisabKitab feature
+    require app_path('Domains/Purchases/routes/pdf.php');
 });
 
 // customer pdf endpoints for invoice, estimate and Payment
@@ -61,6 +63,10 @@ Route::get('{company:slug}/customer/{vue?}', function (Company $company) {
 // The root is where people land by typing the address. `install` sends an
 // unfinished install to the wizard and `guest` sends anyone signed in to the
 // dashboard; everyone else signs in.
+// [Hisabkitabb feature v1] The brand landing page, linked from the app's
+// "Powered by HisabKitabb" line. Standalone Blade, no SPA, no build step.
+Route::view('/brand', 'brand.landing')->name('brand.landing');
+
 Route::get('/', fn () => redirect()->route('login'))
     ->name('home')
     ->middleware(['install', 'guest']);

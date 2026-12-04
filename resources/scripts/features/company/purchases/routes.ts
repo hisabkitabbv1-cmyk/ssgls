@@ -73,7 +73,11 @@ export const purchaseRoutes: RouteRecordRaw[] = [
     {
       path: `${kind}/:id/view`,
       name: `purchases.${kind}.view`,
-      component: () => import('./views/PurchaseDetailView.vue'),
+      // Hisabkitab feature
+      component:
+        kind === 'supplier-payments'
+          ? () => import('./views/SupplierPaymentDetailView.vue')
+          : () => import('./views/PurchaseDetailView.vue'),
       props: { kind },
       meta: {
         menuParent: menuParent(kind),
@@ -94,6 +98,24 @@ export const purchaseRoutes: RouteRecordRaw[] = [
               requiresAuth: true,
               ability: `edit-${entityAbility(kind)}`,
               title: `purchases.${kind}`,
+            },
+          },
+        ]
+      : []),
+    // HisabKitab feature — supplier payments are editable, mirroring the
+    // sales payment edit route.
+    ...(kind === 'supplier-payments'
+      ? [
+          {
+            path: 'supplier-payments/:id/edit',
+            name: 'purchases.supplier-payments.edit',
+            component: forms['supplier-payments'],
+            props: { kind },
+            meta: {
+              menuParent: menuParent(kind),
+              requiresAuth: true,
+              ability: 'edit-supplier-payment',
+              title: 'purchases.supplier-payments',
             },
           },
         ]

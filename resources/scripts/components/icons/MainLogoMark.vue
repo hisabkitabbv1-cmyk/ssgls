@@ -1,3 +1,4 @@
+<!-- [Hisabkitabb feature v1] -->
 <template>
   <!-- The mark on its own, in its tile: the sidebar rail and anywhere a square logo fits -->
   <svg
@@ -5,7 +6,7 @@
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
     role="img"
-    aria-label="InvoiceShelf"
+    aria-label="HisabKitabb"
   >
     <LogoTile />
   </svg>

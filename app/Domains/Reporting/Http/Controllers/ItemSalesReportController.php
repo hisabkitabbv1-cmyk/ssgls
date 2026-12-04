@@ -5,6 +5,7 @@ namespace App\Domains\Reporting\Http\Controllers;
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Money\Models\Currency;
+use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use App\Platform\Http\Controller;
 use App\Platform\Pdf\Facades\Pdf;
@@ -37,11 +38,20 @@ class ItemSalesReportController extends Controller
 
         App::setLocale(CompanySetting::getSetting('language', $company->id));
 
-        $window = $request->only(['from_date', 'to_date']);
+        $opened = Carbon::createFromFormat('Y-m-d', $request->from_date)->format('Y-m-d');
+        $closed = Carbon::createFromFormat('Y-m-d', $request->to_date)->format('Y-m-d');
+        $salesTypes = [
+            Invoice::TYPE_INVOICE,
+            Invoice::TYPE_INVOICE_RECEIPT,
+            Invoice::TYPE_CREDIT_NOTE,
+        ];
 
         $items = InvoiceItem::query()
             ->whereCompany($company->id)
-            ->applyInvoiceFilters($window)
+            ->whereHas('invoice', fn ($invoice) => $invoice
+                ->whereBetween('invoice_date', [$opened, $closed])
+                ->whereIn('type', $salesTypes),
+            )
             ->itemAttributes()
             ->get();
 

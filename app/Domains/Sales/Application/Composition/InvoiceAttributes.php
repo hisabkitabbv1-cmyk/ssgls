@@ -45,9 +45,25 @@ final class InvoiceAttributes
             $perItemDiscount
         );
 
+        // Hisabkitabb feature v1 changes — a lorry receipt (challan) carries
+        // no lines, so its document amount is the net amount payable the
+        // form holds on the document itself.
+        if (($input['type'] ?? null) === Invoice::TYPE_LORRY_RECEIPT
+            && empty($input['items'])
+            && isset($input['tr_net_amount_payable'])
+        ) {
+            $sums['sub_total'] = (int) $input['tr_net_amount_payable'];
+            $sums['total'] = (int) $input['tr_net_amount_payable'];
+        }
+
         return array_merge(Arr::except($input, ['items', 'taxes', 'customFields']), [
             'creator_id' => $creatorId,
-            'type' => Invoice::TYPE_INVOICE,
+            // Hisabkitabb feature v1 changes — a receipt document keeps the
+            // type the request declared; anything else stays a plain invoice,
+            // and a credit note can still only be minted by its own service.
+            'type' => in_array($input['type'] ?? null, Invoice::RECEIPT_TYPES, true)
+                ? $input['type']
+                : Invoice::TYPE_INVOICE,
             'related_invoice_id' => null,
             'credit_reason' => null,
             'status' => array_key_exists('invoiceSend', $input) ? Invoice::STATUS_SENT : Invoice::STATUS_DRAFT,

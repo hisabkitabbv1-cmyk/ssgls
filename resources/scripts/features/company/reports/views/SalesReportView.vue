@@ -24,13 +24,13 @@ const { presets, period, formData, syncUrl } = useReportPeriod(() =>
 )
 const reportTypes = ref<ReportTypeOption[]>([
   { label: t('reports.sales.sort.by_customer'), value: 'By Customer' },
-  { label: t('reports.sales.sort.by_item'), value: 'By Item' },
+  { label: t('reports.sales.sort.by_lr_number'), value: 'By LR Number' },
 ])
 const selectedType = ref<string>('By Customer')
 const url = ref<string | null>(null)
 const pdfPane = ref<InstanceType<typeof ReportPdfPane> | null>(null)
 const customerSiteURL = ref<string | null>(null)
-const itemsSiteURL = ref<string | null>(null)
+const lrSiteURL = ref<string | null>(null)
 
 const getReportUrl = computed<string | null>(() => url.value)
 
@@ -40,8 +40,8 @@ const customerDateRangeUrl = computed<string>(() => {
   return `${customerSiteURL.value}?from_date=${formatDate(formData.from_date)}&to_date=${formatDate(formData.to_date)}`
 })
 
-const itemDateRangeUrl = computed<string>(() => {
-  return `${itemsSiteURL.value}?from_date=${formatDate(formData.from_date)}&to_date=${formatDate(formData.to_date)}`
+const lrDateRangeUrl = computed<string>(() => {
+  return `${lrSiteURL.value}?from_date=${formatDate(formData.from_date)}&to_date=${formatDate(formData.to_date)}`
 })
 
 // The header button lives on the layout above, so the tab on screen lends it
@@ -58,7 +58,7 @@ onMounted(async () => {
   await until(() => selectedCompany.value?.unique_hash).toBeTruthy()
 
   customerSiteURL.value = `/reports/sales/customers/${selectedCompany.value?.unique_hash}`
-  itemsSiteURL.value = `/reports/sales/items/${selectedCompany.value?.unique_hash}`
+  lrSiteURL.value = `/reports/sales/lr-numbers/${selectedCompany.value?.unique_hash}`
   getInitialReport()
 })
 
@@ -67,7 +67,7 @@ function getInitialReport(): void {
     url.value = customerDateRangeUrl.value
     return
   }
-  url.value = itemDateRangeUrl.value
+  url.value = lrDateRangeUrl.value
 }
 
 function getReports(persist = true): boolean {
@@ -76,7 +76,7 @@ function getReports(persist = true): boolean {
     url.value = customerDateRangeUrl.value
     return true
   }
-  url.value = itemDateRangeUrl.value
+  url.value = lrDateRangeUrl.value
   return true
 }
 

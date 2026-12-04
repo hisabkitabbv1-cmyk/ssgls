@@ -156,6 +156,13 @@ export const API = {
   NEXT_NUMBER: '/api/v1/next-number',
   NUMBER_PLACEHOLDERS: '/api/v1/number-placeholders',
 
+  // HisabKitab feature — lorry party profiles for the challan form.
+  LORRY_PARTY_PROFILES: '/api/v1/lorry-party-profiles',
+
+  // HisabKitab feature — consignment lines booked on LR receipts, for the
+  // invoice receipt form's consignment-number autofill.
+  CONSIGNMENT_LOOKUP: '/api/v1/consignments/lookup',
+
   // Formats
   TIMEZONES: '/api/v1/timezones',
   DATE_FORMATS: '/api/v1/date/formats',

@@ -71,6 +71,9 @@ class InvoiceResource extends JsonResource
             'unique_hash' => $invoice->unique_hash,
             'template_name' => $invoice->template_name,
             'customer_id' => $invoice->customer_id,
+            // Hisabkitabb feature v1 changes — the delivery-party reference
+            // on a receipt; null on ordinary invoices and credit notes.
+            'consignee_customer_id' => $invoice->consignee_customer_id,
             'recurring_invoice_id' => $invoice->recurring_invoice_id,
             'sequence_number' => $invoice->sequence_number,
             'exchange_rate' => $invoice->exchange_rate,
@@ -91,6 +94,10 @@ class InvoiceResource extends JsonResource
             'sales_tax_type' => $invoice->sales_tax_type,
             'sales_tax_address_type' => $invoice->sales_tax_address_type,
             'overdue' => $invoice->overdue,
+
+            // Hisabkitabb feature v1 changes — the transport receipt
+            // columns, null on ordinary invoices and credit notes.
+            ...$this->receiptFields(),
 
             // Just enough of each reversing document for the UI to flag the
             // invoice as cancelled and link through to the storno. Suppressed
@@ -139,6 +146,12 @@ class InvoiceResource extends JsonResource
             'customer' => $this->when(
                 $invoice->customer()->exists(),
                 fn () => new CustomerResource($invoice->customer)
+            ),
+            // Hisabkitabb feature v1 changes — the consignee (delivery
+            // party) of a receipt; present only when one is set.
+            'consignee' => $this->when(
+                $invoice->consigneeCustomer()->exists(),
+                fn () => new CustomerResource($invoice->consigneeCustomer)
             ),
             'creator' => $this->when(
                 $invoice->creator()->exists(),
@@ -246,6 +259,8 @@ class InvoiceResource extends JsonResource
                 'payment_id' => $allocation->payment_id,
                 'amount' => $allocation->amount,
                 'base_amount' => $allocation->base_amount,
+                'tds_amount' => (int) ($allocation->tds_amount ?? 0),
+                'base_tds_amount' => (int) ($allocation->base_tds_amount ?? 0),
                 'payment' => $this->allocatedPayment($allocation),
             ])
             ->values();
@@ -264,6 +279,104 @@ class InvoiceResource extends JsonResource
             'id' => $allocation->payment->id,
             'payment_number' => $allocation->payment->payment_number,
             'formatted_payment_date' => $allocation->payment->formattedPaymentDate,
+        ];
+    }
+
+    /**
+     * Hisabkitabb feature v1 changes — the transport receipt columns shared
+     * by the invoice receipt, LR receipt and lorry receipt kinds. They are
+     * null on ordinary invoices and credit notes, and published
+     * unconditionally like every other stored column.
+     *
+     * @return array<string, mixed>
+     */
+    private function receiptFields(): array
+    {
+        $invoice = $this->resource;
+
+        return [
+            'tr_from_name' => $invoice->tr_from_name,
+            'tr_to_name' => $invoice->tr_to_name,
+            'tr_truck_no' => $invoice->tr_truck_no,
+            'tr_mode_of_payment' => $invoice->tr_mode_of_payment,
+            'tr_gst_payable_by' => $invoice->tr_gst_payable_by,
+            'tr_description_goods' => $invoice->tr_description_goods,
+            'tr_hsn_code' => $invoice->tr_hsn_code,
+            'tr_eway_bill_no' => $invoice->tr_eway_bill_no,
+            'tr_party_invoice_no' => $invoice->tr_party_invoice_no,
+            'tr_no_of_articles' => $invoice->tr_no_of_articles,
+            'tr_packing' => $invoice->tr_packing,
+            'tr_delivery_at' => $invoice->tr_delivery_at,
+            'tr_actual_weight' => $invoice->tr_actual_weight,
+            'tr_charged_weight' => $invoice->tr_charged_weight,
+            'tr_goods_value' => $invoice->tr_goods_value,
+            'tr_pod_required' => $invoice->tr_pod_required,
+            'tr_basic_freight' => $invoice->tr_basic_freight,
+            'tr_hamali' => $invoice->tr_hamali,
+            'tr_fov' => $invoice->tr_fov,
+            'tr_time' => $invoice->tr_time,
+            'tr_local_collection' => $invoice->tr_local_collection,
+            'tr_door_delivery' => $invoice->tr_door_delivery,
+            'tr_docket_charge' => $invoice->tr_docket_charge,
+            'tr_other_charge' => $invoice->tr_other_charge,
+            'tr_net_amount' => $invoice->tr_net_amount,
+            'tr_bill_id' => $invoice->tr_bill_id,
+            'tr_lorry_no' => $invoice->tr_lorry_no,
+            'tr_no_of_pages' => $invoice->tr_no_of_pages,
+            'tr_no_of_packages' => $invoice->tr_no_of_packages,
+            'tr_regd_at' => $invoice->tr_regd_at,
+            'tr_received_no_bilties' => $invoice->tr_received_no_bilties,
+            'tr_lorry_hire_amount' => $invoice->tr_lorry_hire_amount,
+            'tr_other_charges_amount' => $invoice->tr_other_charges_amount,
+            'tr_detention_amount' => $invoice->tr_detention_amount,
+            'tr_extra_hire_amount' => $invoice->tr_extra_hire_amount,
+            'tr_final_other_amount' => $invoice->tr_final_other_amount,
+            'tr_net_amount_payable' => $invoice->tr_net_amount_payable,
+            'tr_final_amount_paid' => $invoice->tr_final_amount_paid,
+            'tr_advance_amount' => $invoice->tr_advance_amount,
+            'tr_advance_on' => $invoice->tr_advance_on,
+            'tr_advance_cash_cheque_no' => $invoice->tr_advance_cash_cheque_no,
+            'tr_advance_bank' => $invoice->tr_advance_bank,
+            'tr_advance_payment_method_id' => $invoice->tr_advance_payment_method_id,
+            'tr_final_cash_cheque_no' => $invoice->tr_final_cash_cheque_no,
+            'tr_final_bank' => $invoice->tr_final_bank,
+            'tr_final_balance_on' => $invoice->tr_final_balance_on,
+            'tr_balance_payable_at' => $invoice->tr_balance_payable_at,
+            // HisabKitab feature — the challan's trip and vehicle details, the
+            // party auto-fill targets, and the hire settlement figures.
+            'tr_paid_to' => $invoice->tr_paid_to,
+            'tr_final_paid_to' => $invoice->tr_final_paid_to,
+            'tr_body_type' => $invoice->tr_body_type,
+            'tr_make' => $invoice->tr_make,
+            'tr_vehicle_model' => $invoice->tr_vehicle_model,
+            'tr_colour' => $invoice->tr_colour,
+            'tr_chasis_no' => $invoice->tr_chasis_no,
+            'tr_engine_no' => $invoice->tr_engine_no,
+            'tr_loaded_by' => $invoice->tr_loaded_by,
+            'tr_balance_amount' => $invoice->tr_balance_amount,
+            'tr_final_balance_paid_at' => $invoice->tr_final_balance_paid_at,
+            'tr_owner_name' => $invoice->tr_owner_name,
+            'tr_owner_phone' => $invoice->tr_owner_phone,
+            'tr_owner_address' => $invoice->tr_owner_address,
+            'tr_owner_bank_account_no' => $invoice->tr_owner_bank_account_no,
+            'tr_owner_pan_no' => $invoice->tr_owner_pan_no,
+            'tr_driver_name' => $invoice->tr_driver_name,
+            'tr_driver_phone' => $invoice->tr_driver_phone,
+            'tr_driver_address' => $invoice->tr_driver_address,
+            'tr_driver_licence_no' => $invoice->tr_driver_licence_no,
+            'tr_driver_licence_date' => $invoice->tr_driver_licence_date,
+            'tr_driver_rto_address' => $invoice->tr_driver_rto_address,
+            'tr_driver_valid_up_to' => $invoice->tr_driver_valid_up_to,
+            'tr_driver_bank_account_no' => $invoice->tr_driver_bank_account_no,
+            'tr_broker_name' => $invoice->tr_broker_name,
+            'tr_broker_phone' => $invoice->tr_broker_phone,
+            'tr_broker_address' => $invoice->tr_broker_address,
+            'tr_broker_pan_no' => $invoice->tr_broker_pan_no,
+            'tr_broker_bank_account_no' => $invoice->tr_broker_bank_account_no,
+            'tr_advice_date' => $invoice->tr_advice_date,
+            'tr_owner_profile_id' => $invoice->tr_owner_profile_id,
+            'tr_driver_profile_id' => $invoice->tr_driver_profile_id,
+            'tr_broker_profile_id' => $invoice->tr_broker_profile_id,
         ];
     }
 }

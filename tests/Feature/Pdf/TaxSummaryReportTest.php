@@ -191,3 +191,69 @@ test('reports a zero balance when the selected range has no taxes', function () 
     expect($response->viewData('taxTypes'))->toBeEmpty()
         ->and($response->viewData('expenseTaxTypes'))->toBeEmpty();
 });
+
+test('includes customer payment tds deductions grouped by customer and per payment', function () {
+    $customerA = \App\Domains\Contacts\Models\Customer::factory()->create([
+        'company_id' => $this->company->id,
+        'name' => 'Alpha Logistics',
+    ]);
+    $customerB = \App\Domains\Contacts\Models\Customer::factory()->create([
+        'company_id' => $this->company->id,
+        'name' => 'Beta Carriers',
+    ]);
+
+    \App\Domains\Receivables\Models\Payment::factory()->create([
+        'company_id' => $this->company->id,
+        'customer_id' => $customerA->id,
+        'payment_number' => 'PAY-TDS-001',
+        'payment_date' => '2026-01-10',
+        'amount' => 10000,
+        'base_amount' => 10000,
+        'tds_amount' => 500,
+        'base_tds_amount' => 500,
+    ]);
+    \App\Domains\Receivables\Models\Payment::factory()->create([
+        'company_id' => $this->company->id,
+        'customer_id' => $customerA->id,
+        'payment_number' => 'PAY-TDS-002',
+        'payment_date' => '2026-01-12',
+        'amount' => 20000,
+        'base_amount' => 20000,
+        'tds_amount' => 700,
+        'base_tds_amount' => 700,
+    ]);
+    \App\Domains\Receivables\Models\Payment::factory()->create([
+        'company_id' => $this->company->id,
+        'customer_id' => $customerB->id,
+        'payment_number' => 'PAY-TDS-003',
+        'payment_date' => '2026-01-15',
+        'amount' => 15000,
+        'base_amount' => 15000,
+        'tds_amount' => 300,
+        'base_tds_amount' => 300,
+    ]);
+    \App\Domains\Receivables\Models\Payment::factory()->create([
+        'company_id' => $this->company->id,
+        'customer_id' => $customerB->id,
+        'payment_number' => 'PAY-TDS-OUT',
+        'payment_date' => '2026-02-05',
+        'amount' => 15000,
+        'base_amount' => 15000,
+        'tds_amount' => 999,
+        'base_tds_amount' => 999,
+    ]);
+
+    $response = taxSummaryPreview($this->company->unique_hash);
+
+    $response->assertOk()
+        ->assertViewHas('totalTdsAmount', 1500)
+        ->assertSee('Alpha Logistics')
+        ->assertSee('Beta Carriers')
+        ->assertSee('PAY-TDS-001')
+        ->assertSee('PAY-TDS-002')
+        ->assertSee('PAY-TDS-003')
+        ->assertDontSee('PAY-TDS-OUT');
+
+    expect($response->viewData('tdsByCustomer'))->toHaveCount(2)
+        ->and($response->viewData('tdsPayments'))->toHaveCount(3);
+});

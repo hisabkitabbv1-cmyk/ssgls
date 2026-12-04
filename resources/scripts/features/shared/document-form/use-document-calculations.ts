@@ -21,6 +21,20 @@ export interface DocumentItem {
   unit_name?: string | null
   invoice_id?: number | null
   estimate_id?: number | null
+  // Hisabkitabb feature v1 changes — transport receipt line fields; null on
+  // ordinary document lines.
+  tr_consignment_number?: string | null
+  tr_consignment_date?: string | null
+  tr_pkg_weight?: string | null
+  tr_pkg?: string | null
+  tr_rate?: string | null
+  tr_lr_charge?: number | null
+  tr_dd_charge?: number | null
+  tr_other_charge?: number | null
+  tr_party_inv_no?: string | null
+  tr_from_name?: string | null
+  tr_to_name?: string | null
+  tr_truck_no?: string | null
   [key: string]: unknown
 }
 

@@ -4,6 +4,7 @@ use App\Domains\Reporting\Http\Controllers\CustomerSalesReportController;
 use App\Domains\Reporting\Http\Controllers\CustomerStatementReportController;
 use App\Domains\Reporting\Http\Controllers\ExpensesReportController;
 use App\Domains\Reporting\Http\Controllers\ItemSalesReportController;
+use App\Domains\Reporting\Http\Controllers\LrSalesReportController;
 use App\Domains\Reporting\Http\Controllers\ProfitLossReportController;
 use App\Domains\Reporting\Http\Controllers\PurchasesReportController;
 use App\Domains\Reporting\Http\Controllers\TaxSummaryReportController;
@@ -17,6 +18,7 @@ Route::get('/customers/{customer}/statement', CustomerStatementReportController:
 $hashedReports = [
     '/sales/customers' => CustomerSalesReportController::class,
     '/sales/items' => ItemSalesReportController::class,
+    '/sales/lr-numbers' => LrSalesReportController::class,
     '/expenses' => ExpensesReportController::class,
     '/tax-summary' => TaxSummaryReportController::class,
     '/purchases' => PurchasesReportController::class,

@@ -39,6 +39,7 @@ test('every translation key a report template uses exists in english', function 
     'purchases',
     'sales-customers',
     'sales-items',
+    'sales-lr',
     'tax-summary',
 ]);
 

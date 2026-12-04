@@ -187,6 +187,11 @@ class CompanyService
             'retrospective_edits' => 'allow',
             'invoice_number_format' => '{{SERIES:INV}}{{DELIMITER:-}}{{SEQUENCE:6}}',
             'credit_note_number_format' => '{{SERIES:CN}}{{DELIMITER:-}}{{SEQUENCE:6}}',
+            // Hisabkitabb feature v1 changes — default number formats for
+            // the receipt document kinds; each series runs on its own type.
+            'invoice_receipt_number_format' => '{{SERIES:IR}}{{DELIMITER:-}}{{SEQUENCE:6}}',
+            'lr_receipt_number_format' => '{{SERIES:LR}}{{DELIMITER:-}}{{SEQUENCE:6}}',
+            'lorry_receipt_number_format' => '{{SERIES:CH}}{{DELIMITER:-}}{{SEQUENCE:6}}',
             'estimate_number_format' => '{{SERIES:EST}}{{DELIMITER:-}}{{SEQUENCE:6}}',
             'payment_number_format' => '{{SERIES:PAY}}{{DELIMITER:-}}{{SEQUENCE:6}}',
             'estimate_set_expiry_date_automatically' => 'YES',

@@ -1,3 +1,4 @@
+// [Hisabkitabb feature v1]
 /**
  * The "Powered by" line and the source code link. The server sets both
  * through window.powered_by and window.source_url (Blade shell) or the
@@ -8,9 +9,11 @@ export interface PoweredBy {
   url: string
 }
 
+// [Hisabkitabb feature v1] UI brand: the "Powered by" line shows our name and
+// links to our own landing page, served by this install.
 const DEFAULT_POWERED_BY: PoweredBy = {
-  name: 'InvoiceShelf',
-  url: 'https://invoiceshelf.com',
+  name: 'HisabKitabb',
+  url: '/brand',
 }
 
 /**

@@ -1,10 +1,12 @@
 <template>
   <BasePage class="relative invoice-create-page">
     <form @submit.prevent="submitForm">
-      <BasePageHeader :help="$t(isRecurring ? 'page_help.recurring_invoices' : 'page_help.invoices')" :title="pageTitle">
+      <BasePageHeader :help="$t(isReceiptMode ? receiptGroup + '.page_help' : (isRecurring ? 'page_help.recurring_invoices' : 'page_help.invoices'))" :title="pageTitle">
         <BaseBreadcrumb>
           <BaseBreadcrumbItem :title="$t('general.home')" to="/admin/dashboard" />
-          <BaseBreadcrumbItem :title="$t('invoices.invoice', 2)" to="/admin/invoices" />
+          <!-- Hisabkitabb feature v1 changes — receipt breadcrumbs. -->
+          <BaseBreadcrumbItem v-if="isReceiptMode" :title="$t(receiptGroup + '.title')" :to="receiptBasePath" />
+          <BaseBreadcrumbItem v-else :title="$t('invoices.invoice', 2)" to="/admin/invoices" />
           <BaseBreadcrumbItem
             v-if="isEdit"
             :title="$t('invoices.edit_invoice')"
@@ -17,7 +19,8 @@
         <!-- Phones get these in the bottom bar and the form instead -->
         <template v-if="!isPhone" #actions>
           <!-- Make Recurring Toggle -->
-          <div v-if="!isEdit" class="flex items-center me-4">
+          <!-- Hisabkitabb feature v1 changes — a receipt is never recurring. -->
+          <div v-if="!isEdit && !isReceiptMode" class="flex items-center me-4">
             <BaseSwitch v-model="isRecurring" class="me-2" aria-labelledby="make-recurring-label" />
             <span id="make-recurring-label" class="text-sm font-medium text-heading whitespace-nowrap">{{ $t('recurring_invoices.make_recurring') }}</span>
           </div>
@@ -50,15 +53,16 @@
                 :class="slotProps.class"
               />
             </template>
-            {{ isRecurring ? $t('recurring_invoices.save_invoice') : $t('invoices.save_invoice') }}
+            <!-- Hisabkitabb feature v1 changes — the LR Receipt save label. -->
+            {{ isReceiptMode ? $t(receiptGroup + '.save_receipt') : (isRecurring ? $t('recurring_invoices.save_invoice') : $t('invoices.save_invoice')) }}
           </BaseButton>
         </template>
       </BasePageHeader>
 
       <DocumentFormActionBar
-        :total="invoiceStore.getTotal"
+        :total="displayTotal"
         :currency="invoiceStore.newInvoice.selectedCurrency"
-        :save-label="isRecurring ? $t('recurring_invoices.save_invoice') : $t('invoices.save_invoice')"
+        :save-label="isReceiptMode ? $t(receiptGroup + '.save_receipt') : (isRecurring ? $t('recurring_invoices.save_invoice') : $t('invoices.save_invoice'))"
         :saving="isSaving"
         :loading="isLoadingContent"
         :pdf-url="isEdit ? `/invoices/pdf/${invoiceStore.newInvoice.unique_hash}` : null"
@@ -66,7 +70,7 @@
 
       <!-- On phones, making it recurring is a setting of the document -->
       <label
-        v-if="isPhone && !isEdit"
+        v-if="isPhone && !isEdit && !isReceiptMode"
         class="flex items-center justify-between gap-4 px-4 py-3 mt-5 border cursor-pointer glass rounded-xl"
       >
         <span id="make-recurring-sheet-label" class="text-sm font-medium text-heading">
@@ -81,7 +85,32 @@
       </div>
 
       <!-- Select Customer & Basic Fields -->
+      <!-- Hisabkitabb feature v1 changes — the receipt kinds swap in their own
+           field sets: the lorry challan carries hire and settlement fields,
+           the LR and invoice receipts share the transport field set. -->
+      <LorryReceiptFields
+        v-if="isLorryReceipt"
+        :v="v$"
+        :is-loading="isLoadingContent"
+        :is-edit="isEdit"
+      />
+      <!-- Hisabkitabb feature v1 changes — the invoice receipt gets the lean
+           basic card: customer beside the receipt dates and number. -->
+      <InvoiceReceiptFields
+        v-else-if="isInvoiceReceipt"
+        :v="v$"
+        :is-loading="isLoadingContent"
+        :is-edit="isEdit"
+      />
+      <LrReceiptFields
+        v-else-if="isReceiptMode"
+        :v="v$"
+        :is-loading="isLoadingContent"
+        :is-edit="isEdit"
+        :company-settings="companyStore.selectedCompanySettings"
+      />
       <InvoiceBasicFields
+        v-else
         :v="v$"
         :is-loading="isLoadingContent"
         :is-edit="isEdit"
@@ -89,8 +118,18 @@
       />
 
       <BaseScrollPane>
-        <!-- Invoice Items -->
+        <!-- Hisabkitabb feature v1 changes — only an invoice receipt carries
+             visible consignment lines, as cards; an LR receipt has no items
+             table, its freight sum is mirrored into a single hidden "Freight"
+             item, and a lorry receipt (challan) has none. -->
+        <ConsignmentItems
+          v-if="isInvoiceReceipt"
+          :is-loading="isLoadingContent"
+          :store="invoiceStore"
+          store-prop="newInvoice"
+        />
         <DocumentItemsTable
+          v-else-if="!isLorryReceipt && !isLrReceipt"
           :currency="invoiceStore.newInvoice.selectedCurrency"
           :is-loading="isLoadingContent"
           :item-validation-scope="invoiceValidationScope"
@@ -115,8 +154,9 @@
             />
 
             <!-- Invoice Payment Link: a recurring invoice's copies use the company default -->
+            <!-- Hisabkitabb feature v1 changes — a receipt carries no payment link. -->
             <BaseInputGroup
-              v-if="!isRecurring"
+              v-if="!isRecurring && !isReceiptMode"
               :label="$t('invoices.payment_link')"
               :help-text="$t('invoices.payment_link_help')"
               :content-loading="isLoadingContent"
@@ -142,6 +182,9 @@
             <SelectTemplateModal />
           </div>
 
+          <!-- Hisabkitabb feature v1 changes — a challan has no visible line
+               items; its Net Amount Payable is mirrored into a single hidden
+               "Lorry Hire" item, so the standard totals box shows it. -->
           <DocumentTotals
             :currency="invoiceStore.newInvoice.selectedCurrency"
             :is-loading="isLoadingContent"
@@ -183,6 +226,12 @@ import { useEntityContributions } from '@/scripts/extensions/runtime'
 import { currencyCodeOf, entityFormContext } from '@/scripts/extensions/records'
 import { useEntitySaveHooks } from '@/scripts/composables/use-entity-save-hooks'
 import InvoiceBasicFields from '../components/InvoiceBasicFields.vue'
+import InvoiceReceiptFields from '../components/InvoiceReceiptFields.vue'
+import ConsignmentItems from '../components/ConsignmentItems.vue'
+// Hisabkitabb feature v1 changes — LR Receipt form fields.
+import LrReceiptFields from '../components/LrReceiptFields.vue'
+// Hisabkitabb feature v1 changes — Lorry Receipt (challan) form fields.
+import LorryReceiptFields from '../components/LorryReceiptFields.vue'
 import {
   DocumentItemsTable,
   DocumentFormActionBar,
@@ -219,18 +268,73 @@ const isLoadingContent = computed<boolean>(
 )
 
 const pageTitle = computed<string>(() => {
+  // Hisabkitabb feature v1 changes — receipt labels.
+  if (isReceiptMode.value) {
+    return isEdit.value
+      ? t(receiptGroup.value + '.edit_receipt')
+      : t(receiptGroup.value + '.new_receipt')
+  }
   if (isRecurringEdit.value) return t('recurring_invoices.edit_invoice')
   if (isEdit.value) return t('invoices.edit_invoice')
   return t('invoices.new_invoice')
 })
 
 const isEdit = computed<boolean>(() =>
-  route.name === 'invoices.edit' || route.name === 'recurring-invoices.edit',
+  route.name === 'invoices.edit'
+  || route.name === 'recurring-invoices.edit'
+  || route.name === 'lr-receipts.edit'
+  || route.name === 'invoice-receipts.edit'
+  || route.name === 'lorry-receipts.edit',
 )
 
 const isRecurringEdit = computed<boolean>(() =>
   route.name === 'recurring-invoices.edit',
 )
+
+// Hisabkitabb feature v1 changes — receipt mode: the create and edit routes
+// of every receipt kind reuse this view; meta.documentType picks the kind,
+// its labels and its number series.
+const documentType = computed<string | undefined>(() =>
+  route.meta.documentType as string | undefined,
+)
+
+const isReceiptMode = computed<boolean>(() => !!documentType.value)
+
+const isLorryReceipt = computed<boolean>(() => documentType.value === 'LORRY_RECEIPT')
+
+// Hisabkitabb feature v1 changes — an LR receipt hides the items table (its
+// freight sum is mirrored into a single hidden "Freight" item); an invoice
+// receipt keeps its visible consignment lines.
+const isLrReceipt = computed<boolean>(() => documentType.value === 'LR_RECEIPT')
+
+const isInvoiceReceipt = computed<boolean>(() => documentType.value === 'INVOICE_RECEIPT')
+
+const receiptGroup = computed<string>(() => {
+  if (documentType.value === 'INVOICE_RECEIPT') return 'invoice_receipts'
+  if (documentType.value === 'LORRY_RECEIPT') return 'lorry_receipts'
+  return 'lr_receipts'
+})
+
+const receiptBasePath = computed<string>(() => {
+  if (documentType.value === 'INVOICE_RECEIPT') return '/admin/invoice-receipts'
+  if (documentType.value === 'LORRY_RECEIPT') return '/admin/lorry-receipts'
+  return '/admin/lr-receipts'
+})
+
+// Hisabkitabb feature v1 changes — each receipt kind's own PDF template.
+const receiptTemplate = computed<string>(() => {
+  if (documentType.value === 'INVOICE_RECEIPT') return 'invoice_receipt'
+  if (documentType.value === 'LORRY_RECEIPT') return 'lorry_receipt'
+  return 'lr_receipt'
+})
+
+// A lorry challan carries no lines; its amount is the net payable.
+const displayTotal = computed<number>(() => {
+  if (isLorryReceipt.value) {
+    return invoiceStore.newInvoice.tr_net_amount_payable ?? 0
+  }
+  return invoiceStore.getTotal
+})
 
 /** Module form actions, sections and save hooks; see registerEntityFormSection / registerEntitySaveHook. */
 const extensionFormContext = entityFormContext('invoice', {
@@ -293,6 +397,34 @@ if (route.query.recurring === '1' || isRecurringEdit.value) {
   isRecurring.value = true
 }
 
+// Hisabkitabb feature v1 changes — receipt mode: stamp the document kind,
+// keep the number blank (the user brings their own docket / challan /
+// receipt number) and default the PDF template to the kind's own design.
+// Editing loads all three from the document itself, so it needs no stamping
+// here.
+if (isReceiptMode.value) {
+  // Hisabkitabb feature v1 changes — receipt mode: stamp the document kind,
+  // keep the number blank (the user brings their own docket / challan /
+  // receipt number) and default the PDF template to the kind's own design.
+  // Editing loads all three from the document itself, so it needs no stamping
+  // here — and the series-stamping boot below must not run for receipts.
+  if (!isEdit.value) {
+    invoiceStore.newInvoice.type = documentType.value
+  }
+  invoiceStore.fetchInvoiceInitialSettings(
+    isEdit.value,
+    {
+      ...(isEdit.value ? { id: route.params.id as string } : {}),
+      query: route.query as Record<string, string>,
+      serialKey: null,
+    },
+  ).then(() => {
+    if (!isEdit.value) {
+      invoiceStore.newInvoice.template_name = receiptTemplate.value
+    }
+  })
+}
+
 // Initialize recurring store
 recurringInvoiceStore.initFrequencies(t)
 
@@ -321,6 +453,10 @@ if (isRecurringEdit.value) {
     invoiceStore.newInvoice.exchange_rate = ri.exchange_rate as typeof invoiceStore.newInvoice.exchange_rate
     invoiceStore.newInvoice.customFields = ri.customFields as typeof invoiceStore.newInvoice.customFields
   })
+} else if (isReceiptMode.value) {
+  // Hisabkitabb feature v1 changes — a receipt booted above; this second
+  // boot carried no serialKey, so the invoice series stamped its number
+  // into the receipt's number field. A receipt edit loads its own number.
 } else if (!isRecurring.value) {
   // Normal invoice create/edit
   invoiceStore.fetchInvoiceInitialSettings(
@@ -483,6 +619,12 @@ async function submitForm(): Promise<void> {
         tax: Math.round(invoiceStore.getTotalTax),
       }
 
+      // Hisabkitabb feature v1 changes — a lorry challan has no lines; the
+      // server derives its document amount from the net amount payable.
+      if (isLorryReceipt.value) {
+        data.items = []
+      }
+
       const items = data.items as Array<Record<string, unknown>>
       if (data.discount_per_item === 'YES') {
         items.forEach((item, index) => {
@@ -510,7 +652,13 @@ async function submitForm(): Promise<void> {
       const handled = await saveHooks.run('invoice', response.data.data, extensionFormContext)
 
       if (!handled) {
-        router.push(`/admin/invoices/${response.data.data.id}/view`)
+        // Hisabkitabb feature v1 changes — a receipt lands on its own
+        // detail page.
+        if (isReceiptMode.value) {
+          router.push(`${receiptBasePath.value}/${response.data.data.id}/view`)
+        } else {
+          router.push(`/admin/invoices/${response.data.data.id}/view`)
+        }
       }
     }
   } catch (err: unknown) {

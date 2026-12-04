@@ -78,16 +78,18 @@ class PaymentAllocationService
 
             foreach ($payments as $payment) {
                 $existing = $payment->allocations()
-                    ->get(['invoice_id', 'amount'])
+                    ->get(['invoice_id', 'amount', 'tds_amount'])
                     ->map(fn (PaymentAllocation $allocation) => [
                         'invoice_id' => (int) $allocation->invoice_id,
                         'amount' => (int) $allocation->amount,
+                        'tds_amount' => (int) ($allocation->tds_amount ?? 0),
                     ]);
                 $extra = collect($allocations)
                     ->where('payment_id', $payment->id)
                     ->map(fn (array $allocation) => [
                         'invoice_id' => (int) $allocation['invoice_id'],
                         'amount' => (int) $allocation['amount'],
+                        'tds_amount' => (int) ($allocation['tds_amount'] ?? 0),
                     ]);
 
                 $target = $existing->concat($extra)
@@ -95,6 +97,7 @@ class PaymentAllocationService
                     ->map(fn (Collection $rows, $invoiceId) => [
                         'invoice_id' => (int) $invoiceId,
                         'amount' => $rows->sum('amount'),
+                        'tds_amount' => $rows->sum('tds_amount'),
                     ])
                     ->values()
                     ->all();
@@ -133,7 +136,12 @@ class PaymentAllocationService
 
         foreach ($allocations as $allocation) {
             $invoice = $invoices->get($allocation['invoice_id']);
-            $this->assertInvoiceCanReceiveAllocation($payment, $invoice, $allocation['amount']);
+            $this->assertInvoiceCanReceiveAllocation(
+                $payment,
+                $invoice,
+                $allocation['amount'],
+                (int) ($allocation['tds_amount'] ?? 0),
+            );
         }
 
         $payment->allocations()->delete();
@@ -171,9 +179,14 @@ class PaymentAllocationService
                     ]);
                 }
 
+                $tdsAmount = isset($allocation['tds_amount']) && $this->isInteger($allocation['tds_amount'])
+                    ? (int) $allocation['tds_amount']
+                    : 0;
+
                 return [
                     'invoice_id' => (int) $allocation['invoice_id'],
                     'amount' => (int) $allocation['amount'],
+                    'tds_amount' => $tdsAmount,
                 ];
             })
             ->sortBy('invoice_id')
@@ -181,7 +194,12 @@ class PaymentAllocationService
             ->all();
 
         foreach ($normalised as $allocation) {
-            if ($allocation['invoice_id'] < 1 || $allocation['amount'] < 1) {
+            if (
+                $allocation['invoice_id'] < 1
+                || $allocation['amount'] < 0
+                || $allocation['tds_amount'] < 0
+                || ($allocation['amount'] + $allocation['tds_amount']) < 1
+            ) {
                 throw ValidationException::withMessages([
                     'allocations' => ['payment_allocation_invalid'],
                 ]);
@@ -199,14 +217,27 @@ class PaymentAllocationService
             ]);
         }
 
-        if (collect($allocations)->sum('amount') > (int) $payment->amount) {
+        $totalSettledAllocations = (int) collect($allocations)->sum(
+            fn (array $allocation): int => (int) $allocation['amount'] + (int) ($allocation['tds_amount'] ?? 0)
+        );
+
+        if ($totalSettledAllocations > (int) $payment->amount) {
             throw ValidationException::withMessages([
                 'allocations' => ['payment_allocation_exceeds_payment_amount'],
             ]);
         }
+
+        $paymentTds = (int) ($payment->tds_amount ?? 0);
+        $totalAllocatedTds = (int) collect($allocations)->sum('tds_amount');
+
+        if ($paymentTds > 0 && $totalAllocatedTds > $paymentTds) {
+            throw ValidationException::withMessages([
+                'allocations' => ['payment_allocation_exceeds_tds_amount'],
+            ]);
+        }
     }
 
-    private function assertInvoiceCanReceiveAllocation(Payment $payment, Invoice $invoice, int $amount): void
+    private function assertInvoiceCanReceiveAllocation(Payment $payment, Invoice $invoice, int $amount, int $tdsAmount = 0): void
     {
         if (
             (int) $invoice->company_id !== (int) $payment->company_id
@@ -218,7 +249,10 @@ class PaymentAllocationService
             ]);
         }
 
-        if ($invoice->type !== Invoice::TYPE_INVOICE || $invoice->status === Invoice::STATUS_DRAFT) {
+        // Standard invoices and Invoice Receipts are customer receivables;
+        // LR receipts, Lorry receipts (challans), and credit notes cannot receive payments.
+        $payableTypes = [Invoice::TYPE_INVOICE, Invoice::TYPE_INVOICE_RECEIPT];
+        if (! in_array($invoice->type, $payableTypes, true) || $invoice->status === Invoice::STATUS_DRAFT) {
             throw ValidationException::withMessages([
                 'allocations' => ['payment_allocation_invoice_not_payable'],
             ]);
@@ -227,10 +261,11 @@ class PaymentAllocationService
         $allocatedByOtherPayments = (int) PaymentAllocation::query()
             ->where('invoice_id', $invoice->id)
             ->where('payment_id', '!=', $payment->id)
-            ->sum('amount');
+            ->selectRaw('COALESCE(SUM(amount + COALESCE(tds_amount, 0)), 0) as total')
+            ->value('total');
         $available = max(0, (int) $invoice->total - $this->invoiceBalanceUpdater->creditedTotal($invoice) - $allocatedByOtherPayments);
 
-        if ($amount > $available) {
+        if (($amount + $tdsAmount) > $available) {
             throw ValidationException::withMessages([
                 'allocations' => ['payment_allocation_exceeds_invoice_balance'],
             ]);
@@ -246,7 +281,7 @@ class PaymentAllocationService
         $allocatedAmount = (int) collect($allocations)->sum('amount');
         $allocatedBaseAmount = 0;
 
-        return collect($allocations)->values()->map(function (array $allocation, int $index) use ($paymentAmount, $paymentBaseAmount, $allocatedAmount, &$allocatedBaseAmount, $allocations): array {
+        return collect($allocations)->values()->map(function (array $allocation, int $index) use ($paymentAmount, $paymentBaseAmount, $allocatedAmount, &$allocatedBaseAmount, $allocations, $payment): array {
             $isLastFullyAllocatedRow = $allocatedAmount === $paymentAmount && $index === count($allocations) - 1;
             $baseAmount = $isLastFullyAllocatedRow
                 ? $paymentBaseAmount - $allocatedBaseAmount
@@ -254,10 +289,17 @@ class PaymentAllocationService
 
             $allocatedBaseAmount += $baseAmount;
 
+            $tdsAmount = (int) ($allocation['tds_amount'] ?? 0);
+            $baseTdsAmount = $tdsAmount > 0
+                ? MoneyConversion::toBaseMinor($tdsAmount, (float) $payment->exchange_rate ?: 1)
+                : 0;
+
             return [
                 'invoice_id' => $allocation['invoice_id'],
                 'amount' => $allocation['amount'],
                 'base_amount' => $baseAmount,
+                'tds_amount' => $tdsAmount,
+                'base_tds_amount' => $baseTdsAmount,
             ];
         })->all();
     }

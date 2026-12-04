@@ -164,18 +164,12 @@
           <span v-else>{{ row.data.customer?.name ?? '-' }}</span>
         </template>
 
-        <template #cell-payment_mode="{ row }">
-          <span>
-            {{ row.data.payment_method ? row.data.payment_method.name : '-' }}
-          </span>
-        </template>
-
         <template #cell-allocations="{ row }">
           <div v-if="row.data.allocations?.length" class="space-y-1">
             <template v-for="allocation in row.data.allocations" :key="allocation.id ?? allocation.invoice_id">
               <div v-if="allocation.invoice" class="flex items-center gap-2">
                 <router-link
-                  :to="`/admin/invoices/${allocation.invoice.id}/view`"
+                  :to="allocation.invoice.type === 'INVOICE_RECEIPT' ? `/admin/invoice-receipts/${allocation.invoice.id}/view` : `/admin/invoices/${allocation.invoice.id}/view`"
                   class="font-medium text-primary-600 hover:text-primary-700"
                 >
                   {{ allocation.invoice.invoice_number }}
@@ -192,8 +186,11 @@
         <template #cell-amount="{ row }">
           <BaseFormatMoney
             :amount="row.data.amount"
-            :currency="row.data.customer.currency"
+            :currency="row.data.customer?.currency"
           />
+          <div v-if="row.data.tds_amount" class="text-xs text-muted">
+            Bank: <BaseFormatMoney :amount="row.data.amount - row.data.tds_amount" :currency="row.data.customer?.currency" /> | TDS: <BaseFormatMoney :amount="row.data.tds_amount" :currency="row.data.customer?.currency" />
+          </div>
         </template>
 
         <template v-if="hasAtLeastOneAbility" #cell-actions="{ row }">
@@ -317,7 +314,6 @@ const paymentColumns = computed<TableColumn[]>(() => [
     mobile: 'subtitle',
   },
   { key: 'name', label: t('payments.customer'), mobile: 'title' },
-  { key: 'payment_mode', label: t('payments.payment_mode') },
   { key: 'allocations', label: t('payments.allocations'), sortable: false },
   {
     key: 'amount',

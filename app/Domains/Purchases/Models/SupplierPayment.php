@@ -2,8 +2,11 @@
 
 namespace App\Domains\Purchases\Models;
 
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Money\Models\Currency;
+use App\Domains\Purchases\Application\SupplierPaymentReceiptService;
 use App\Domains\Receivables\Models\PaymentMethod;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -58,6 +61,57 @@ class SupplierPayment extends Model
     public function paymentMethod(): BelongsTo
     {
         return $this->belongsTo(PaymentMethod::class, 'payment_method_id');
+    }
+
+    // HisabKitab feature — the receipt side of a supplier payment, mirroring
+    // what a sales payment carries for its customer.
+    public function getFormattedPaymentDateAttribute(): string
+    {
+        return Carbon::parse($this->payment_date)
+            ->translatedFormat(CompanySetting::getSetting('carbon_date_format', $this->company_id));
+    }
+
+    /**
+     * Shareable link to the rendered receipt. Possession of the hash is the
+     * ticket, exactly as with a sales payment's PDF.
+     */
+    public function getPaymentPdfUrlAttribute(): string
+    {
+        return url('/supplier-payments/pdf/'.$this->unique_hash);
+    }
+
+    /**
+     * View data for the PDF renderer.
+     */
+    public function getPDFData(): mixed
+    {
+        return app(SupplierPaymentReceiptService::class)->getPdfData($this);
+    }
+
+    /**
+     * The supplier's address block for print.
+     */
+    public function getSupplierAddress(): string|false
+    {
+        if (! $this->supplier) {
+            return false;
+        }
+
+        // The addresses column is a JSON list of address rows on the supplier.
+        $addresses = $this->supplier->addresses;
+        $addressLines = [];
+        foreach (is_array($addresses) ? $addresses : preg_split('/\r\n|\r|\n/', (string) $addresses) as $line) {
+            $addressLines = [...$addressLines, ...(is_array($line) ? array_values(array_filter($line, 'is_string')) : [$line])];
+        }
+
+        $lines = array_filter([
+            $this->supplier->contact_name,
+            $this->supplier->phone,
+            $this->supplier->email,
+            ...$addressLines,
+        ]);
+
+        return '<h3>'.e($this->supplier->name).'</h3><br>'.implode('<br>', array_map('e', $lines));
     }
 
     public function getAvailableAmountAttribute(): int

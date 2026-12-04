@@ -10,6 +10,8 @@ export interface InvoicePaymentAllocation {
   payment_id: number
   amount: number
   base_amount?: number
+  tds_amount?: number
+  base_tds_amount?: number
   payment?: {
     id: number
     payment_number: string
@@ -32,7 +34,7 @@ export enum InvoicePaidStatus {
 
 export type DiscountType = 'fixed' | 'percentage'
 
-export type InvoiceType = 'INVOICE' | 'CREDIT_NOTE'
+export type InvoiceType = 'INVOICE' | 'CREDIT_NOTE' | 'INVOICE_RECEIPT' | 'LR_RECEIPT' | 'LORRY_RECEIPT'
 
 export interface CreditNoteRef {
   id: number
@@ -136,6 +138,33 @@ export interface Invoice {
   sales_tax_type: string | null
   sales_tax_address_type: string | null
   overdue: boolean | null
+  // Hisabkitabb feature v1 changes — transport receipt fields; present on
+  // the receipt kinds, null on ordinary invoices and credit notes.
+  consignee_customer_id?: number | null
+  consignee?: Customer
+  tr_from_name?: string | null
+  tr_to_name?: string | null
+  tr_truck_no?: string | null
+  tr_mode_of_payment?: string | null
+  tr_gst_payable_by?: string | null
+  tr_description_goods?: string | null
+  tr_hsn_code?: string | null
+  tr_eway_bill_no?: string | null
+  tr_party_invoice_no?: string | null
+  tr_no_of_articles?: string | null
+  tr_packing?: string | null
+  tr_delivery_at?: string | null
+  tr_actual_weight?: string | null
+  tr_charged_weight?: string | null
+  tr_goods_value?: number | null
+  tr_pod_required?: boolean | null
+  tr_basic_freight?: number | null
+  tr_hamali?: number | null
+  tr_local_collection?: number | null
+  tr_door_delivery?: number | null
+  tr_docket_charge?: number | null
+  tr_other_charge?: number | null
+  tr_net_amount?: number | null
   payment_allocations?: InvoicePaymentAllocation[]
   items?: InvoiceItem[]
   customer?: Customer

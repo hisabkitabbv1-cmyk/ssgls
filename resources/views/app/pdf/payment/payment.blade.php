@@ -348,15 +348,42 @@
                         @if ($allocation->invoice && $allocation->invoice->invoice_number)
                             <tr>
                                 <td class="attribute-label">@lang('pdf_invoice_label')</td>
-                                <td class="attribute-value"> &nbsp;{{ $allocation->invoice->invoice_number }}</td>
+                                <td class="attribute-value">
+                                    &nbsp;{{ $allocation->invoice->invoice_number }}
+                                    @php
+                                        $lrNumbers = $allocation->invoice->items
+                                            ? $allocation->invoice->items->pluck('tr_consignment_number')->filter()->unique()->values()->all()
+                                            : [];
+                                    @endphp
+                                    @if (!empty($lrNumbers))
+                                        <span style="font-size: 11px; color: #4338ca; font-weight: normal;">
+                                            (LR: {{ implode(', ', $lrNumbers) }})
+                                        </span>
+                                    @endif
+                                </td>
                             </tr>
-                            <tr>
-                                <td class="attribute-label">@lang('customers.applied')</td>
-                                <td class="attribute-value"> &nbsp;{!! format_money_pdf($allocation->amount, $allocation->invoice->currency) !!}</td>
-                            </tr>
+                            @if (($allocation->tds_amount ?? 0) > 0)
+                                <tr>
+                                    <td class="attribute-label">@lang('customers.applied') (Bank)</td>
+                                    <td class="attribute-value"> &nbsp;{!! format_money_pdf($allocation->amount, $allocation->invoice->currency) !!}</td>
+                                </tr>
+                                <tr>
+                                    <td class="attribute-label">TDS Deducted (Sec 194C)</td>
+                                    <td class="attribute-value" style="color: #4338ca;"> &nbsp;{!! format_money_pdf($allocation->tds_amount, $allocation->invoice->currency) !!}</td>
+                                </tr>
+                                <tr>
+                                    <td class="attribute-label" style="font-weight: bold;">Total Settled</td>
+                                    <td class="attribute-value" style="font-weight: bold;"> &nbsp;{!! format_money_pdf($allocation->amount + $allocation->tds_amount, $allocation->invoice->currency) !!}</td>
+                                </tr>
+                            @else
+                                <tr>
+                                    <td class="attribute-label">@lang('customers.applied')</td>
+                                    <td class="attribute-value"> &nbsp;{!! format_money_pdf($allocation->amount, $allocation->invoice->currency) !!}</td>
+                                </tr>
+                            @endif
                         @endif
                     @endforeach
-                    @php($unallocatedAmount = (int) $payment->amount - (int) $payment->allocations->sum('amount'))
+                    @php($unallocatedAmount = (int) $payment->amount - (int) $payment->allocations->sum(fn ($a) => (int) $a->amount + (int) ($a->tds_amount ?? 0)))
                     @if ($unallocatedAmount > 0)
                         <tr>
                             <td class="attribute-label">@lang('unapplied_credit')</td>
@@ -368,9 +395,26 @@
         </div>
         <div style="clear: both;"></div>
     </div>
-    <div class="total-display-box">
-        <p class="total-display-label">@lang('pdf_payment_amount_received_label')</p>
-        <span class="amount">{!! format_money_pdf($payment->amount, $payment->customer->currency) !!}</span>
+    <div class="total-display-box" style="min-width: 330px;">
+        @if (($payment->tds_amount ?? 0) > 0)
+            <table width="100%" style="border-collapse: collapse;">
+                <tr>
+                    <td class="total-display-label" style="font-size: 13px; font-weight: normal; color: #595959; padding-bottom: 4px;">@lang('pdf_payment_amount_received_label') (Bank):</td>
+                    <td style="text-align: right; font-size: 13px; font-weight: bold; color: #111827; padding-bottom: 4px;">{!! format_money_pdf($payment->amount - $payment->tds_amount, $payment->customer->currency) !!}</td>
+                </tr>
+                <tr>
+                    <td class="total-display-label" style="font-size: 13px; font-weight: normal; color: #4338ca; padding-bottom: 6px;">TDS Deducted (Sec 194C):</td>
+                    <td style="text-align: right; font-size: 13px; font-weight: bold; color: #4338ca; padding-bottom: 6px;">+ {!! format_money_pdf($payment->tds_amount, $payment->customer->currency) !!}</td>
+                </tr>
+                <tr style="border-top: 1px solid #D1D5DB;">
+                    <td class="total-display-label" style="font-size: 14px; font-weight: bold; color: #111827; padding-top: 6px;">Total Settled:</td>
+                    <td style="text-align: right; font-size: 15px; font-weight: bold; color: #059669; padding-top: 6px;">{!! format_money_pdf($payment->amount, $payment->customer->currency) !!}</td>
+                </tr>
+            </table>
+        @else
+            <p class="total-display-label">@lang('pdf_payment_amount_received_label')</p>
+            <span class="amount">{!! format_money_pdf($payment->amount, $payment->customer->currency) !!}</span>
+        @endif
     </div>
     <div class="notes">
         @if ($notes)

@@ -75,4 +75,66 @@
             </tbody>
         </table>
     </div>
+
+    <div class="report-section">
+        <p class="report-section-heading">@lang('pdf_tds_by_customer_label')</p>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th>@lang('pdf_report_customer_label')</th>
+                    <th class="report-amount report-col-count">@lang('pdf_tds_payment_count_label')</th>
+                    <th class="report-amount report-col-amount">@lang('pdf_tds_amount_label')</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($tdsByCustomer as $row)
+                    <tr>
+                        <td>{{ $row->customer_name }}</td>
+                        <td class="report-amount">{{ $row->payment_count }}</td>
+                        <td class="report-amount">{!! format_money_pdf($row->total_tds_amount, $currency) !!}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td class="report-muted" colspan="3">@lang('pdf_report_no_records')</td>
+                    </tr>
+                @endforelse
+                <tr class="report-total-row">
+                    <td class="report-total" colspan="2">@lang('pdf_total')</td>
+                    <td class="report-amount report-total">{!! format_money_pdf($totalTdsAmount, $currency) !!}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="report-section">
+        <p class="report-section-heading">@lang('pdf_tds_per_payment_label')</p>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th class="report-col-date">@lang('pdf_payment_date')</th>
+                    <th style="width: 22%">@lang('pdf_payment_number')</th>
+                    <th>@lang('pdf_report_customer_label')</th>
+                    <th class="report-amount report-col-amount">@lang('pdf_tds_amount_label')</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($tdsPayments as $row)
+                    <tr>
+                        <td>{{ $row->formatted_payment_date }}</td>
+                        <td>{{ $row->payment_number }}</td>
+                        <td>{{ $row->customer_name }}</td>
+                        <td class="report-amount">{!! format_money_pdf($row->tds_amount, $currency) !!}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td class="report-muted" colspan="4">@lang('pdf_report_no_records')</td>
+                    </tr>
+                @endforelse
+                <tr class="report-total-row">
+                    <td class="report-total" colspan="3">@lang('pdf_total')</td>
+                    <td class="report-amount report-total">{!! format_money_pdf($totalTdsAmount, $currency) !!}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
 @endsection

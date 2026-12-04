@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Money\Models\Currency;
+use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\PdfPageSetup;
@@ -37,18 +38,25 @@ class CustomerSalesReportController extends Controller
 
         App::setLocale(CompanySetting::getSetting('language', $company->id));
 
-        $window = $request->only(['from_date', 'to_date']);
-
         $opened = Carbon::createFromFormat('Y-m-d', $request->from_date);
         $closed = Carbon::createFromFormat('Y-m-d', $request->to_date);
+        $range = [$opened->format('Y-m-d'), $closed->format('Y-m-d')];
+        $salesTypes = [
+            Invoice::TYPE_INVOICE,
+            Invoice::TYPE_INVOICE_RECEIPT,
+            Invoice::TYPE_CREDIT_NOTE,
+        ];
 
         $customers = Customer::query()
-            ->with(['invoices' => fn ($documents) => $documents->whereBetween(
-                'invoice_date',
-                [$opened->format('Y-m-d'), $closed->format('Y-m-d')]
-            )])
+            ->with(['invoices' => fn ($documents) => $documents
+                ->whereBetween('invoice_date', $range)
+                ->whereIn('type', $salesTypes),
+            ])
             ->where('company_id', $company->id)
-            ->applyInvoiceFilters($window)
+            ->whereHas('invoices', fn ($documents) => $documents
+                ->whereBetween('invoice_date', $range)
+                ->whereIn('type', $salesTypes),
+            )
             ->get();
 
         $grandTotal = 0;

@@ -1,7 +1,7 @@
 <template>
   <BasePage>
-    <BasePageHeader :title="$t('invoices.title')" :help="$t(viewMode === 'recurring' ? 'page_help.recurring_invoices' : 'page_help.invoices')" :help-title="$t(viewMode === 'recurring' ? 'recurring_invoices.title' : 'invoices.title')">
-      <template v-if="invoiceViews.length > 1" #title-suffix>
+    <BasePageHeader :title="pageTitle" :help="$t(isReceiptMode ? receiptGroup + '.page_help' : (viewMode === 'recurring' ? 'page_help.recurring_invoices' : 'page_help.invoices'))" :help-title="pageTitle">
+      <template v-if="invoiceViews.length > 1 && !isReceiptMode" #title-suffix>
         <BaseViewSwitcher
           :model-value="viewMode"
           primary-value="one-time"
@@ -12,7 +12,8 @@
       </template>
       <BaseBreadcrumb>
         <BaseBreadcrumbItem :title="$t('general.home')" to="dashboard" />
-        <BaseBreadcrumbItem :title="$t('invoices.invoice', 2)" to="#" active />
+        <!-- Hisabkitabb feature v1 changes — receipt breadcrumb. -->
+        <BaseBreadcrumbItem :title="isReceiptMode ? $t(receiptGroup + '.title') : $t('invoices.invoice', 2)" to="#" active />
       </BaseBreadcrumb>
 
       <template #actions>
@@ -34,15 +35,16 @@
         </BaseButton>
 
         <router-link
-          v-if="canCreate"
-          :to="viewMode === 'recurring' ? 'invoices/create?recurring=1' : 'invoices/create'"
+          v-if="canCreate && documentTypeVisible"
+          :to="isReceiptMode ? receiptBasePath + '/create' : (viewMode === 'recurring' ? 'invoices/create?recurring=1' : 'invoices/create')"
           class="inline-flex rounded-lg"
         >
           <BaseButton tag="span" variant="primary">
             <template #left="slotProps">
               <BaseIcon name="PlusIcon" :class="slotProps.class" />
             </template>
-            {{ $t('invoices.new_invoice') }}
+            <!-- Hisabkitabb feature v1 changes — receipt new button. -->
+            {{ isReceiptMode ? $t(receiptGroup + '.new_receipt') : $t('invoices.new_invoice') }}
           </BaseButton>
         </router-link>
       </template>
@@ -95,7 +97,7 @@
         />
       </BaseInputGroup>
 
-      <BaseInputGroup :label="$t('invoices.invoice_number')">
+      <BaseInputGroup :label="$t(isReceiptMode ? receiptGroup + '.filter_number' : 'invoices.invoice_number')">
         <BaseInput v-model="filters.invoice_number">
           <template #left="slotProps">
             <BaseIcon name="HashtagIcon" :class="slotProps.class" />
@@ -157,18 +159,19 @@
         v-show="showEmptyScreen"
         art="invoice"
         :ghost="6"
-        :title="$t('invoices.no_invoices')"
-        :description="$t('invoices.empty_description')"
+        :title="$t(isReceiptMode ? receiptGroup + '.no_receipts' : 'invoices.no_invoices')"
+        :description="$t(isReceiptMode ? receiptGroup + '.empty_description' : 'invoices.empty_description')"
       >
-        <template v-if="canCreate" #actions>
+        <template v-if="canCreate && documentTypeVisible" #actions>
           <BaseButton
             variant="primary"
-            @click="$router.push('/admin/invoices/create')"
+            @click="$router.push(isReceiptMode ? receiptBasePath + '/create' : '/admin/invoices/create')"
           >
             <template #left="slotProps">
               <BaseIcon name="PlusIcon" :class="slotProps.class" />
             </template>
-            {{ $t('invoices.add_new_invoice') }}
+            <!-- Hisabkitabb feature v1 changes — receipt empty state. -->
+            {{ isReceiptMode ? $t(receiptGroup + '.add_new_receipt') : $t('invoices.add_new_invoice') }}
           </BaseButton>
         </template>
       </BaseEmptyPlaceholder>
@@ -184,8 +187,8 @@
 
         <BaseTable
           ref="tableRef"
-          :key="tableKey"
-          :no-results-message="$t('invoices.no_matching_invoices')"
+          :key="`${documentType ?? 'invoices'}-${tableKey}`"
+          :no-results-message="$t(isReceiptMode ? receiptGroup + '.no_matching_receipts' : 'invoices.no_matching_invoices')"
           :data="fetchData"
           :columns="invoiceColumns"
           :placeholder-count="invoiceStore.invoiceTotalCount >= 20 ? 10 : 5"
@@ -234,9 +237,15 @@
             <span v-else>{{ row.data.customer?.name ?? '-' }}</span>
           </template>
 
+          <template #cell-route="{ row }">
+            <span class="text-body">
+              {{ row.data.tr_from_name || row.data.tr_to_name ? `${row.data.tr_from_name ?? ''} → ${row.data.tr_to_name ?? ''}` : '-' }}
+            </span>
+          </template>
+
           <template #cell-invoice_number="{ row }">
             <router-link
-              :to="{ path: `invoices/${row.data.id}/view` }"
+              :to="invoiceLink(row.data)"
               class="font-medium text-primary-600 hover:text-primary-700"
             >
               {{ row.data.invoice_number }}
@@ -256,7 +265,32 @@
           <template #cell-total="{ row }">
             <BaseFormatMoney
               :amount="row.data.total"
-              :currency="row.data.customer.currency"
+              :currency="row.data.customer?.currency ?? row.data.currency"
+            />
+          </template>
+
+          <!-- Hisabkitabb feature v1 changes — the lorry challan money cells:
+               the net payable and advance come straight off the document,
+               the due amount is the net payable less the final payment, and
+               the total amount is every payment made against the challan. -->
+          <template #cell-tr_advance_amount="{ row }">
+            <BaseFormatMoney
+              :amount="row.data.tr_advance_amount"
+              :currency="row.data.customer?.currency ?? row.data.currency"
+            />
+          </template>
+
+          <template #cell-lorry_due_amount="{ row }">
+            <BaseFormatMoney
+              :amount="lorryDueAmount(row.data)"
+              :currency="row.data.customer?.currency ?? row.data.currency"
+            />
+          </template>
+
+          <template #cell-lorry_total_paid="{ row }">
+            <BaseFormatMoney
+              :amount="lorryTotalPaid(row.data)"
+              :currency="row.data.customer?.currency ?? row.data.currency"
             />
           </template>
 
@@ -349,7 +383,7 @@
         :title="$t('recurring_invoices.no_invoices')"
         :description="$t('recurring_invoices.empty_description')"
       >
-        <template v-if="canCreate" #actions>
+        <template v-if="canCreate && documentTypeVisible" #actions>
           <BaseButton
             variant="primary"
             @click="$router.push('/admin/invoices/create?recurring=1')"
@@ -484,6 +518,7 @@ import SendInvoiceModal from '../components/SendInvoiceModal.vue'
 import CreditNoteModal from '../components/CreditNoteModal.vue'
 import RecurringInvoiceDropdown from '../../recurring-invoices/components/RecurringInvoiceDropdown.vue'
 import { useUserStore } from '../../../../stores/user.store'
+import { useDocumentTypes } from '@/scripts/composables/use-document-types'
 import { useDialogStore } from '../../../../stores/dialog.store'
 import type { Invoice } from '../../../../types/domain/invoice'
 import type { RecurringInvoice } from '../../../../types/domain/recurring-invoice'
@@ -528,6 +563,48 @@ const router = useRouter()
 const { t } = useI18n()
 
 // ----------------------------------------------------------------
+// Hisabkitabb feature v1 changes — receipt mode. Every receipt-kind
+// route reuses this view; meta.documentType switches the column set,
+// the labels and the list filter.
+// ----------------------------------------------------------------
+
+const documentType = computed<string | undefined>(() => (
+  route.meta.documentType as string | undefined
+))
+
+// [Hisabkitabb feature v1] the company's document-type switch for this page's
+// kind: hidden types lose their New buttons but keep their data.
+const { showInvoices, showInvoiceReceipts, showLrReceipts, showLorryReceipts } = useDocumentTypes()
+
+const documentTypeVisible = computed<boolean>(() => {
+  if (documentType.value === 'INVOICE_RECEIPT') return showInvoiceReceipts.value
+  if (documentType.value === 'LORRY_RECEIPT') return showLorryReceipts.value
+  if (documentType.value === 'LR_RECEIPT') return showLrReceipts.value
+  return showInvoices.value
+})
+
+const isReceiptMode = computed<boolean>(() => !!documentType.value)
+
+const isLorryReceipt = computed<boolean>(() => documentType.value === 'LORRY_RECEIPT')
+
+const receiptGroup = computed<string>(() => {
+  if (documentType.value === 'INVOICE_RECEIPT') return 'invoice_receipts'
+  if (documentType.value === 'LORRY_RECEIPT') return 'lorry_receipts'
+  return 'lr_receipts'
+})
+
+const receiptBasePath = computed<string>(() => {
+  if (documentType.value === 'INVOICE_RECEIPT') return '/admin/invoice-receipts'
+  if (documentType.value === 'LORRY_RECEIPT') return '/admin/lorry-receipts'
+  return '/admin/lr-receipts'
+})
+
+const pageTitle = computed<string>(() => {
+  if (isReceiptMode.value) return t(receiptGroup.value + '.title')
+  return viewMode.value === 'recurring' ? t('recurring_invoices.title') : t('invoices.title')
+})
+
+// ----------------------------------------------------------------
 // Recurring invoice ability
 // ----------------------------------------------------------------
 
@@ -540,13 +617,18 @@ const canViewRecurring = computed<boolean>(() => {
 // ----------------------------------------------------------------
 
 const storedViewMode = localStorage.getItem('invoiceViewMode') as 'one-time' | 'recurring' | null
-const viewMode = ref<'one-time' | 'recurring'>(
+const selectedViewMode = ref<'one-time' | 'recurring'>(
   storedViewMode === 'recurring' && !canViewRecurring.value ? 'one-time' : (storedViewMode ?? 'one-time')
+)
+// Receipt pages never have a recurring mode; ignore any saved recurring toggle
+// from the plain invoices view so receipt lists always fetch one-time records.
+const viewMode = computed<'one-time' | 'recurring'>(() =>
+  isReceiptMode.value ? 'one-time' : selectedViewMode.value
 )
 
 onMounted(() => {
-  if (route.query.view === 'recurring' && canViewRecurring.value) {
-    viewMode.value = 'recurring'
+  if (!isReceiptMode.value && route.query.view === 'recurring' && canViewRecurring.value) {
+    selectedViewMode.value = 'recurring'
   }
   recurringInvoiceStore.initFrequencies(t)
 })
@@ -557,9 +639,10 @@ const invoiceViews = computed<ViewSwitcherOption[]>(() => [
 ])
 
 function setViewMode(mode: string): void {
+  if (isReceiptMode.value) return
   if (mode !== 'one-time' && mode !== 'recurring') return
   if (mode === 'recurring' && !canViewRecurring.value) return
-  viewMode.value = mode
+  selectedViewMode.value = mode
   localStorage.setItem('invoiceViewMode', mode)
   router.replace({
     query: mode === 'recurring' ? { view: 'recurring' } : {},
@@ -668,7 +751,94 @@ const hasAtLeastOneAbility = computed<boolean>(() => {
 
 type TableColumn = Omit<ColumnDef, 'label'> & { label?: string }
 
-const invoiceColumns = computed<TableColumn[]>(() => [
+const invoiceColumns = computed<TableColumn[]>(() => {
+  // Hisabkitabb feature v1 changes — the LR Receipt list shows consignor,
+  // route, truck and the document status (no money: an LR receipt
+  // is a consignment note, not a receivable). The lorry challan list shows
+  // the party, lorry and the hire amounts. The invoice receipt list mirrors
+  // the invoice table exactly.
+  if (isLorryReceipt.value) {
+    return [
+      {
+        key: 'checkbox',
+        thClass: 'extra w-10',
+        tdClass: 'font-medium text-heading',
+        placeholderClass: 'w-10',
+        sortable: false,
+      },
+      {
+        key: 'invoice_date',
+        label: t('invoices.date'),
+        thClass: 'extra',
+        mobile: 'subtitle',
+      },
+      { key: 'invoice_number', label: t('lorry_receipts.receipt_number'), mobile: 'subtitle' },
+      { key: 'name', label: t('lorry_receipts.party'), mobile: 'title' },
+      { key: 'tr_lorry_no', label: t('lorry_receipts.lorry_no') },
+      {
+        key: 'tr_advance_amount',
+        label: t('lorry_receipts.advance_paid'),
+        align: 'end',
+      },
+      {
+        key: 'lorry_due_amount',
+        label: t('lorry_receipts.due_amount'),
+        align: 'end',
+        sortable: false,
+      },
+      {
+        key: 'lorry_total_paid',
+        label: t('lorry_receipts.total_amount'),
+        tdClass: 'font-medium text-heading',
+        align: 'end',
+        mobile: 'trailing',
+        sortable: false,
+      },
+      { key: 'mobile_status', hidden: true, sortable: false, mobile: 'badge' },
+      {
+        key: 'actions',
+        label: '',
+        tdClass: 'text-end text-sm font-medium',
+        thClass: 'text-end',
+        sortable: false,
+        mobile: 'actions',
+      },
+    ]
+  }
+
+  if (documentType.value === 'LR_RECEIPT') {
+    return [
+      {
+        key: 'checkbox',
+        thClass: 'extra w-10',
+        tdClass: 'font-medium text-heading',
+        placeholderClass: 'w-10',
+        sortable: false,
+      },
+      {
+        key: 'invoice_date',
+        label: t('invoices.date'),
+        thClass: 'extra',
+        mobile: 'subtitle',
+      },
+      { key: 'invoice_number', label: t('lr_receipts.receipt_number'), mobile: 'subtitle' },
+      { key: 'name', label: t('lr_receipts.consignor'), mobile: 'title' },
+      { key: 'route', label: t('lr_receipts.from_station') },
+      { key: 'tr_truck_no', label: t('lr_receipts.truck_no') },
+      { key: 'status', label: t('invoices.status') },
+      { key: 'mobile_status', hidden: true, sortable: false, mobile: 'badge' },
+      {
+        key: 'actions',
+        label: '',
+        tdClass: 'text-end text-sm font-medium',
+        thClass: 'text-end',
+        sortable: false,
+        mobile: 'actions',
+      },
+    ]
+  }
+
+  return [
   {
     key: 'checkbox',
     thClass: 'extra w-10',
@@ -704,10 +874,31 @@ const invoiceColumns = computed<TableColumn[]>(() => [
     sortable: false,
     mobile: 'actions',
   },
-])
+  ]
+})
 
 function invoiceLink(row: { id?: number | string }): string {
+  // Hisabkitabb feature v1 changes — a receipt opens on its own page.
+  if (isReceiptMode.value) {
+    return `${receiptBasePath.value}/${row.id}/view`
+  }
   return `/admin/invoices/${row.id}/view`
+}
+
+// Hisabkitabb feature v1 changes — the lorry challan figures: the due amount
+// is the net amount payable less what the final settlement has already paid
+// (the money the party is still owed right now), and the total amount is the
+// advance plus the net amount payable (never less than the advance alone).
+function lorryDueAmount(row: Record<string, unknown>): number {
+  const netPayable = Number(row.tr_net_amount_payable ?? 0)
+  const finalPaid = Number(row.tr_final_amount_paid ?? 0)
+  return Math.max(netPayable - finalPaid, 0)
+}
+
+function lorryTotalPaid(row: Record<string, unknown>): number {
+  const advance = Number(row.tr_advance_amount ?? 0)
+  const netPayable = Number(row.tr_net_amount_payable ?? 0)
+  return Math.max(advance + netPayable, advance)
 }
 
 debouncedWatch(filters, () => setFilters(), { debounce: 500 })
@@ -748,6 +939,9 @@ interface FetchResult {
 
 async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   const data = {
+    // Hisabkitabb feature v1 changes — the receipt lists filter by
+    // document kind.
+    type: isReceiptMode.value ? documentType.value : undefined,
     customer_id: filters.customer_id ? Number(filters.customer_id) : undefined,
     status: filters.status || undefined,
     from_date: filters.from_date || undefined,

@@ -65,13 +65,19 @@ import { useActiveMenuLink } from '@/scripts/composables/use-active-menu-link'
 import type { MenuItem } from '@/scripts/api/services/bootstrap.service'
 import MoreSheet from './MoreSheet.vue'
 
-// The destinations people open a phone for, when the menu offers them
+// HisabKitab feature — mobile tab shortcuts: Dashboard, Invoice (Invoice
+// Receipts), LR (LR Receipts), and Lorry (Lorry Receipts).
 const PREFERRED_LINKS = [
   '/admin/dashboard',
-  '/admin/invoices',
-  '/admin/customers',
-  '/admin/expenses',
+  '/admin/invoice-receipts',
+  '/admin/lr-receipts',
+  '/admin/lorry-receipts',
 ]
+const MOBILE_TAB_LABELS: Record<string, string> = {
+  '/admin/invoice-receipts': 'Invoice',
+  '/admin/lr-receipts': 'LR',
+  '/admin/lorry-receipts': 'Lorry',
+}
 const TAB_COUNT = 4
 
 const { t } = useI18n()
@@ -100,6 +106,10 @@ const tabs = computed<MenuItem[]>(() => {
 // A shortcut bar has no section headings. Use the section for duplicate names,
 // such as Sales / Purchases, while the More sheet keeps their grouped labels.
 function tabLabel(item: MenuItem): string {
+  const customLabel = MOBILE_TAB_LABELS[item.link]
+  if (customLabel) {
+    return customLabel
+  }
   const title = t(item.title)
   const duplicate = globalStore.menuGroups.flat().filter(other => t(other.title) === title).length > 1
   return duplicate && menuContext(item) ? menuContext(item) : title

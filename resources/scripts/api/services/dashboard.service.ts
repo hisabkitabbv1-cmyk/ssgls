@@ -37,7 +37,11 @@ export interface DashboardResponse {
   receivables?: ReceivablesSummary
   payables?: PurchasePayables | null
   total_customer_count: number
+  // [Hisabkitabb feature v1] one count per document kind.
   total_invoice_count: number
+  total_invoice_receipt_count: number
+  total_lr_receipt_count: number
+  total_lorry_receipt_count: number
   total_estimate_count: number
   chart_data: ChartData
   total_sales: string

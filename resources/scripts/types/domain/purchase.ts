@@ -56,6 +56,7 @@ export interface PurchaseRecord {
   fields?: CustomFieldValue[]
   id: number
   number?: string
+  unique_hash?: string | null
   name?: string
   supplier_id?: number
   supplier?: PurchaseRecord
@@ -184,6 +185,29 @@ export interface PurchaseReport {
   taxes: Array<{ tax_type_id: number; name: string; amount: number }>
   payables: PurchasePayables
   aging: PurchaseRecord[]
+  lorry_receipts?: {
+    rows: Array<{
+      id: number
+      challan_no: string
+      lr_no: string
+      lorry_no: string
+      paid_to: string
+      lorry_hire: number
+      other_charges: number
+      advance_on: string | null
+      advance_paid: number
+      remaining_paid: number
+      final_balance_date: string | null
+      bill_id: number | null
+    }>
+    totals: {
+      count: number
+      total_hire: number
+      total_other_charges: number
+      total_advance: number
+      total_remaining_paid: number
+    }
+  }
 }
 
 export interface SupplierAddress {

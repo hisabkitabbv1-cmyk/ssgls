@@ -30,7 +30,7 @@
 
         <router-link
           v-if="isFirstRun && canCreateInvoice"
-          to="/admin/invoices/create"
+          to="/admin/invoice-receipts/create"
           class="
             inline-flex items-center gap-1.5 h-9 px-3.5 text-sm font-semibold transition-colors rounded-lg shrink-0
             bg-chrome-fg text-hero-from hover:bg-chrome-fg/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chrome-fg

@@ -5,7 +5,9 @@
     It must sit inside the editor's <form>, so Save submits that form.
   -->
   <BaseActionBar>
-    <div data-bar-info class="flex flex-col min-w-0 pe-1">
+    <!-- Hisabkitabb feature v1 — a rate card (quotation) has no total to
+         show, only reference rates, so the money block can be left out. -->
+    <div v-if="!hideTotal" data-bar-info class="flex flex-col min-w-0 pe-1">
       <span class="text-xs text-muted">{{ $t('invoices.total') }}</span>
       <span class="text-base font-semibold leading-tight text-heading">
         <BaseFormatMoney :amount="total" :currency="moneyCurrency" />
@@ -56,6 +58,8 @@ interface Props {
   saving?: boolean
   loading?: boolean
   pdfUrl?: string | null
+  // Hisabkitabb feature v1 — a rate card has no running total.
+  hideTotal?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -63,6 +67,7 @@ const props = withDefaults(defineProps<Props>(), {
   saving: false,
   loading: false,
   pdfUrl: null,
+  hideTotal: false,
 })
 
 const moneyCurrency = computed<CurrencyConfig | null>(() => {

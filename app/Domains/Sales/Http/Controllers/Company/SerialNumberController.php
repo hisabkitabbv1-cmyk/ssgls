@@ -50,12 +50,40 @@ class SerialNumberController extends Controller
 
                 break;
 
+                // Hisabkitabb feature v1 — a quotation shares the estimates
+                // table, so it is pinned to its own template rows and reads
+                // its own number format, like the receipt kinds on invoices.
+            case 'quotation':
+                $serial->setModel($estimate)
+                    ->setSettingKey('quotation_number_format')
+                    ->setSequenceScope(['template_name' => 'quotation']);
+
+                break;
+
             case 'payment':
                 $serial->setModel($payment);
 
                 break;
 
+                // Hisabkitabb feature v1 changes — receipt document kinds: same
+                // table, own series and own number format, like a credit note.
             default:
+                $receiptTypes = [
+                    'invoice_receipt' => Invoice::TYPE_INVOICE_RECEIPT,
+                    'lr_receipt' => Invoice::TYPE_LR_RECEIPT,
+                    'lorry_receipt' => Invoice::TYPE_LORRY_RECEIPT,
+                ];
+
+                if (isset($receiptTypes[$request->key])) {
+                    $type = $receiptTypes[$request->key];
+
+                    $serial->setModel($invoice)
+                        ->setSettingKey(strtolower($type).'_number_format')
+                        ->setSequenceScope(['type' => $type]);
+
+                    break;
+                }
+
                 return response()->json([
                     'success' => false,
                 ]);

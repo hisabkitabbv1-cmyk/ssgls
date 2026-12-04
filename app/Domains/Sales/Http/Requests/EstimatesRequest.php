@@ -53,6 +53,22 @@ class EstimatesRequest extends FormRequest
             'items.*.name' => 'required',
             'items.*.quantity' => 'numeric|required',
             'items.*.price' => 'integer|required',
+            // Hisabkitabb feature v1 — a quotation (an estimate carrying the
+            // quotation template) is a rate card: every line names a station
+            // and holds one reference rate per vehicle capacity, while the
+            // billable figures stay at zero.
+            'tr_quotation_subject' => 'nullable|string|max:255',
+            'tr_validity_days' => 'nullable|integer|min:0|max:65535',
+            'tr_payment_terms' => 'nullable|string',
+            'tr_delivery_terms' => 'nullable|string',
+            'items.*.tr_station_name' => 'nullable|string|max:255',
+            'items.*.tr_rate_9mt' => 'nullable|numeric|min:0',
+            'items.*.tr_rate_10mt' => 'nullable|numeric|min:0',
+            'items.*.tr_rate_12mt' => 'nullable|numeric|min:0',
+            'items.*.tr_rate_15mt' => 'nullable|numeric|min:0',
+            'items.*.tr_rate_18mt' => 'nullable|numeric|min:0',
+            'items.*.tr_rate_24mt' => 'nullable|numeric|min:0',
+            'items.*.tr_rate_30mt' => 'nullable|numeric|min:0',
             ...$this->customFieldRules(),
             ...$this->customFieldRules('items.*.custom_fields'),
         ];
@@ -82,6 +98,16 @@ class EstimatesRequest extends FormRequest
     private function uniqueNumber(): Unique
     {
         $rule = Rule::unique('estimates')->where('company_id', $this->header('company'));
+
+        // Hisabkitabb feature v1 — a quotation keeps its own number series on
+        // the estimates table, so uniqueness is scoped to the document kind
+        // being written: a quotation "QTN-1" never collides with an estimate
+        // numbered the same.
+        if ($this->input('template_name') === 'quotation') {
+            $rule->where('template_name', 'quotation');
+        } else {
+            $rule->whereNot('template_name', 'quotation');
+        }
 
         return $this->isMethod('PUT')
             ? $rule->ignore($this->route('estimate')->id)

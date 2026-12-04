@@ -44,12 +44,19 @@ class TaxSummaryReportController extends Controller
         $paid = $taxes['purchases'];
         $paidTotal = (int) $paid->sum('total_tax_amount');
 
+        $tdsByCustomer = $taxes['tds_by_customer'];
+        $tdsPayments = $taxes['tds_payments'];
+        $totalTdsAmount = (int) $tdsPayments->sum('tds_amount');
+
         view()->share([
             'taxTypes' => $collected,
             'totalTaxAmount' => $collectedTotal,
             'expenseTaxTypes' => $paid,
             'totalExpenseTaxAmount' => $paidTotal,
             'netTaxAmount' => $collectedTotal - $paidTotal,
+            'tdsByCustomer' => $tdsByCustomer,
+            'tdsPayments' => $tdsPayments,
+            'totalTdsAmount' => $totalTdsAmount,
         ] + $this->pageChrome($request, $company));
 
         return $this->emit($request, 'tax-summary');

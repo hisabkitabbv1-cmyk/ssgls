@@ -11,7 +11,11 @@ import { handleApiError } from '../../../utils/error-handling'
 export interface DashboardStats {
   totalAmountDue: number
   totalCustomerCount: number
+  // [Hisabkitabb feature v1] one count per document kind.
   totalInvoiceCount: number
+  totalInvoiceReceiptCount: number
+  totalLrReceiptCount: number
+  totalLorryReceiptCount: number
   totalEstimateCount: number
 }
 
@@ -63,7 +67,11 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const stats = ref<DashboardStats>({
     totalAmountDue: 0,
     totalCustomerCount: 0,
+    // [Hisabkitabb feature v1] one count per document kind.
     totalInvoiceCount: 0,
+    totalInvoiceReceiptCount: 0,
+    totalLrReceiptCount: 0,
+    totalLorryReceiptCount: 0,
     totalEstimateCount: 0,
   })
 
@@ -120,7 +128,11 @@ export const useDashboardStore = defineStore('dashboard', () => {
       // Stats
       stats.value.totalAmountDue = response.total_amount_due ?? 0
       stats.value.totalCustomerCount = response.total_customer_count ?? 0
+      // [Hisabkitabb feature v1] one count per document kind.
       stats.value.totalInvoiceCount = response.total_invoice_count ?? 0
+      stats.value.totalInvoiceReceiptCount = response.total_invoice_receipt_count ?? 0
+      stats.value.totalLrReceiptCount = response.total_lr_receipt_count ?? 0
+      stats.value.totalLorryReceiptCount = response.total_lorry_receipt_count ?? 0
       stats.value.totalEstimateCount = response.total_estimate_count ?? 0
 
       if (response.receivables) {

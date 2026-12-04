@@ -974,7 +974,7 @@
   },
   "client": {
     "connect_heading": "Connect to your server",
-    "connect_description": "Enter the address of the InvoiceShelf server you want to use.",
+    "connect_description": "Enter the address of the HisabKitabb server you want to use.",
     "server_address": "Server address",
     "connect": "Connect",
     "connect_anyway": "Connect anyway",
@@ -997,8 +997,8 @@
     "app_lock_toggle": "Require Face ID or fingerprint to open the app",
     "app_lock_toggle_description": "The app locks when you open it, and when you come back to it after a while.",
     "app_lock_enable_failed": "The app lock was not turned on: this device did not confirm it is you.",
-    "app_lock_reason": "Unlock InvoiceShelf",
-    "app_lock_locked_heading": "InvoiceShelf is locked",
+    "app_lock_reason": "Unlock HisabKitabb",
+    "app_lock_locked_heading": "HisabKitabb is locked",
     "app_lock_locked_description": "Confirm it is you to get back to your account.",
     "app_lock_unlock": "Unlock",
     "app_lock_sign_out": "Sign out instead"
@@ -1090,7 +1090,7 @@
     "consent": {
       "page_title": "Connect an app",
       "title": "Connect {client}",
-      "subtitle": "{client} is asking to use your InvoiceShelf account.",
+      "subtitle": "{client} is asking to use your HisabKitabb account.",
       "redirect_notice": "After you decide, you will be sent back to {host}. Only continue if you started this from there.",
       "signed_in_as": "Signed in as {email}",
       "company": "Company",
@@ -1107,9 +1107,9 @@
     },
     "connected_apps": {
       "title": "Connected apps",
-      "description": "AI assistants you have connected to InvoiceShelf. Each works in one of your companies, with the access you gave it.",
+      "description": "AI assistants you have connected to HisabKitabb. Each works in one of your companies, with the access you gave it.",
       "connect_title": "Connect an assistant",
-      "connect_description": "Add this server to an assistant that supports MCP. It opens InvoiceShelf in your browser, where you sign in and choose the company and what the assistant may do.",
+      "connect_description": "Add this server to an assistant that supports MCP. It opens HisabKitabb in your browser, where you sign in and choose the company and what the assistant may do.",
       "server_url": "Server address",
       "unavailable_title": "Not switched on",
       "unavailable_description": "An administrator has to allow AI assistants first, under Administration, Settings, AI connections.",
@@ -1141,12 +1141,12 @@
     "admin": {
       "menu_title": "AI connections",
       "title": "AI connections",
-      "description": "Let AI assistants such as Claude or ChatGPT work with InvoiceShelf through the Model Context Protocol (MCP). Each user connects their own assistant and chooses the company and what it may do.",
+      "description": "Let AI assistants such as Claude or ChatGPT work with HisabKitabb through the Model Context Protocol (MCP). Each user connects their own assistant and chooses the company and what it may do.",
       "enable": "Allow AI assistants to connect",
       "enable_description": "When off, the server and its sign-in pages are closed and connected apps stop working. Turning it on again restores them.",
       "server_url": "Server address",
       "insecure_title": "This site is not served over HTTPS",
-      "insecure_description": "Assistants refuse servers without HTTPS, and sign-in tokens would travel unencrypted. Serve InvoiceShelf over HTTPS before allowing assistants.",
+      "insecure_description": "Assistants refuse servers without HTTPS, and sign-in tokens would travel unencrypted. Serve HisabKitabb over HTTPS before allowing assistants.",
       "connections": "No connected apps yet | One connected app | {count} connected apps",
       "keys_title": "Signing keys",
       "keys_description": "The keys that sign every connected app's access.",
@@ -1433,7 +1433,7 @@
       "tax_id": "ИНН",
       "vat_id": "Идентификационный номер VAT",
       "company_logo": "Символ компании",
-      "section_description": "Информация о вашей компании, которая будет отображаться на счетах, сметах и других документах, созданных системой InvoiceShelf.",
+      "section_description": "Информация о вашей компании, которая будет отображаться на счетах, сметах и других документах, созданных системой HisabKitabb.",
       "phone": "Телефон",
       "country": "Страна",
       "state": "Область",
@@ -1942,9 +1942,9 @@
     },
     "update_app": {
       "title": "Обновить приложение",
-      "description": "Вы можете легко обновить InvoiceShelf, проверив новое обновление, нажав кнопку ниже",
+      "description": "Вы можете легко обновить HisabKitabb, проверив новое обновление, нажав кнопку ниже",
       "client_title": "Server Update",
-      "client_description": "Check the server this app is connected to for a new InvoiceShelf release and install it. The app itself is updated through your device's app store.",
+      "client_description": "Check the server this app is connected to for a new HisabKitabb release and install it. The app itself is updated through your device's app store.",
       "client_versions": "Connected to {server}, server {serverVersion}, app {appVersion}",
       "check_update": "Проверить наличие обновлений",
       "insider_consent": "Opt-in для релизов Insider. Рекомендуется только для тестирования.",
@@ -1997,7 +1997,7 @@
     },
     "disk": {
       "title": "Файловый диск | Файловые диски",
-      "description": "По умолчанию, InvoiceShelf будет использовать ваш локальный диск для сохранения резервных копий, аватаров и других файлов изображений. Вы можете настроить более одного драйвера, такого как DigitalOcean, S3 и Dropbox, в соответствии с вашими предпочтениями.",
+      "description": "По умолчанию, HisabKitabb будет использовать ваш локальный диск для сохранения резервных копий, аватаров и других файлов изображений. Вы можете настроить более одного драйвера, такого как DigitalOcean, S3 и Dropbox, в соответствии с вашими предпочтениями.",
       "created_at": "дата создания",
       "dropbox": "dropbox",
       "name": "Имя",
@@ -2048,7 +2048,7 @@
       "disk_setting_description": " Включите эту опцию, если вы хотите сохранить копию каждого счета, оценки и оплаты PDF на диске по умолчанию. Включение этой опции уменьшит время загрузки при просмотре PDF.",
       "select_disk": "Выберите диск",
       "disk_settings": "Настройки диска",
-      "confirm_delete": "Ваши существующие файлы и папки на указанном диске не будут затронуты, но конфигурация диска будет удалена из InvoiceShelf",
+      "confirm_delete": "Ваши существующие файлы и папки на указанном диске не будут затронуты, но конфигурация диска будет удалена из HisabKitabb",
       "action": "Действие",
       "edit_file_disk": "Редактировать файл диска",
       "success_create": "Диск успешно подключён",
@@ -2120,7 +2120,7 @@
     "skip": "Пропустить",
     "install_language": {
       "title": "Выберите свой язык",
-      "description": "Выберите мастер языка для установки InvoiceShelf"
+      "description": "Выберите мастер языка для установки HisabKitabb"
     },
     "database": {
       "database": "URL и база данных сайта",
@@ -2145,7 +2145,7 @@
     },
     "verify_domain": {
       "title": "Верификация домена",
-      "desc": "InvoiceShelf использует аутентификацию на основе сеанса, которая требует проверки домена в целях безопасности. Пожалуйста, введите домен, на котором вы будете получать доступ к вашему веб-приложению.",
+      "desc": "HisabKitabb использует аутентификацию на основе сеанса, которая требует проверки домена в целях безопасности. Пожалуйста, введите домен, на котором вы будете получать доступ к вашему веб-приложению.",
       "app_domain": "Домен приложения",
       "verify_now": "Проверить сейчас",
       "success": "Домен успешно подтвержден.",
@@ -2204,7 +2204,7 @@
       "system_req": "Системные требования",
       "php_req_version": "Php (требуется версия {version})",
       "check_req": "Проверить требования",
-      "system_req_desc": "Для InvoiceShelf требуется несколько серверов. Убедитесь, что на сервере есть необходимая версия php и все расширения, указанные ниже."
+      "system_req_desc": "Для HisabKitabb требуется несколько серверов. Убедитесь, что на сервере есть необходимая версия php и все расширения, указанные ниже."
     },
     "errors": {
       "migrate_failed": "Ошибка миграции",
@@ -2220,8 +2220,8 @@
   },
   "validation": {
     "invalid_phone": "Неправильный номер телефона",
-    "invalid_url": "Неправильный url (ex: http://www.invoiceshelf.com)",
-    "invalid_domain_url": "Неправильный домен (ex: invoiceshelf.com)",
+    "invalid_url": "Неправильный url (ex: http://www.hisabkitabb.com)",
+    "invalid_domain_url": "Неправильный домен (ex: hisabkitabb.com)",
     "required": "Обязательное поле",
     "email_incorrect": "Неправильный Email.",
     "email_already_taken": "Email уже существует.",
@@ -2362,7 +2362,7 @@
     "invoice_reminder_not_due": "Reminders are only sent for invoices that were sent and are not paid yet.",
     "invoice_reminder_no_email": "This customer has no email address to send a reminder to.",
     "invoice_reminder_failed": "The reminder could not be sent. Check the company's mail settings and try again.",
-    "announcement_from_feed": "Announcements from the InvoiceShelf project can only be hidden."
+    "announcement_from_feed": "Announcements from the HisabKitabb project can only be hidden."
   },
   "pdf_estimate_label": "Заказ",
   "pdf_estimate_number": "Номер заказа",
@@ -2496,7 +2496,7 @@
     "info": "Note"
   },
   "demo": {
-    "banner": "This is the InvoiceShelf demo. Everyone shares it, and changes are wiped at every reset.",
+    "banner": "This is the HisabKitabb demo. Everyone shares it, and changes are wiped at every reset.",
     "resets_in_hours": "Next reset in {hours} h {minutes} min.",
     "resets_in_minutes": "Next reset in {minutes} min.",
     "short": "Shared demo",
@@ -2799,7 +2799,7 @@
     "empty_title": "You're all caught up",
     "empty_description": "Notices about your invoices, estimates and schedules show up here.",
     "empty_unread_description": "There is nothing you have not read yet.",
-    "open": "Open in InvoiceShelf",
+    "open": "Open in HisabKitabb",
     "mail_footer": "Choose which notifications you get by email",
     "deleted": "Notification deleted",
     "just_now": "Just now",
@@ -2933,7 +2933,7 @@
         "label": "Module switched off",
         "description": "A module is switched off after an upgrade because it does not fit this version.",
         "title": "Module {module} was switched off",
-        "body": "{module} does not fit this version of InvoiceShelf and was switched off after the upgrade. {problems}"
+        "body": "{module} does not fit this version of HisabKitabb and was switched off after the upgrade. {problems}"
       },
       "backup_failed": {
         "label": "Backup failed",
@@ -2989,15 +2989,15 @@
   },
   "announcements": {
     "title": "Announcements",
-    "description": "Tell everyone on this installation something at once. Warning and critical announcements also show as a banner at the top of the app. Announcements from the InvoiceShelf project appear here too; you can hide them.",
+    "description": "Tell everyone on this installation something at once. Warning and critical announcements also show as a banner at the top of the app. Announcements from the HisabKitabb project appear here too; you can hide them.",
     "add": "Add announcement",
     "edit": "Edit announcement",
     "saved": "Announcement saved",
     "deleted": "Announcement deleted",
     "confirm_delete": "The announcement disappears for everyone.",
     "empty_title": "No announcements",
-    "empty_description": "Announcements you add, and those from the InvoiceShelf project, show up here.",
-    "from_feed": "From InvoiceShelf",
+    "empty_description": "Announcements you add, and those from the HisabKitabb project, show up here.",
+    "from_feed": "From HisabKitabb",
     "shown": "Shown",
     "open": "Open",
     "dismiss": "Dismiss",

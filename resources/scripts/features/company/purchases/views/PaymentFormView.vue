@@ -7,8 +7,8 @@
     >
       <PurchaseFormHeader
         kind="supplier-payments"
-        :title="$t('purchases.new_payment')"
-        ><template #actions
+        :title="isEdit ? $t('purchases.edit_payment') : $t('purchases.new_payment')"
+        ><!-- HisabKitab feature — editing follows the sales payment pattern. --><template #actions
           ><BaseButton variant="white" type="button" @click="router.back()">{{
             $t('purchases.cancel')
           }}</BaseButton
@@ -90,8 +90,10 @@
           </div>
         </BaseCard>
       </div>
+      <!-- HisabKitab feature — allocations are re-cut from the detail page, not
+           while editing the payment's own details. -->
       <BaseCard
-        v-if="!loading"
+        v-if="!loading && !isEdit"
         class="relative focus-within:z-10"
         container-class="p-4 md:p-5"
       >
@@ -175,6 +177,9 @@ import { localDate } from '../helpers'
 const route = useRoute(),
   router = useRouter(),
   company = useCompanyStore()
+
+// HisabKitab feature — the edit route carries the payment's id.
+const isEdit = computed(() => route.params.id != null)
 const form = reactive({
   supplier_id: null as number | null,
   currency_id: company.selectedCompanyCurrency?.id ?? (null as number | null),
@@ -270,6 +275,22 @@ onMounted(async () => {
       loadedSupplier.value = supplier
       form.currency_id = supplier.currency_id ?? null
       await loadBills()
+    } else if (route.params.id) {
+      // HisabKitab feature — editing an existing payment: its own details
+      // only; the allocations are re-cut from the detail page.
+      const payment = await purchaseService.get(
+        'supplier-payments',
+        Number(route.params.id),
+      )
+      loadedSupplier.value = payment.supplier || null
+      form.supplier_id = payment.supplier_id ?? null
+      form.currency_id = payment.currency_id ?? null
+      form.amount = payment.amount ?? 0
+      form.payment_date = payment.payment_date || localDate()
+      form.payment_method_id = payment.payment_method_id ?? null
+      form.exchange_rate = payment.exchange_rate ?? 1
+      form.reference = payment.reference ?? ''
+      form.notes = payment.notes ?? ''
     }
   } catch (e) {
     setError(e)
@@ -289,7 +310,9 @@ async function save() {
           bill_id: Number(id),
           amount: Math.round(Number(amount) * 100),
         })),
-    })
+    },
+    // HisabKitab feature — an id turns the save into the edit.
+    isEdit.value ? Number(route.params.id) : undefined)
     await router.push(`/admin/supplier-payments/${record.id}/view`)
   } catch (e) {
     setError(e)

@@ -1079,7 +1079,7 @@ test('the browser the app opens asks its user to confirm before anything goes to
 
     get($handoff['url'])
         ->assertOk()
-        ->assertSee('Sign in to the InvoiceShelf app on Pixel 9?')
+        ->assertSee('Sign in to the HisabKitabb app on Pixel 9?')
         ->assertSee(route('sso.app.continue', ['handoff' => $handoff['id']]), false)
         ->assertHeader('X-Frame-Options', 'DENY');
 

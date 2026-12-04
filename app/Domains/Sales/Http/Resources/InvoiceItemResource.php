@@ -45,6 +45,20 @@ class InvoiceItemResource extends JsonResource
             'base_tax' => $item->base_tax,
             'base_total' => $item->base_total,
             'recurring_invoice_id' => $item->recurring_invoice_id,
+            // Hisabkitabb feature v1 changes — transport receipt line
+            // fields; null on ordinary invoice lines.
+            'tr_consignment_number' => $item->tr_consignment_number,
+            'tr_consignment_date' => $item->tr_consignment_date,
+            'tr_pkg_weight' => $item->tr_pkg_weight,
+            'tr_pkg' => $item->tr_pkg,
+            'tr_rate' => $item->tr_rate,
+            'tr_lr_charge' => $item->tr_lr_charge,
+            'tr_dd_charge' => $item->tr_dd_charge,
+            'tr_other_charge' => $item->tr_other_charge,
+            'tr_party_inv_no' => $item->tr_party_inv_no,
+            'tr_from_name' => $item->tr_from_name,
+            'tr_to_name' => $item->tr_to_name,
+            'tr_truck_no' => $item->tr_truck_no,
             'taxes' => $this->when(
                 $item->taxes()->exists(),
                 fn () => TaxResource::collection($item->taxes)

@@ -86,7 +86,8 @@ test('the sales domain preserves company document routes and middleware', functi
             $route->uri(),
         ) === 1);
 
-    expect($routes)->toHaveCount(37);
+    // Hisabkitabb — 41 with the LR related-documents and proof-of-delivery routes.
+    expect($routes)->toHaveCount(41);
 
     foreach ($routes as $route) {
         expect($route->getActionName())

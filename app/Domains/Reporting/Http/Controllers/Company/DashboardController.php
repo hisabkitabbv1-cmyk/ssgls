@@ -56,15 +56,27 @@ class DashboardController extends Controller
         // out. The outstanding sum below keeps them too, which is a quirk
         // rather than a decision — a credit note's due amount is always zero,
         // so it adds nothing, and the sum has always been taken over the lot.
-        $invoiceCount = Invoice::query()
+        // HisabKitab feature — one count per document kind, so the dashboard
+        // can show each of them separately: invoices, the two customer receipt
+        // kinds and the challans. A challan counts here as a document of the
+        // company; the money it owes sits on the purchases side.
+        $documentTypeCounts = Invoice::query()
             ->whereCompany()
-            ->where('type', Invoice::TYPE_INVOICE)
-            ->count();
+            ->whereIn('type', [
+                Invoice::TYPE_INVOICE,
+                Invoice::TYPE_INVOICE_RECEIPT,
+                Invoice::TYPE_LR_RECEIPT,
+                Invoice::TYPE_LORRY_RECEIPT,
+            ])
+            ->selectRaw('type, count(*) as aggregate')
+            ->groupBy('type')
+            ->pluck('aggregate', 'type');
 
         $estimateCount = Estimate::query()->whereCompany()->count();
 
         $amountDue = Invoice::query()
             ->whereCompany()
+            ->whereSalesDocument()
             ->sum('base_due_amount');
 
         // Raw models rather than InvoiceResource: each loaded relation is
@@ -74,8 +86,11 @@ class DashboardController extends Controller
         // appends per credit note for nothing. Neither list needs the relation
         // anyway — credited_status is a resource-level field, and a fully
         // credited invoice has no due amount left, so it never reaches here.
+        // HisabKitab feature — the card at the bottom shows the LR receipts
+        // that still have money coming, the actionable slice of the ledger.
         $recentDueInvoices = Invoice::with('customer')
             ->whereCompany()->where('base_due_amount', '>', 0)
+            ->where('type', Invoice::TYPE_LR_RECEIPT)
             ->take(5)
             ->latest()
             ->get();
@@ -94,7 +109,11 @@ class DashboardController extends Controller
             'total_amount_due' => $amountDue,
             'receivables' => $receivables->summary($companyId, Carbon::now()),
             'total_customer_count' => $customerCount,
-            'total_invoice_count' => $invoiceCount,
+            // [Hisabkitabb feature v1] one count per document kind.
+            'total_invoice_count' => (int) ($documentTypeCounts[Invoice::TYPE_INVOICE] ?? 0),
+            'total_invoice_receipt_count' => (int) ($documentTypeCounts[Invoice::TYPE_INVOICE_RECEIPT] ?? 0),
+            'total_lr_receipt_count' => (int) ($documentTypeCounts[Invoice::TYPE_LR_RECEIPT] ?? 0),
+            'total_lorry_receipt_count' => (int) ($documentTypeCounts[Invoice::TYPE_LORRY_RECEIPT] ?? 0),
             'total_estimate_count' => $estimateCount,
 
             'recent_due_invoices' => BouncerFacade::can('view-invoice', Invoice::class) ? $recentDueInvoices : [],

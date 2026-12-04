@@ -19,6 +19,7 @@ use App\Platform\Http\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -47,8 +48,19 @@ class InvoicesController extends Controller
 
         // creditNotes drives the "cancelled" badge on every row, so it is
         // eager-loaded (two columns) rather than probed per row.
-        $invoices = Invoice::query()
-            ->whereCompany()
+        // Hisabkitabb v1 — the invoice list holds plain invoices only. Receipts
+        // have their own lists, which name their type in the request; without
+        // a type, receipts are left out here. Nothing is deleted.
+        $plainOnly = fn ($query) => $query->when(
+            ! $request->filled('type'),
+            fn ($query) => $query->whereNotIn('type', Invoice::RECEIPT_TYPES),
+        );
+
+        $typeScoped = fn ($query) => $request->filled('type')
+            ? $query->where('type', $request->input('type'))
+            : $plainOnly($query);
+
+        $invoices = $plainOnly(Invoice::query()->whereCompany())
             ->applyFilters($filters)
             ->with(['customer', 'creditNotes:id,related_invoice_id,invoice_number,total'])
             ->latest()
@@ -57,7 +69,7 @@ class InvoicesController extends Controller
         return InvoiceResource::collection($invoices)
             ->additional([
                 'meta' => [
-                    'invoice_total_count' => Invoice::query()->whereCompany()->count(),
+                    'invoice_total_count' => $typeScoped(Invoice::query()->whereCompany())->count(),
                 ],
             ]);
     }
@@ -73,12 +85,13 @@ class InvoicesController extends Controller
     {
         $this->authorize('create', Invoice::class);
 
-        $invoice = $this->invoiceService->create(
+        // Hisabkitab feature — LR links are checked and saved in one transaction.
+        $invoice = DB::transaction(fn () => $this->invoiceService->create(
             attributes: $request->getInvoicePayload(),
             items: $request->input('items'),
             taxes: $request->has('taxes') ? $request->input('taxes') : null,
             customFields: $this->customFields($request),
-        );
+        ));
 
         if ($request->exists('invoiceSend')) {
             $this->invoiceService->send($invoice, $request->only(['subject', 'body']));
@@ -122,13 +135,14 @@ class InvoicesController extends Controller
     {
         $this->authorize('update', $invoice);
 
-        $invoice = $this->invoiceService->update(
+        // Hisabkitab feature — LR links are checked and saved in one transaction.
+        $invoice = DB::transaction(fn () => $this->invoiceService->update(
             invoice: $invoice,
             attributes: $request->getInvoicePayload(),
             items: $request->input('items'),
             taxes: $request->has('taxes') ? $request->input('taxes') : null,
             customFields: $this->customFields($request),
-        );
+        ));
 
         dispatch(new GenerateInvoicePdfJob($invoice, true));
 

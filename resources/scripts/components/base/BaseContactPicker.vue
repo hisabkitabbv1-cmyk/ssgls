@@ -134,7 +134,9 @@
           :class="
             isPhone
               ? 'fixed inset-0 z-50 flex flex-col bg-surface'
-              : 'absolute inset-x-0 z-30 mt-2 overflow-hidden rounded-xl border glass-strong'
+              // HisabKitab feature — an opaque panel: over the form's glass
+              // cards the translucent glass let the text behind show through.
+              : 'absolute inset-x-0 z-30 mt-2 overflow-hidden rounded-xl border border-line-light bg-surface shadow-xl'
           "
           @mount-auto-focus="leaveFocus"
           @unmount-auto-focus="leaveFocus"

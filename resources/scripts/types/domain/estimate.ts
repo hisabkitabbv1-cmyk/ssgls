@@ -35,6 +35,16 @@ export interface EstimateItem {
   base_price: number
   base_tax: number
   base_total: number
+  // Hisabkitabb feature v1 — a quotation line's station and reference rate
+  // per vehicle capacity.
+  tr_station_name?: string | null
+  tr_rate_9mt?: number | null
+  tr_rate_10mt?: number | null
+  tr_rate_12mt?: number | null
+  tr_rate_15mt?: number | null
+  tr_rate_18mt?: number | null
+  tr_rate_24mt?: number | null
+  tr_rate_30mt?: number | null
   taxes?: Tax[]
   fields?: CustomFieldValue[]
 }
@@ -59,6 +69,11 @@ export interface Estimate {
   unique_hash: string
   creator_id: number
   template_name: string | null
+  // Hisabkitabb feature v1 — the rate-card fields a quotation carries.
+  tr_quotation_subject?: string | null
+  tr_validity_days?: number | null
+  tr_payment_terms?: string | null
+  tr_delivery_terms?: string | null
   customer_id: number
   exchange_rate: number
   base_discount_val: number

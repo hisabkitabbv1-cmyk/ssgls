@@ -11,7 +11,7 @@
       class="col-span-6 p-4 border glass rounded-xl md:p-5"
     >
       <BaseInputGroup
-        :label="$t('reports.estimates.estimate_date')"
+        :label="$t(props.isQuotation ? 'quotations.quotation_date' : 'reports.estimates.estimate_date')"
         :content-loading="isLoading"
         required
         :error="v.estimate_date.$error && v.estimate_date.$errors[0].$message"
@@ -37,7 +37,7 @@
       </BaseInputGroup>
 
       <BaseInputGroup
-        :label="$t('estimates.estimate_number')"
+        :label="$t(props.isQuotation ? 'quotations.quotation_number' : 'estimates.estimate_number')"
         :content-loading="isLoading"
         required
         :error="
@@ -86,11 +86,15 @@ interface Props {
   v: Record<string, ValidationField>
   isLoading?: boolean
   isEdit?: boolean
+  // Hisabkitabb feature v1 — a quotation is an estimate carrying the
+  // quotation template; the labels follow the kind.
+  isQuotation?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   isLoading: false,
   isEdit: false,
+  isQuotation: false,
 })
 
 const estimateStore = useEstimateStore()

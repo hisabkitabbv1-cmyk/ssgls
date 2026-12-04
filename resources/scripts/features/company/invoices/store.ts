@@ -61,6 +61,19 @@ function createInvoiceItemStub(): DocumentItem {
     tax: 0,
     taxes: [createTaxStub()],
     unit_name: null,
+    // Hisabkitabb feature v1 changes — transport receipt line fields.
+    tr_consignment_number: null,
+    tr_consignment_date: null,
+    tr_pkg_weight: null,
+    tr_pkg: null,
+    tr_rate: null,
+    tr_lr_charge: null,
+    tr_dd_charge: null,
+    tr_other_charge: null,
+    tr_party_inv_no: null,
+    tr_from_name: null,
+    tr_to_name: null,
+    tr_truck_no: null,
   }
 }
 
@@ -95,6 +108,97 @@ export interface InvoiceFormData {
   unique_hash?: string
   exchange_rate?: number | null
   currency_id?: number
+  // Hisabkitabb feature v1 changes — transport receipt fields. `type` is
+  // null on ordinary invoices; the receipt kinds carry their LR fields and
+  // the consignee (delivery party) reference.
+  type?: string | null
+  consignee_customer_id?: number | null
+  consignee?: Customer | null
+  tr_from_name?: string | null
+  tr_to_name?: string | null
+  tr_truck_no?: string | null
+  tr_mode_of_payment?: string | null
+  tr_gst_payable_by?: string | null
+  tr_description_goods?: string | null
+  tr_hsn_code?: string | null
+  tr_eway_bill_no?: string | null
+  tr_party_invoice_no?: string | null
+  tr_no_of_articles?: string | null
+  tr_packing?: string | null
+  tr_delivery_at?: string | null
+  tr_actual_weight?: string | null
+  tr_charged_weight?: string | null
+  tr_goods_value?: number | null
+  tr_pod_required?: boolean | null
+  tr_basic_freight?: number | null
+  tr_hamali?: number | null
+  tr_fov?: number | null
+  tr_time?: string | null
+  tr_local_collection?: number | null
+  tr_door_delivery?: number | null
+  tr_docket_charge?: number | null
+  tr_other_charge?: number | null
+  tr_net_amount?: number | null
+
+  // Lorry Receipt (challan) fields.
+  tr_lorry_no?: string | null
+  tr_no_of_pages?: string | null
+  tr_no_of_packages?: string | null
+  tr_regd_at?: string | null
+  tr_received_no_bilties?: string | null
+  tr_lorry_hire_amount?: number | null
+  tr_other_charges_amount?: number | null
+  tr_detention_amount?: number | null
+  tr_extra_hire_amount?: number | null
+  tr_final_other_amount?: number | null
+  tr_net_amount_payable?: number | null
+  tr_final_amount_paid?: number | null
+  tr_advance_amount?: number | null
+  tr_advance_on?: string | null
+  tr_advance_cash_cheque_no?: string | null
+  tr_advance_bank?: string | null
+  tr_advance_payment_method_id?: number | null
+  tr_final_payment_method_id?: number | null
+  tr_final_cash_cheque_no?: string | null
+  tr_final_bank?: string | null
+  tr_final_balance_on?: string | null
+  tr_balance_payable_at?: string | null
+
+  // HisabKitab feature — the challan's trip and vehicle details, the party
+  // auto-fill targets, and the hire settlement figures.
+  tr_paid_to?: string | null
+  tr_final_paid_to?: string | null
+  tr_body_type?: string | null
+  tr_make?: string | null
+  tr_vehicle_model?: string | null
+  tr_colour?: string | null
+  tr_chasis_no?: string | null
+  tr_engine_no?: string | null
+  tr_loaded_by?: string | null
+  tr_balance_amount?: number | null
+  tr_final_balance_paid_at?: string | null
+  tr_owner_name?: string | null
+  tr_owner_phone?: string | null
+  tr_owner_address?: string | null
+  tr_owner_bank_account_no?: string | null
+  tr_owner_pan_no?: string | null
+  tr_driver_name?: string | null
+  tr_driver_phone?: string | null
+  tr_driver_address?: string | null
+  tr_driver_licence_no?: string | null
+  tr_driver_licence_date?: string | null
+  tr_driver_rto_address?: string | null
+  tr_driver_valid_up_to?: string | null
+  tr_driver_bank_account_no?: string | null
+  tr_broker_name?: string | null
+  tr_broker_phone?: string | null
+  tr_broker_address?: string | null
+  tr_broker_pan_no?: string | null
+  tr_broker_bank_account_no?: string | null
+  tr_advice_date?: string | null
+  tr_owner_profile_id?: number | null
+  tr_driver_profile_id?: number | null
+  tr_broker_profile_id?: number | null
 }
 
 function createInvoiceStub(): InvoiceFormData {
@@ -126,6 +230,41 @@ function createInvoiceStub(): InvoiceFormData {
     fields: [],
     selectedNote: null,
     selectedCurrency: '',
+    // Hisabkitabb feature v1 changes — transport receipt defaults.
+    type: null,
+    consignee_customer_id: null,
+    consignee: null,
+    tr_from_name: null,
+    tr_to_name: null,
+    tr_truck_no: null,
+    tr_mode_of_payment: null,
+    tr_gst_payable_by: null,
+    tr_description_goods: null,
+    tr_hsn_code: null,
+    tr_eway_bill_no: null,
+    tr_party_invoice_no: null,
+    tr_no_of_articles: null,
+    tr_packing: null,
+    tr_delivery_at: null,
+    tr_actual_weight: null,
+    tr_charged_weight: null,
+    tr_goods_value: null,
+    tr_pod_required: null,
+    tr_basic_freight: null,
+    tr_hamali: null,
+    tr_local_collection: null,
+    tr_door_delivery: null,
+    tr_docket_charge: null,
+    tr_other_charge: null,
+    tr_net_amount: null,
+    // HisabKitab feature — the challan's date fields start null, not
+    // undefined, so BaseDatePicker does not default them to today; the user
+    // picks each date.
+    tr_advance_on: null,
+    tr_final_balance_on: null,
+    tr_driver_licence_date: null,
+    tr_driver_valid_up_to: null,
+    tr_advice_date: null,
   }
 }
 
@@ -468,6 +607,23 @@ export const useInvoiceStore = defineStore('invoice', {
       this.newInvoice.customer_id = null
     },
 
+    // Hisabkitabb feature v1 changes — consignee (delivery party) of a
+    // receipt; a plain customer reference, never a billing party.
+    async selectConsignee(id: number): Promise<unknown> {
+      const { customerService } = await import(
+        '../../../api/services/customer.service'
+      )
+      const response = await customerService.get(id)
+      this.newInvoice.consignee = response.data as unknown as Customer
+      this.newInvoice.consignee_customer_id = response.data.id
+      return response
+    },
+
+    resetSelectedConsignee(): void {
+      this.newInvoice.consignee = null
+      this.newInvoice.consignee_customer_id = null
+    },
+
     addItem(): void {
       this.newInvoice.items.push(createInvoiceItemStub())
     },
@@ -490,7 +646,14 @@ export const useInvoiceStore = defineStore('invoice', {
 
     async fetchInvoiceInitialSettings(
       isEdit: boolean,
-      routeParams?: { id?: string; query?: Record<string, string> },
+      routeParams?: {
+        id?: string
+        query?: Record<string, string>
+        // Hisabkitabb feature v1 changes — the document kind's number series:
+        // null keeps the number blank on creation (a receipt user brings their
+        // own), a string picks that series, absent means the invoice series.
+        serialKey?: string | null
+      },
       companySettingsParam?: Record<string, string>,
       companyCurrency?: Currency,
       userSettings?: Record<string, string>,
@@ -547,18 +710,27 @@ export const useInvoiceStore = defineStore('invoice', {
       }
 
       try {
+        const serialKey = routeParams?.serialKey
         const [, , templatesRes, nextNumRes] = await Promise.all([
           Promise.resolve(), // placeholder for items fetch
           this.resetSelectedNote(),
           this.fetchInvoiceTemplates(),
-          this.getNextNumber(),
+          // Hisabkitabb feature v1 changes — a receipt's number stays blank on
+          // creation; ordinary invoices keep their auto-increment series.
+          serialKey === null
+            ? Promise.resolve(null)
+            : this.getNextNumber(serialKey ? { key: serialKey } : undefined),
           Promise.resolve(), // placeholder for tax types fetch
           ...editActions,
         ])
 
         if (!isEdit) {
-          if (nextNumRes?.data?.nextNumber) {
+          if (serialKey !== null && nextNumRes?.data?.nextNumber) {
             this.newInvoice.invoice_number = nextNumRes.data.nextNumber
+          } else if (serialKey === null) {
+            // Hisabkitabb feature v1 changes — a receipt's number stays blank
+            // no matter how many times the boot runs.
+            this.newInvoice.invoice_number = ''
           }
 
           if (templatesRes?.data?.invoiceTemplates?.length) {

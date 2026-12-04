@@ -2,6 +2,7 @@
   <div class="flex min-h-full">
 
     <BasePage class="min-w-0">
+      <BaseLrReturnBanner />
       <BasePageHeader :help="$t('page_help.payments')" :title="pageTitle">
         <BaseBreadcrumb>
           <BaseBreadcrumbItem :title="$t('payments.payment', 2)" to="/admin/payments" />
@@ -37,6 +38,10 @@
       <BaseStatStrip v-if="currentPayment.id" :columns="allocatedInvoices.length ? 5 : 4">
         <BaseStat :label="$t('payments.amount')" emphasis>
           <BaseFormatMoney :amount="currentPayment.amount" :currency="paymentCurrency" />
+          <div v-if="currentPayment.tds_amount" class="text-xs font-normal text-muted mt-0.5">
+            Bank: <BaseFormatMoney :amount="currentPayment.amount - currentPayment.tds_amount" :currency="paymentCurrency" />
+            | TDS: <BaseFormatMoney :amount="currentPayment.tds_amount" :currency="paymentCurrency" />
+          </div>
         </BaseStat>
         <BaseStat :label="$t('payments.date')">
           {{ currentPayment.formatted_payment_date }}
@@ -47,7 +52,7 @@
         <BaseStat v-if="allocatedInvoices.length" :label="$t('payments.invoice')">
           <template v-for="(invoice, index) in allocatedInvoices" :key="invoice.id">
             <span v-if="index > 0">, </span>
-            <router-link :to="`/admin/invoices/${invoice.id}/view`" class="hover:text-primary-600">
+            <router-link :to="invoiceRoute(invoice)" class="hover:text-primary-600">
               {{ invoice.invoice_number }}
             </router-link>
           </template>
@@ -75,13 +80,29 @@
         <div v-if="paymentAllocations.length" class="divide-y divide-line-light">
           <div v-for="allocation in paymentAllocations" :key="allocation.id ?? allocation.invoice_id" class="flex items-center justify-between gap-4 py-3 text-sm">
             <div>
-              <router-link v-if="allocation.invoice" :to="`/admin/invoices/${allocation.invoice.id}/view`" class="font-medium text-primary-600 hover:text-primary-700">
-                {{ allocation.invoice.invoice_number }}
-              </router-link>
-              <span v-else class="font-medium text-heading">{{ $t('payments.invoice') }}</span>
+              <div class="flex items-center gap-2">
+                <router-link v-if="allocation.invoice" :to="invoiceRoute(allocation.invoice)" class="font-medium text-primary-600 hover:text-primary-700">
+                  {{ allocation.invoice.invoice_number }}
+                </router-link>
+                <span v-else class="font-medium text-heading">{{ $t('payments.invoice') }}</span>
+                <span
+                  v-if="allocation.consignment_numbers && allocation.consignment_numbers.length"
+                  class="inline-flex items-center rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20"
+                >
+                  LR: {{ allocation.consignment_numbers.join(', ') }}
+                </span>
+              </div>
               <span v-if="allocation.invoice?.formatted_invoice_date" class="block mt-0.5 text-xs text-muted">{{ allocation.invoice.formatted_invoice_date }}</span>
             </div>
-            <BaseFormatMoney :amount="allocation.amount" :currency="currentPayment.customer?.currency" class="font-medium text-heading" />
+            <div class="text-right">
+              <span class="font-medium text-heading">
+                <BaseFormatMoney :amount="allocation.amount + (allocation.tds_amount ?? 0)" :currency="currentPayment.customer?.currency" />
+              </span>
+              <div v-if="allocation.tds_amount" class="text-xs text-muted">
+                Bank: <BaseFormatMoney :amount="allocation.amount" :currency="currentPayment.customer?.currency" />
+                | TDS: <BaseFormatMoney :amount="allocation.tds_amount" :currency="currentPayment.customer?.currency" />
+              </div>
+            </div>
           </div>
         </div>
         <p v-else class="py-2 text-sm text-muted">{{ $t('payments.no_allocations') }}</p>
@@ -121,6 +142,9 @@
       >
         <template #amount>
           <BaseFormatMoney :amount="payment.amount" :currency="payment.customer?.currency" />
+          <div v-if="payment.tds_amount" class="text-[11px] text-muted">
+            Bank: <BaseFormatMoney :amount="payment.amount - payment.tds_amount" :currency="payment.customer?.currency" /> | TDS: <BaseFormatMoney :amount="payment.tds_amount" :currency="payment.customer?.currency" />
+          </div>
         </template>
       </RecordListItem>
     </RecordListPane>
@@ -273,6 +297,12 @@ function onSearch(): void {
 
 function hasActiveUrl(id: number): boolean {
   return Number(route.params.id) === id
+}
+
+function invoiceRoute(invoice: Pick<Invoice, 'id' | 'type'>): string {
+  return invoice.type === 'INVOICE_RECEIPT'
+    ? `/admin/invoice-receipts/${invoice.id}/view`
+    : `/admin/invoices/${invoice.id}/view`
 }
 
 async function loadPayments(

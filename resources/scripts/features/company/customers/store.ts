@@ -113,6 +113,16 @@ export const useCustomerStore = defineStore('customer', () => {
     }
   }
 
+  // HisabKitab feature
+  function copyBasicInfoToBilling(): void {
+    const customer = currentCustomer.value
+
+    if (customer.billing) {
+      customer.billing.name = customer.name ?? ''
+      customer.billing.phone = customer.phone ?? ''
+    }
+  }
+
   async function fetchCustomerInitialSettings(isEditMode: boolean): Promise<void> {
     const route = useRoute()
     const globalStore = useGlobalStore()
@@ -321,6 +331,7 @@ export const useCustomerStore = defineStore('customer', () => {
     isEdit,
     resetCurrentCustomer,
     copyAddress,
+    copyBasicInfoToBilling,
     fetchCustomerInitialSettings,
     fetchCustomers,
     fetchViewCustomer,

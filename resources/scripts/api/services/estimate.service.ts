@@ -13,6 +13,9 @@ import type {
 export interface EstimateListParams extends ListParams, DateRangeParams {
   status?: string
   customer_id?: number
+  // Hisabkitabb feature v1 — the document-kind filter: 'quotation' asks for
+  // the rate cards, an empty string for everything but them.
+  template_name?: string
 }
 
 export interface EstimateListMeta {

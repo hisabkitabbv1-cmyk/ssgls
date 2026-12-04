@@ -48,6 +48,17 @@ class CashflowQuery
         $invoices = Invoice::query()
             ->whereBetween('invoice_date', $span)
             ->whereCompany()
+            // HisabKitab feature — sales are the invoices and the invoice
+            // receipts only. An LR receipt is a consignment note whose freight
+            // is billed on an invoice receipt, so counting it too would count
+            // the same money twice; a lorry receipt is lorry hire owed to the
+            // owner, whose cash reaches the expense series through the supplier
+            // payments. Credit notes stay, as the reversals of those sales.
+            ->whereIn('type', [
+                Invoice::TYPE_INVOICE,
+                Invoice::TYPE_INVOICE_RECEIPT,
+                Invoice::TYPE_CREDIT_NOTE,
+            ])
             ->when($customerId, fn (Builder $query) => $query->whereCustomer($customerId));
 
         $payments = Payment::query()

@@ -135,6 +135,8 @@ import { useDebounceFn, useEventListener } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+// [Hisabkitabb feature v1] the document-type switches gate the search groups.
+import { useDocumentTypes } from '@/scripts/composables/use-document-types'
 import { client } from '@/scripts/api/client'
 import { API } from '@/scripts/api/endpoints'
 import { ABILITIES } from '@/scripts/config/abilities'
@@ -190,6 +192,9 @@ const userStore = useUserStore()
 const companyStore = useCompanyStore()
 const router = useRouter()
 const { t } = useI18n()
+
+// [Hisabkitabb feature v1] the company's document-type switches.
+const { showInvoices, showEstimates, showQuotations } = useDocumentTypes()
 const { isPhone } = useBreakpoints()
 const { createActions } = useCreateActions()
 const { menuContext } = useMenuLabel()
@@ -252,8 +257,18 @@ const sections = computed<Section[]>(() => {
 
   if (needle.value) {
     raw.push({ key: 'customers', label: t('global_search.customers'), items: remote.value.customers ?? [] })
-    raw.push({ key: 'invoices', label: t('navigation.invoices'), items: remote.value.invoices ?? [] })
-    raw.push({ key: 'estimates', label: t('navigation.estimates'), items: remote.value.estimates ?? [] })
+    // [Hisabkitabb feature v1] the company's document-type switches reach the
+    // search groups: a hidden type simply has no group here.
+    if (showInvoices.value) {
+      raw.push({ key: 'invoices', label: t('navigation.invoices'), items: remote.value.invoices ?? [] })
+    }
+    if (showEstimates.value) {
+      raw.push({ key: 'estimates', label: t('navigation.estimates'), items: remote.value.estimates ?? [] })
+    }
+    // [Hisabkitabb feature v1] the rate-card document kind has its own group.
+    if (showQuotations.value) {
+      raw.push({ key: 'quotations', label: t('navigation.quotations'), items: remote.value.quotations ?? [] })
+    }
     raw.push({ key: 'payments', label: t('navigation.payments'), items: remote.value.payments ?? [] })
     raw.push({ key: 'users', label: t('global_search.users'), items: remote.value.users ?? [] })
   }
@@ -298,6 +313,9 @@ async function fetchDocuments(
   url: string,
   ability: string,
   map: (row: DocumentRow) => RawItem,
+  // [Hisabkitabb feature v1] the estimates endpoint answers one document
+  // kind at a time, so the two searches name theirs.
+  extraParams: Record<string, string> = {},
 ): Promise<RawItem[]> {
   if (!userStore.hasAbilities(ability)) {
     return []
@@ -305,7 +323,7 @@ async function fetchDocuments(
 
   try {
     const { data } = await client.get(url, {
-      params: { search: needle.value, limit: RESULT_LIMIT, page: 1 },
+      params: { search: needle.value, limit: RESULT_LIMIT, page: 1, ...extraParams },
     })
     return ((data?.data ?? []) as DocumentRow[]).slice(0, RESULT_LIMIT).map(map)
   } catch {
@@ -352,7 +370,7 @@ const searchRemote = useDebounceFn(async () => {
 
   const id = ++requestId
 
-  const [contacts, invoices, estimates, payments] = await Promise.all([
+  const [contacts, invoices, estimates, quotations, payments] = await Promise.all([
     fetchContacts(),
     fetchDocuments(API.INVOICES, ABILITIES.VIEW_INVOICE, (row) => ({
       key: `invoice-${row.id}`,
@@ -371,7 +389,17 @@ const searchRemote = useDebounceFn(async () => {
       amount: row.total,
       currency: row.currency,
       to: `/admin/estimates/${row.id}/view`,
-    })),
+    }), { template_name: '' }),
+    // [Hisabkitabb feature v1] the rate cards search in their own group.
+    fetchDocuments(API.ESTIMATES, ABILITIES.VIEW_ESTIMATE, (row) => ({
+      key: `quotation-${row.id}`,
+      icon: 'ClipboardDocumentListIcon',
+      title: row.estimate_number ?? '',
+      subtitle: row.customer?.name,
+      amount: row.total,
+      currency: row.currency,
+      to: `/admin/quotations/${row.id}/view`,
+    }), { template_name: 'quotation' }),
     fetchDocuments(API.PAYMENTS, ABILITIES.VIEW_PAYMENT, (row) => ({
       key: `payment-${row.id}`,
       icon: 'CreditCardIcon',
@@ -388,7 +416,7 @@ const searchRemote = useDebounceFn(async () => {
     return
   }
 
-  remote.value = { ...contacts, invoices, estimates, payments }
+  remote.value = { ...contacts, invoices, estimates, quotations, payments }
   isSearching.value = false
 }, 220)
 

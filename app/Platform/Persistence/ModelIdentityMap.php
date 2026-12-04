@@ -44,6 +44,9 @@ use App\Domains\Sales\Models\EstimateItem;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use App\Domains\Sales\Models\InvoiceReminder;
+use App\Domains\Sales\Models\LorryReceiptLrLink;
+use App\Domains\Sales\Models\LrDispatchEntry;
+use App\Domains\Sales\Models\LrDispatchEvent;
 use App\Domains\Sales\Models\RecurringInvoice;
 use App\Domains\Taxation\Models\Tax;
 use App\Domains\Taxation\Models\TaxType;
@@ -106,6 +109,9 @@ final class ModelIdentityMap
             self::INVOICE_ALIAS => Invoice::class,
             'invoice_item' => InvoiceItem::class,
             'item' => Item::class,
+            'lorry_receipt_lr_link' => LorryReceiptLrLink::class,
+            'lr_dispatch_entry' => LrDispatchEntry::class,
+            'lr_dispatch_event' => LrDispatchEvent::class,
             'marketplace_credential' => MarketplaceCredential::class,
             'marketplace_operation' => MarketplaceOperation::class,
             'mcp_activity' => McpActivity::class,

@@ -3,19 +3,28 @@
 namespace App\Domains\Purchases\Http\Controllers\Company;
 
 use App\Domains\Purchases\Application\PurchaseInputs;
+use App\Domains\Purchases\Application\SupplierPaymentReceiptService;
 use App\Domains\Purchases\Application\SupplierSettlementService;
 use App\Domains\Purchases\Http\Requests\PurchaseActionRequest;
+use App\Domains\Purchases\Http\Requests\SendSupplierPaymentRequest;
 use App\Domains\Purchases\Http\Requests\SupplierAllocationRequest;
 use App\Domains\Purchases\Http\Requests\SupplierPaymentRequest;
+use App\Domains\Purchases\Http\Requests\SupplierPaymentUpdateRequest;
 use App\Domains\Purchases\Http\Resources\SupplierPaymentResource;
 use App\Domains\Purchases\Models\SupplierPayment;
 use App\Platform\Http\Controller;
+use App\Platform\Mail\Contracts\MailConfigurator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Mail\Markdown;
 
 class SupplierPaymentsController extends Controller
 {
     private const RELATIONS = ['supplier', 'currency', 'allocations.bill', 'refunds'];
+
+    public function __construct(
+        private readonly MailConfigurator $mailConfigurator,
+    ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -62,5 +71,47 @@ class SupplierPaymentsController extends Controller
         $this->authorize('update', $supplierPayment);
 
         return new SupplierPaymentResource($service->replaceAllocations($supplierPayment, $request->validated('allocations')));
+    }
+
+    // HisabKitab feature — the receipt side of a supplier payment, mirroring
+    // what a sales payment offers its customer.
+
+    public function update(SupplierPaymentUpdateRequest $request, SupplierPayment $supplierPayment, SupplierSettlementService $service): SupplierPaymentResource
+    {
+        $this->authorize('update', $supplierPayment);
+
+        return new SupplierPaymentResource(
+            $service->updatePayment($supplierPayment, (int) $request->header('company'), $request->validated()),
+        );
+    }
+
+    public function destroy(Request $request, SupplierPayment $supplierPayment, SupplierSettlementService $service)
+    {
+        $this->authorize('delete', $supplierPayment);
+
+        $service->deletePayment($supplierPayment, (int) $request->header('company'));
+
+        return response()->json(['success' => true]);
+    }
+
+    public function send(SendSupplierPaymentRequest $request, SupplierPayment $supplierPayment, SupplierPaymentReceiptService $receipts)
+    {
+        $this->authorize('update', $supplierPayment);
+
+        $this->mailConfigurator->applyCompanyConfig($supplierPayment->company_id);
+
+        return response()->json($receipts->send($supplierPayment, $request->all()));
+    }
+
+    public function sendPreview(Request $request, SupplierPayment $supplierPayment, SupplierPaymentReceiptService $receipts)
+    {
+        $this->authorize('update', $supplierPayment);
+
+        $markdown = new Markdown(view(), config('mail.markdown'));
+
+        $data = $receipts->sendPaymentData($supplierPayment, $request->all());
+        $data['url'] = $supplierPayment->paymentPdfUrl;
+
+        return $markdown->render('emails.send.payment', ['data' => $data]);
     }
 }

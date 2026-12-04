@@ -3,6 +3,7 @@
 namespace App\Domains\Reporting\Queries;
 
 use App\Domains\Contacts\Models\Customer;
+use App\Domains\Purchases\Models\SupplierPayment;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Sales\Models\Invoice;
@@ -43,7 +44,7 @@ class CustomerStatementQuery
         $customerIds = $customers->pluck('id')->all();
         $invoiceTotals = Invoice::query()
             ->whereIn('customer_id', $customerIds)
-            ->where('type', Invoice::TYPE_INVOICE)
+            ->whereIn('type', [Invoice::TYPE_INVOICE, Invoice::TYPE_INVOICE_RECEIPT])
             ->where('status', '!=', Invoice::STATUS_DRAFT)
             ->select('customer_id')
             ->selectRaw('COALESCE(SUM(due_amount), 0) as invoice_due_amount')
@@ -54,8 +55,8 @@ class CustomerStatementQuery
 
         $allocationTotals = PaymentAllocation::query()
             ->select('payment_id')
-            ->selectRaw('COALESCE(SUM(amount), 0) as allocated_amount')
-            ->selectRaw('COALESCE(SUM(base_amount), 0) as base_allocated_amount')
+            ->selectRaw('COALESCE(SUM(amount + COALESCE(tds_amount, 0)), 0) as allocated_amount')
+            ->selectRaw('COALESCE(SUM(base_amount + COALESCE(base_tds_amount, 0)), 0) as base_allocated_amount')
             ->groupBy('payment_id');
 
         $paymentTotals = Payment::query()
@@ -125,12 +126,19 @@ class CustomerStatementQuery
 
         foreach ($documents as $document) {
             $isCreditNote = $document->type === Invoice::TYPE_CREDIT_NOTE;
+
+            // HisabKitab feature — an Invoice Receipt is the sale itself, so
+            // it lands as a debit entry labelled by its own kind.
+            $isInvoiceReceipt = $document->type === Invoice::TYPE_INVOICE_RECEIPT;
+
             $entries->push([
                 'id' => $document->id,
                 'date' => Carbon::parse($document->invoice_date)->toDateString(),
-                'entry_type' => $isCreditNote ? 'credit_note' : 'invoice',
+                'entry_type' => $isCreditNote ? 'credit_note' : ($isInvoiceReceipt ? 'invoice_receipt' : 'invoice'),
                 'reference' => $document->invoice_number,
-                'description' => $isCreditNote ? __('Credit note') : __('Invoice'),
+                'description' => $isCreditNote
+                    ? __('Credit note')
+                    : ($isInvoiceReceipt ? __('Invoice Receipt') : __('Invoice')),
                 'debit_amount' => $isCreditNote ? 0 : (int) $document->total,
                 'credit_amount' => $isCreditNote ? abs((int) $document->total) : 0,
                 'base_debit_amount' => $isCreditNote ? 0 : (int) $document->base_total,
@@ -159,6 +167,10 @@ class CustomerStatementQuery
                 'sort_order' => 2,
             ]);
         }
+
+        // HisabKitab feature — challan settlement payments to a party show
+        // as credits on the party's own statement.
+        $entries = $entries->merge($this->challanPaymentEntries($customer, $from, $to));
 
         $entries = $entries
             ->sort(fn (array $left, array $right) => [$left['date'], $left['sort_order'], $left['id']] <=> [$right['date'], $right['sort_order'], $right['id']])
@@ -203,7 +215,7 @@ class CustomerStatementQuery
         $invoices = Invoice::query()
             ->where('company_id', $customer->company_id)
             ->where('customer_id', $customer->id)
-            ->where('type', Invoice::TYPE_INVOICE)
+            ->whereIn('type', [Invoice::TYPE_INVOICE, Invoice::TYPE_INVOICE_RECEIPT])
             ->where('status', '!=', Invoice::STATUS_DRAFT)
             ->where('invoice_date', '<=', $asOf->toDateString())
             ->withSum([
@@ -298,9 +310,16 @@ class CustomerStatementQuery
             ->where('customer_id', $customer->id)
             ->where('payment_date', '<', $from->toDateString());
 
+        // HisabKitab feature — challan payments before the period open too.
+        $challanPayments = $this->challanPaymentEntries($customer, null, $from->copy()->subDay());
+
         return [
-            'amount' => (int) $documents->sum('total') - (int) $payments->sum('amount'),
-            'base_amount' => (int) $documents->sum('base_total') - (int) $payments->sum('base_amount'),
+            'amount' => (int) $documents->sum('total')
+                - (int) $payments->sum('amount')
+                - $challanPayments->sum('credit_amount'),
+            'base_amount' => (int) $documents->sum('base_total')
+                - (int) $payments->sum('base_amount')
+                - $challanPayments->sum('base_credit_amount'),
         ];
     }
 
@@ -314,8 +333,87 @@ class CustomerStatementQuery
                     ->orWhere(function ($query) {
                         $query->where('type', Invoice::TYPE_INVOICE)
                             ->where('status', '!=', Invoice::STATUS_DRAFT);
+                    })
+                    // HisabKitab feature — an Invoice Receipt is the sale
+                    // itself; LR Receipts and Lorry Receipts move no sale
+                    // money, so they stay out of the statement.
+                    ->orWhere(function ($query) {
+                        $query->where('type', Invoice::TYPE_INVOICE_RECEIPT)
+                            ->where('status', '!=', Invoice::STATUS_DRAFT);
                     });
             });
+    }
+
+    /**
+     * HisabKitab feature — the payments made to an Owner/Driver/Broker party
+     * through lorry-receipt (challan) settlements. The challan itself is not
+     * a sale, but every advance or final payment recorded against it reduces
+     * what the company owes the party, so each shows on the party's own
+     * statement as a credit referenced by the challan number.
+     */
+    private function challanPaymentEntries(Customer $customer, ?Carbon $from, Carbon $to): Collection
+    {
+        $challans = Invoice::query()
+            ->where('company_id', $customer->company_id)
+            ->where('customer_id', $customer->id)
+            ->where('type', Invoice::TYPE_LORRY_RECEIPT)
+            ->where('status', '!=', Invoice::STATUS_DRAFT)
+            ->when($from, function ($query) use ($from, $to) {
+                $query->whereBetween('invoice_date', [$from->toDateString(), $to->toDateString()]);
+            }, function ($query) use ($to) {
+                $query->where('invoice_date', '<=', $to->toDateString());
+            })
+            ->get(['id', 'invoice_number', 'tr_advance_supplier_payment_id', 'tr_final_supplier_payment_id']);
+
+        if ($challans->isEmpty()) {
+            return collect();
+        }
+
+        $paymentIds = $challans->pluck('tr_advance_supplier_payment_id')
+            ->merge($challans->pluck('tr_final_supplier_payment_id'))
+            ->filter()
+            ->unique();
+
+        if ($paymentIds->isEmpty()) {
+            return collect();
+        }
+
+        $payments = SupplierPayment::query()
+            ->whereIn('id', $paymentIds)
+            ->when($from, function ($query) use ($from, $to) {
+                $query->whereBetween('payment_date', [$from->toDateString(), $to->toDateString()]);
+            }, function ($query) use ($to) {
+                $query->where('payment_date', '<=', $to->toDateString());
+            })
+            ->get()
+            ->keyBy('id');
+
+        $entries = collect();
+
+        foreach ($challans as $challan) {
+            foreach (['tr_advance_supplier_payment_id' => 3, 'tr_final_supplier_payment_id' => 3] as $column => $sortOrder) {
+                $payment = $payments->get($challan->{$column});
+
+                if (! $payment) {
+                    continue;
+                }
+
+                $entries->push([
+                    'id' => $payment->id,
+                    'date' => Carbon::parse($payment->payment_date)->toDateString(),
+                    'entry_type' => 'challan_payment',
+                    'reference' => $challan->invoice_number,
+                    'description' => __('Challan payment'),
+                    'debit_amount' => 0,
+                    'credit_amount' => (int) $payment->amount,
+                    'base_debit_amount' => 0,
+                    'base_credit_amount' => (int) $payment->base_amount,
+                    'sort_order' => $sortOrder,
+                ]);
+            }
+        }
+
+        return $entries;
     }
 
     private function allocationTotalsForInvoices(Collection $invoiceIds, Carbon $asOf): Collection
@@ -329,7 +427,7 @@ class CustomerStatementQuery
             ->whereIn('customer_payment_allocations.invoice_id', $invoiceIds)
             ->where('customer_payments.payment_date', '<=', $asOf->toDateString())
             ->where('customer_payment_allocations.created_at', '<=', $asOf->copy()->endOfDay())
-            ->selectRaw('customer_payment_allocations.invoice_id, SUM(customer_payment_allocations.amount) as amount, SUM(customer_payment_allocations.base_amount) as base_amount')
+            ->selectRaw('customer_payment_allocations.invoice_id, SUM(customer_payment_allocations.amount + COALESCE(customer_payment_allocations.tds_amount, 0)) as amount, SUM(customer_payment_allocations.base_amount + COALESCE(customer_payment_allocations.base_tds_amount, 0)) as base_amount')
             ->groupBy('customer_payment_allocations.invoice_id')
             ->get()
             ->mapWithKeys(fn (PaymentAllocation $allocation) => [$allocation->invoice_id => [
@@ -346,7 +444,7 @@ class CustomerStatementQuery
 
         $query = PaymentAllocation::query()
             ->whereIn('payment_id', $paymentIds)
-            ->selectRaw('payment_id, SUM(amount) as amount, SUM(base_amount) as base_amount')
+            ->selectRaw('payment_id, SUM(amount + COALESCE(tds_amount, 0)) as amount, SUM(base_amount + COALESCE(base_tds_amount, 0)) as base_amount')
             ->groupBy('payment_id');
 
         if ($asOf) {

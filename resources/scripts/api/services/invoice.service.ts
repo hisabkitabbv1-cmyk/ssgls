@@ -1,10 +1,12 @@
 import { client } from '../client'
+import { platform } from '@/scripts/platform'
 import { API } from '../endpoints'
 import type {
   Invoice,
   CreateInvoicePayload,
   CreateCreditNotePayload,
 } from '@/scripts/types/domain/invoice'
+import type { LrRelatedDocuments } from '@/scripts/types/domain/lr-documents'
 import type {
   ApiResponse,
   PaginatedResponse,
@@ -17,6 +19,9 @@ import type {
 export interface InvoiceListParams extends ListParams, DateRangeParams {
   status?: string
   customer_id?: number
+  // Hisabkitabb feature v1 changes — the document-kind filter (LR_RECEIPT,
+  // LORRY_RECEIPT, INVOICE_RECEIPT).
+  type?: string
 }
 
 export interface InvoiceListMeta {
@@ -132,6 +137,29 @@ export const invoiceService = {
   async getNextNumber(params?: { key?: string }): Promise<NextNumberResponse> {
     const { data } = await client.get(API.NEXT_NUMBER, { params: { key: 'invoice', ...params } })
     return data
+  },
+
+  // Hisabkitabb feature v1 changes — the Related Documents page of an LR receipt.
+  async relatedDocuments(id: number): Promise<{ data: LrRelatedDocuments }> {
+    const { data } = await client.get(`${API.INVOICES}/${id}/related-documents`)
+    return data
+  },
+
+  async uploadPod(id: number, file: File): Promise<{ data: { id: number; name: string } }> {
+    const form = new FormData()
+    form.append('file', file)
+    const { data } = await client.post(`${API.INVOICES}/${id}/pod`, form)
+    return data
+  },
+
+  async deletePod(id: number, mediaId: number): Promise<{ success: boolean }> {
+    const { data } = await client.delete(`${API.INVOICES}/${id}/pod/${mediaId}`)
+    return data
+  },
+
+  async downloadPod(url: string, name: string): Promise<void> {
+    const response = await client.get(url, { responseType: 'blob' })
+    await platform.saveFile(response.data, name)
   },
 
   async getTemplates(): Promise<InvoiceTemplatesResponse> {

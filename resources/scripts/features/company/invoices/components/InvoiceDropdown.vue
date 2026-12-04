@@ -10,7 +10,9 @@
     </template>
 
     <!-- Edit Invoice -->
-    <BaseDropdownItem v-if="canEdit" v-show="row.allow_edit" :to="`/admin/invoices/${row.id}/edit`">
+    <!-- Hisabkitabb feature v1 changes — a receipt edits on its own page,
+         picked by the row's document kind. -->
+    <BaseDropdownItem v-if="canEdit" v-show="row.allow_edit" :to="editPath">
       <BaseIcon
         name="PencilIcon"
         class="w-5 h-5 me-3 text-subtle group-hover:text-muted"
@@ -28,7 +30,7 @@
     </BaseDropdownItem>
 
     <!-- View Invoice -->
-    <BaseDropdownItem v-if="!isDetailView && canView" :to="`/admin/invoices/${row.id}/view`">
+    <BaseDropdownItem v-if="!isDetailView && canView" :to="viewPath">
       <BaseIcon
         name="EyeIcon"
         class="w-5 h-5 me-3 text-subtle group-hover:text-muted"
@@ -36,17 +38,28 @@
       {{ $t('general.view') }}
     </BaseDropdownItem>
 
+    <!-- Hisabkitabb v1 — a receipt downloads its PDF from this menu. -->
+    <BaseDropdownItem v-if="receiptDownloadKey" @click="downloadLrReceipt">
+      <BaseIcon
+        name="ArrowDownTrayIcon"
+        class="w-5 h-5 me-3 text-subtle group-hover:text-muted"
+      />
+      {{ $t(receiptDownloadKey) }}
+    </BaseDropdownItem>
+
     <!-- Send Invoice Mail -->
-    <BaseDropdownItem v-if="canSendInvoice" @click="sendInvoice">
+    <!-- Hisabkitabb v1 — only an LR receipt is sent from this menu, as "Send LR Receipt". -->
+    <BaseDropdownItem v-if="canSendInvoice && isLrReceipt" @click="sendInvoice">
       <BaseIcon
         name="PaperAirplaneIcon"
         class="w-5 h-5 me-3 text-subtle group-hover:text-muted"
       />
-      {{ $t('invoices.send_invoice') }}
+      {{ $t('lr_receipts.send_receipt') }}
     </BaseDropdownItem>
 
     <!-- Resend Invoice -->
-    <BaseDropdownItem v-if="canReSendInvoice && !isDetailView" @click="sendInvoice">
+    <!-- Hisabkitabb v1 — receipts other than LR receipts are not resent from this menu. -->
+    <BaseDropdownItem v-if="canReSendInvoice && !isDetailView && isLrReceipt" @click="sendInvoice">
       <BaseIcon
         name="PaperAirplaneIcon"
         class="w-5 h-5 me-3 text-subtle group-hover:text-muted"
@@ -57,6 +70,7 @@
     <!-- Record Payment -->
     <BaseDropdownItem
       v-if="
+        (!row.type || row.type === 'INVOICE' || row.type === 'INVOICE_RECEIPT') &&
         row.status === 'SENT' &&
         row.due_amount > 0 &&
         !isDetailView &&
@@ -80,8 +94,19 @@
       {{ $t('invoices.mark_as_sent') }}
     </BaseDropdownItem>
 
+    <!-- Hisabkitabb feature v1 changes — an LR receipt's related documents
+         page: the receipts and payments that follow the LR, and its POD. -->
+    <BaseDropdownItem v-if="row.type === 'LR_RECEIPT' && !isDetailView" :to="relatedDocumentsPath">
+      <BaseIcon
+        name="FolderOpenIcon"
+        class="w-5 h-5 me-3 text-subtle group-hover:text-muted"
+      />
+      {{ $t('lr_receipts.related_documents') }}
+    </BaseDropdownItem>
+
     <!-- Clone Invoice -->
-    <BaseDropdownItem v-if="canCreate" @click="cloneInvoiceData">
+    <!-- Hisabkitabb v1 — receipts are not cloned from this menu. -->
+    <BaseDropdownItem v-if="canCreate && !isReceipt" @click="cloneInvoiceData">
       <BaseIcon
         name="DocumentTextIcon"
         class="w-5 h-5 me-3 text-subtle group-hover:text-muted"
@@ -90,7 +115,8 @@
     </BaseDropdownItem>
 
     <!-- Convert to Estimate -->
-    <BaseDropdownItem v-if="canCreateEstimate" @click="convertToEstimate">
+    <!-- Hisabkitabb v1 — receipts do not convert to estimates. -->
+    <BaseDropdownItem v-if="canCreateEstimate && !isReceipt" @click="convertToEstimate">
       <BaseIcon
         name="DocumentIcon"
         class="w-5 h-5 me-3 text-subtle group-hover:text-muted"
@@ -187,6 +213,46 @@ const router = useRouter()
 
 const isDetailView = computed<boolean>(() => route.name === 'invoices.view')
 
+// Hisabkitabb feature v1 changes — a receipt edits on its own page, picked
+// by the row's document kind.
+const RECEIPT_BASE_PATHS: Record<string, string> = {
+  INVOICE_RECEIPT: '/admin/invoice-receipts',
+  LR_RECEIPT: '/admin/lr-receipts',
+  LORRY_RECEIPT: '/admin/lorry-receipts',
+}
+
+const receiptBasePath = computed<string | null>(() =>
+  props.row.type ? (RECEIPT_BASE_PATHS[props.row.type] ?? null) : null,
+)
+
+// Hisabkitabb v1 — which kind of row this is, for the menu items.
+const isReceipt = computed<boolean>(() => receiptBasePath.value !== null)
+const isLrReceipt = computed<boolean>(() => props.row.type === 'LR_RECEIPT')
+
+// Every receipt downloads its own PDF from the menu, labelled for its kind.
+const receiptDownloadKey = computed<string | null>(() => {
+  if (props.row.type === 'LR_RECEIPT') return 'lr_receipts.download_receipt'
+  if (props.row.type === 'INVOICE_RECEIPT') return 'invoice_receipts.download_receipt'
+  if (props.row.type === 'LORRY_RECEIPT') return 'lorry_receipts.download_receipt'
+  return null
+})
+
+function downloadLrReceipt(): void {
+  window.open(absoluteDocumentUrl(`/invoices/pdf/${props.row.unique_hash}`), '_blank', 'noopener')
+}
+
+const editPath = computed<string>(
+  () => `${receiptBasePath.value ?? '/admin/invoices'}/${props.row.id}/edit`,
+)
+
+const relatedDocumentsPath = computed<string>(
+  () => `/admin/lr-receipts/${props.row.id}/related-documents`,
+)
+
+const viewPath = computed<string>(
+  () => `${receiptBasePath.value ?? '/admin/invoices'}/${props.row.id}/view`,
+)
+
 const canReSendInvoice = computed<boolean>(() => {
   return (
     (props.row.status === 'SENT' || props.row.status === 'VIEWED') &&
@@ -266,7 +332,13 @@ function cloneInvoiceData(): void {
       // has to reach the user instead of failing silently.
       try {
         const response = await invoiceStore.cloneInvoice({ id: props.row.id })
-        router.push(`/admin/invoices/${response.data.data.id}/edit`)
+        // Hisabkitabb feature v1 changes — a cloned receipt stays its own
+        // kind and edits on its own page.
+        const clone = response.data.data
+        const basePath = clone?.type
+          ? (RECEIPT_BASE_PATHS[clone.type] ?? '/admin/invoices')
+          : '/admin/invoices'
+        router.push(`${basePath}/${clone.id}/edit`)
       } catch (err: unknown) {
         showApiErrorNotification(err)
       }

@@ -151,6 +151,40 @@ function refreshData(): void {
               {{ $t('invoices.new_invoice') }}
             </BaseDropdownItem>
 
+            <!-- HisabKitab feature — quick actions for the receipt and
+                 quotation documents; the create views accept ?customer=. -->
+            <BaseDropdownItem
+              v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE)"
+              :to="`/admin/invoice-receipts/create?customer=${$route.params.id}`"
+            >
+              <BaseIcon name="ReceiptPercentIcon" class="w-5 h-5 me-3 text-subtle" />
+              {{ $t('invoice_receipts.new_receipt') }}
+            </BaseDropdownItem>
+
+            <BaseDropdownItem
+              v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE)"
+              :to="`/admin/lr-receipts/create?customer=${$route.params.id}`"
+            >
+              <BaseIcon name="DocumentTextIcon" class="w-5 h-5 me-3 text-subtle" />
+              {{ $t('lr_receipts.new_receipt') }}
+            </BaseDropdownItem>
+
+            <BaseDropdownItem
+              v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE)"
+              :to="`/admin/lorry-receipts/create?customer=${$route.params.id}`"
+            >
+              <BaseIcon name="TruckIcon" class="w-5 h-5 me-3 text-subtle" />
+              {{ $t('lorry_receipts.new_receipt') }}
+            </BaseDropdownItem>
+
+            <BaseDropdownItem
+              v-if="userStore.hasAbilities(ABILITIES.CREATE_ESTIMATE)"
+              :to="`/admin/quotations/create?customer=${$route.params.id}`"
+            >
+              <BaseIcon name="DocumentIcon" class="w-5 h-5 me-3 text-subtle" />
+              {{ $t('estimates.new_quotation') }}
+            </BaseDropdownItem>
+
             <BaseDropdownItem
               v-if="userStore.hasAbilities(ABILITIES.CREATE_ESTIMATE)"
               :to="`/admin/estimates/create?customer=${$route.params.id}`"

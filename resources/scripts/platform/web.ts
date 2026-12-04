@@ -1,3 +1,4 @@
+// [Hisabkitabb feature v1]
 import type { AppLinkSignIn, Platform } from './types'
 
 /**
@@ -47,7 +48,7 @@ function describeBrowser(): string {
     return `${browser} on ${system}`
   }
 
-  return browser ?? system ?? 'InvoiceShelf client'
+  return browser ?? system ?? 'HisabKitabb client'
 }
 
 /**

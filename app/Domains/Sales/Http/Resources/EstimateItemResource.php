@@ -45,6 +45,16 @@ class EstimateItemResource extends JsonResource
             'base_price' => $item->base_price,
             'base_tax' => $item->base_tax,
             'base_total' => $item->base_total,
+            // Hisabkitabb feature v1 — a quotation line's station and its
+            // reference rate per vehicle capacity.
+            'tr_station_name' => $item->tr_station_name,
+            'tr_rate_9mt' => $item->tr_rate_9mt,
+            'tr_rate_10mt' => $item->tr_rate_10mt,
+            'tr_rate_12mt' => $item->tr_rate_12mt,
+            'tr_rate_15mt' => $item->tr_rate_15mt,
+            'tr_rate_18mt' => $item->tr_rate_18mt,
+            'tr_rate_24mt' => $item->tr_rate_24mt,
+            'tr_rate_30mt' => $item->tr_rate_30mt,
             'taxes' => $this->when(
                 $item->taxes()->exists(),
                 fn () => TaxResource::collection($item->taxes)

@@ -246,6 +246,14 @@ class Estimate extends Model implements HasMedia
             }
         }
 
+        // Hisabkitabb feature v1 — a quotation is an estimate carrying the
+        // quotation template; the index asks for one kind at a time.
+        if (! empty($filters['template_name'])) {
+            $query->where($this->qualifyColumn('template_name'), $filters['template_name']);
+        } elseif (array_key_exists('template_name', $filters) && $filters['template_name'] === '') {
+            $query->whereNot($this->qualifyColumn('template_name'), 'quotation');
+        }
+
         $from = $filters['from_date'] ?? null;
         $to = $filters['to_date'] ?? null;
 

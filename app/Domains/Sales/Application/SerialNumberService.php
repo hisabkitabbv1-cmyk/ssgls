@@ -176,6 +176,16 @@ class SerialNumberService
                 $this->settingKey ?: $derivedKey,
                 $this->company
             );
+
+            // Hisabkitabb feature v1 changes — a document kind that shares
+            // the table (a receipt) falls back to the base document's format
+            // until its own number format is configured, so numbering works
+            // out of the box instead of rendering empty. A legacy import can
+            // carry the setting as an empty string, which counts as unset.
+            if (($format === null || $format === '')
+                && $this->settingKey !== null && $this->settingKey !== $derivedKey) {
+                $format = CompanySetting::getSetting($derivedKey, $this->company);
+            }
         }
 
         $this->setNextNumbers();

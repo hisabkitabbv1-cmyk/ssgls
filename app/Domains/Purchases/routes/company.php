@@ -30,9 +30,12 @@ Route::apiResource('bills', BillsController::class)
 
 Route::post('supplier-payments/{supplierPayment}/actions', [SupplierPaymentsController::class, 'action']);
 Route::put('supplier-payments/{supplierPayment}/allocations', [SupplierPaymentsController::class, 'allocations']);
+// HisabKitab feature
+Route::get('/supplier-payments/{supplierPayment}/send/preview', [SupplierPaymentsController::class, 'sendPreview']);
+Route::post('/supplier-payments/{supplierPayment}/send', [SupplierPaymentsController::class, 'send']);
 Route::apiResource('supplier-payments', SupplierPaymentsController::class)
     ->parameters(['supplier-payments' => 'supplierPayment'])
-    ->only(['index', 'show', 'store']);
+    ->only(['index', 'show', 'store', 'update', 'destroy']);
 
 Route::post('supplier-credits/{supplierCredit}/actions', [SupplierCreditsController::class, 'action']);
 Route::put('supplier-credits/{supplierCredit}/allocations', [SupplierCreditsController::class, 'allocations']);

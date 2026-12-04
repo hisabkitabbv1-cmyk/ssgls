@@ -62,11 +62,6 @@
       {{ item.title }}
     </BaseDropdownItem>
 
-    <BaseDropdownItem v-if="source" :href="source">
-      <BaseIcon name="CodeBracketIcon" class="w-5 h-5 me-3 text-subtle" />
-      {{ $t('navigation.source_code') }}
-    </BaseDropdownItem>
-
     <div class="my-1 border-t border-line-light" />
 
     <BaseDropdownItem @click="logout">
@@ -86,7 +81,6 @@ import { useUserStore } from '@/scripts/stores/user.store'
 import { useGlobalStore } from '@/scripts/stores/global.store'
 import { useTheme } from '@/scripts/composables/use-theme'
 import { THEME } from '@/scripts/config/constants'
-import { sourceUrl } from '@/scripts/utils/branding'
 import type { Theme } from '@/scripts/config/constants'
 
 /**
@@ -116,7 +110,6 @@ const userStore = useUserStore()
 const globalStore = useGlobalStore()
 const router = useRouter()
 const { currentTheme, setTheme } = useTheme()
-const source = sourceUrl()
 
 const avatar = computed<string>(() => {
   if (userStore.currentUser && userStore.currentUser.avatar !== 0) {

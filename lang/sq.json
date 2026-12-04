@@ -974,7 +974,7 @@
   },
   "client": {
     "connect_heading": "Lidhuni me serverin tuaj",
-    "connect_description": "Shkruani adresën e serverit InvoiceShelf që dëshironi të përdorni.",
+    "connect_description": "Shkruani adresën e serverit HisabKitabb që dëshironi të përdorni.",
     "server_address": "Adresa e serverit",
     "connect": "Lidhuni",
     "connect_anyway": "Lidhuni gjithsesi",
@@ -997,8 +997,8 @@
     "app_lock_toggle": "Kërko Face ID ose shenjën e gishtit për të hapur aplikacionin",
     "app_lock_toggle_description": "Aplikacioni kyçet kur e hapni dhe kur ktheheni tek ai pas pak kohe.",
     "app_lock_enable_failed": "Mbrojtja e aplikacionit nuk u aktivizua: kjo pajisje nuk konfirmoi se jeni ju.",
-    "app_lock_reason": "Shkyç InvoiceShelf",
-    "app_lock_locked_heading": "InvoiceShelf është i kyçur",
+    "app_lock_reason": "Shkyç HisabKitabb",
+    "app_lock_locked_heading": "HisabKitabb është i kyçur",
     "app_lock_locked_description": "Konfirmoni se jeni ju për t'u kthyer në llogarinë tuaj.",
     "app_lock_unlock": "Shkyç",
     "app_lock_sign_out": "Dil më mirë"
@@ -1051,7 +1051,7 @@
     "module_not_purchased": "Moduli nuk është blerë",
     "module_not_found": "Moduli nuk u gjet",
     "runtime_missing": "Skedarët e modulit mungojnë. Instaloni përsëri modulin përpara se ta aktivizoni.",
-    "version_not_supported": "Versioni minimal i kërkuar për këtë modul nuk përputhet. Ju lutemi përmirësoni aplikacionin InvoiceShelf në versionin: {version} për të vazhduar.",
+    "version_not_supported": "Versioni minimal i kërkuar për këtë modul nuk përputhet. Ju lutemi përmirësoni aplikacionin HisabKitabb në versionin: {version} për të vazhduar.",
     "last_updated": "Përditësuar për herë të fundit më",
     "connect_installation": "Lidhni instalimin tuaj",
     "api_token_description": "Kyçuni në {url} dhe lidhni këtë instalim duke shkruar Token-in e API-së. Modulet tuaja të blera do të shfaqen këtu pasi të vendoset lidhja.",
@@ -1091,7 +1091,7 @@
     "consent": {
       "page_title": "Lidhni një aplikacion",
       "title": "Lidh {client}",
-      "subtitle": "{client} po kërkon të përdorë llogarinë tuaj në InvoiceShelf.",
+      "subtitle": "{client} po kërkon të përdorë llogarinë tuaj në HisabKitabb.",
       "redirect_notice": "Pasi të vendosni, do të ktheheni te {host}. Vazhdoni vetëm nëse e keni nisur këtë nga atje.",
       "signed_in_as": "I kyçur si {email}",
       "company": "Kompania",
@@ -1108,9 +1108,9 @@
     },
     "connected_apps": {
       "title": "Aplikacionet e lidhura",
-      "description": "Asistentët e Inteligjencës Artificiale që keni lidhur me InvoiceShelf. Çdo njëri punon në një nga kompanitë tuaja, me qasjen që i keni dhënë.",
+      "description": "Asistentët e Inteligjencës Artificiale që keni lidhur me HisabKitabb. Çdo njëri punon në një nga kompanitë tuaja, me qasjen që i keni dhënë.",
       "connect_title": "Lidhni një asistent",
-      "connect_description": "Shtojeni këtë server në një asistent që mbështet MCP. Ai do të hapë InvoiceShelf në shfletuesin tuaj, ku kyçeni dhe zgjidhni kompaninë si dhe çfarë mund të bëjë asistenti.",
+      "connect_description": "Shtojeni këtë server në një asistent që mbështet MCP. Ai do të hapë HisabKitabb në shfletuesin tuaj, ku kyçeni dhe zgjidhni kompaninë si dhe çfarë mund të bëjë asistenti.",
       "server_url": "Adresa e serverit",
       "unavailable_title": "Nuk është aktivizuar",
       "unavailable_description": "Nje administrator duhet të lejuar fillimisht asistentët e IA-së, te Administrimi > Cilësimet > Lidhjet e IA-së.",
@@ -1142,12 +1142,12 @@
     "admin": {
       "menu_title": "Lidhjet e IA-së",
       "title": "Lidhjet e IA-së",
-      "description": "Lejoni asistentët e IA-së si Claude ose ChatGPT të punojnë me InvoiceShelf përmes Model Context Protocol (MCP). Çdo përdorues lidh asistentin e tij dhe zgjedh kompaninë dhe çfarë lejohet të bëjë.",
+      "description": "Lejoni asistentët e IA-së si Claude ose ChatGPT të punojnë me HisabKitabb përmes Model Context Protocol (MCP). Çdo përdorues lidh asistentin e tij dhe zgjedh kompaninë dhe çfarë lejohet të bëjë.",
       "enable": "Lejo asistentët e IA-së të lidhen",
       "enable_description": "Kur është e çaktivizuar, serveri dhe faqet e tij të kyçjes mbyllen dhe aplikacionet e lidhura ndalojnë së funksionuari. Aktivizimi i saj përsëri i rikthen ato.",
       "server_url": "Adresa e serverit",
       "insecure_title": "Kjo faqe nuk shërbehet përmes HTTPS",
-      "insecure_description": "Asistentët refuzojnë serverët pa HTTPS, dhe token-at e kyçjes do të udhëtonin të paenkriptuar. Shërbejeni InvoiceShelf përmes HTTPS përpara se të lejoni asistentët.",
+      "insecure_description": "Asistentët refuzojnë serverët pa HTTPS, dhe token-at e kyçjes do të udhëtonin të paenkriptuar. Shërbejeni HisabKitabb përmes HTTPS përpara se të lejoni asistentët.",
       "connections": "Nuk ka ende aplikacione të lidhura | Një aplikacion i lidhur | {count} aplikacione të lidhura",
       "keys_title": "Chëllësat e nënshkrimit",
       "keys_description": "Çelësat që nënshkruajnë qasjen e çdo aplikacioni të lidhur.",
@@ -1434,7 +1434,7 @@
       "tax_id": "Numri i Identifikimit Fiskal",
       "vat_id": "Numri i TVSH-së",
       "company_logo": "Logoja e kompanisë",
-      "section_description": "Informatat rreth kompanisë tuaj që do të shfaqen në fatura, oferta dhe dokumente të tjera të krijuara nga InvoiceShelf.",
+      "section_description": "Informatat rreth kompanisë tuaj që do të shfaqen në fatura, oferta dhe dokumente të tjera të krijuara nga HisabKitabb.",
       "phone": "Telefoni",
       "country": "Shteti",
       "state": "Shteti / Rajoni",
@@ -1731,9 +1731,9 @@
       "email": "Send Notifications to",
       "description": "Which email notifications would you like to receive when something changes?",
       "invoice_viewed": "Fatura u shikua",
-      "invoice_viewed_desc": "When your customer views the invoice sent via invoiceshelf dashboard.",
+      "invoice_viewed_desc": "When your customer views the invoice sent via hisabkitabb dashboard.",
       "estimate_viewed": "Oferta u shikua",
-      "estimate_viewed_desc": "When your customer views the estimate sent via invoiceshelf dashboard.",
+      "estimate_viewed_desc": "When your customer views the estimate sent via hisabkitabb dashboard.",
       "save": "Ruaj",
       "email_save_message": "E-mail-i u ruajt me sukses",
       "please_enter_email": "Ju lutemi shkruani e-mail-in",
@@ -1790,7 +1790,7 @@
     "exchange_rate": {
       "exchange_rate": "Këmbimi valutor",
       "title": "Rregulloni çështjet e këmbimit valutor",
-      "description": "Ju lutemi shkruani kursin e këmbimit për të gjitha valutat e përmendura më poshtë për të ndihmuar InvoiceShelf të llogarisë saktë shumat në {currency}.",
+      "description": "Ju lutemi shkruani kursin e këmbimit për të gjitha valutat e përmendura më poshtë për të ndihmuar HisabKitabb të llogarisë saktë shumat në {currency}.",
       "drivers": "Shtytësit (Drivers)",
       "new_driver": "Shto ofrues të ri",
       "edit_driver": "Ndrysho ofruesin",
@@ -1826,7 +1826,7 @@
       "title": "Llojet e taksave",
       "add_tax": "Shto taksë",
       "edit_tax": "Ndrysho taksën",
-      "description": "Mund të shtoni ose të hiqni taksa sipas dëshirës. InvoiceShelf mbështet taksat si në artikuj individualë ashtu edhe në faturë.",
+      "description": "Mund të shtoni ose të hiqni taksa sipas dëshirës. HisabKitabb mbështet taksat si në artikuj individualë ashtu edhe në faturë.",
       "add_new_tax": "Shto taksë të re",
       "tax_settings": "Cilësimet e taksave",
       "tax_per_item": "Taksë për artikull",
@@ -1943,9 +1943,9 @@
     },
     "update_app": {
       "title": "Përditëso aplikacionin",
-      "description": "Mund ta përditësoni lehtësisht InvoiceShelf duke kontrolluar për një përdorim të ri përmes butonit më poshtë",
+      "description": "Mund ta përditësoni lehtësisht HisabKitabb duke kontrolluar për një përdorim të ri përmes butonit më poshtë",
       "client_title": "Përditësimi i serverit",
-      "client_description": "Kontrolloni serverin me të cilin është lidhur ky aplikacion për një publikim të ri të InvoiceShelf dhe instalojeni atë. Vetë aplikacioni përditësohet përmes dyqanit të aplikacioneve të pajisjes tuaj.",
+      "client_description": "Kontrolloni serverin me të cilin është lidhur ky aplikacion për një publikim të ri të HisabKitabb dhe instalojeni atë. Vetë aplikacioni përditësohet përmes dyqanit të aplikacioneve të pajisjes tuaj.",
       "client_versions": "Lidhur me {server}, serveri {serverVersion}, aplikacioni {appVersion}",
       "check_update": "Kontrollo për përditësime",
       "insider_consent": "Aktivizo publikimet 'Insider'. E rekomanduar vetëm për qëllime testimi.",
@@ -1998,7 +1998,7 @@
     },
     "disk": {
       "title": "Disku i skedarëve | Disqet e skedarëve",
-      "description": "Si parazgjedhje, InvoiceShelf do të përdorë me diskun tuaj lokal për ruajtjen e kopjeve të sigurisë, avatarëve dhe skedarëve të tjerë të imazheve. Mund të konfiguroni më shumë se një shtytës disku si DigitalOcean, S3 dhe Dropbox sipas preferencës tuaj.",
+      "description": "Si parazgjedhje, HisabKitabb do të përdorë me diskun tuaj lokal për ruajtjen e kopjeve të sigurisë, avatarëve dhe skedarëve të tjerë të imazheve. Mund të konfiguroni më shumë se një shtytës disku si DigitalOcean, S3 dhe Dropbox sipas preferencës tuaj.",
       "created_at": "krijuar më",
       "dropbox": "dropbox",
       "name": "Emri",
@@ -2049,7 +2049,7 @@
       "disk_setting_description": " Aktivizojeni këtë nëse dëshironi të ruani automatikisht një kopje të çdo PDF-je të Faturave, Ofertave & Dëftesave të Pagesave në diskun tuaj parazgjedhur. Aktivizimi i këtij opsioni do të ulë kohën e ngarkimit gjatë shikimit të PDF-ve.",
       "select_disk": "Zgjidh diskun",
       "disk_settings": "Cilësimet e diskut",
-      "confirm_delete": "Skedarët dhe dosjet tuaja ekzistuese në diskun e specifikuar nuk do të tregojnë ndikim por konfigurimi i diskut tuaj do të fshihet nga InvoiceShelf",
+      "confirm_delete": "Skedarët dhe dosjet tuaja ekzistuese në diskun e specifikuar nuk do të tregojnë ndikim por konfigurimi i diskut tuaj do të fshihet nga HisabKitabb",
       "action": "Veprimi",
       "edit_file_disk": "Ndrysho diskun e skedarëve",
       "success_create": "Disku u shtua me sukses",
@@ -2121,7 +2121,7 @@
     "skip": "Kalo",
     "install_language": {
       "title": "Zgjidhni gjuhën tuaj",
-      "description": "Zgjidhni gjuhën e udhëzuesit për të instaluar InvoiceShelf"
+      "description": "Zgjidhni gjuhën e udhëzuesit për të instaluar HisabKitabb"
     },
     "database": {
       "database": "URL-ja e faqes & Baza e të dhënave",
@@ -2146,7 +2146,7 @@
     },
     "verify_domain": {
       "title": "Verifikimi i domenit",
-      "desc": "InvoiceShelf përdor autentikim të bazuar në seanca (Session) çka kërkon verifikim domeni për qëllime sigurie. Ju lutemi shkruani me domenin në të cilin do të qaseshit në aplikacionin tuaj ueb.",
+      "desc": "HisabKitabb përdor autentikim të bazuar në seanca (Session) çka kërkon verifikim domeni për qëllime sigurie. Ju lutemi shkruani me domenin në të cilin do të qaseshit në aplikacionin tuaj ueb.",
       "app_domain": "Domeni i aplikacionit",
       "verify_now": "Verifiko tani",
       "success": "Domeni u verifikua me sukses.",
@@ -2205,7 +2205,7 @@
       "system_req": "Kërkesat e sistemit",
       "php_req_version": "PHP (kërkohet versioni {version})",
       "check_req": "Kontrollo kërkesat",
-      "system_req_desc": "InvoiceShelf ka disa kërkesa serveri. Sigurohuni që serveri juaj ka versionin e kërkuar të PHP-së dhe të gjitha prapashtesat e përmendura më poshtë."
+      "system_req_desc": "HisabKitabb ka disa kërkesa serveri. Sigurohuni që serveri juaj ka versionin e kërkuar të PHP-së dhe të gjitha prapashtesat e përmendura më poshtë."
     },
     "errors": {
       "migrate_failed": "Migrimi dështoi",
@@ -2221,8 +2221,8 @@
   },
   "validation": {
     "invalid_phone": "Numër telefoni i pavlefshëm",
-    "invalid_url": "URL e pavlefshme (sh: http://www.invoiceshelf.com)",
-    "invalid_domain_url": "URL e pavlefshme (sh: invoiceshelf.com)",
+    "invalid_url": "URL e pavlefshme (sh: http://www.hisabkitabb.com)",
+    "invalid_domain_url": "URL e pavlefshme (sh: hisabkitabb.com)",
     "required": "Fusha është e detyrueshme",
     "email_incorrect": "E-mail i pasaktë.",
     "email_already_taken": "Kjo adresë e-mail-i është marrë tashmë.",
@@ -2363,7 +2363,7 @@
     "invoice_reminder_not_due": "Reminders are only sent for invoices that were sent and are not paid yet.",
     "invoice_reminder_no_email": "This customer has no email address to send a reminder to.",
     "invoice_reminder_failed": "The reminder could not be sent. Check the company's mail settings and try again.",
-    "announcement_from_feed": "Announcements from the InvoiceShelf project can only be hidden."
+    "announcement_from_feed": "Announcements from the HisabKitabb project can only be hidden."
   },
   "pdf_estimate_label": "Oferta",
   "pdf_estimate_number": "Numri i ofertës",
@@ -2497,7 +2497,7 @@
     "info": "Shënim"
   },
   "demo": {
-    "banner": "Kjo është pamja demo e InvoiceShelf. Gjithkush e ndan atë, dhe ndryshimet fshihen në çdo rivendosje.",
+    "banner": "Kjo është pamja demo e HisabKitabb. Gjithkush e ndan atë, dhe ndryshimet fshihen në çdo rivendosje.",
     "resets_in_hours": "Rivendosja e ardhshme pas {hours} orësh e {minutes} min.",
     "resets_in_minutes": "Rivendosja e ardhshme pas {minutes} min.",
     "short": "Shared demo",
@@ -2800,7 +2800,7 @@
     "empty_title": "You're all caught up",
     "empty_description": "Notices about your invoices, estimates and schedules show up here.",
     "empty_unread_description": "There is nothing you have not read yet.",
-    "open": "Open in InvoiceShelf",
+    "open": "Open in HisabKitabb",
     "mail_footer": "Choose which notifications you get by email",
     "deleted": "Notification deleted",
     "just_now": "Just now",
@@ -2934,7 +2934,7 @@
         "label": "Module switched off",
         "description": "A module is switched off after an upgrade because it does not fit this version.",
         "title": "Module {module} was switched off",
-        "body": "{module} does not fit this version of InvoiceShelf and was switched off after the upgrade. {problems}"
+        "body": "{module} does not fit this version of HisabKitabb and was switched off after the upgrade. {problems}"
       },
       "backup_failed": {
         "label": "Backup failed",
@@ -2990,15 +2990,15 @@
   },
   "announcements": {
     "title": "Announcements",
-    "description": "Tell everyone on this installation something at once. Warning and critical announcements also show as a banner at the top of the app. Announcements from the InvoiceShelf project appear here too; you can hide them.",
+    "description": "Tell everyone on this installation something at once. Warning and critical announcements also show as a banner at the top of the app. Announcements from the HisabKitabb project appear here too; you can hide them.",
     "add": "Add announcement",
     "edit": "Edit announcement",
     "saved": "Announcement saved",
     "deleted": "Announcement deleted",
     "confirm_delete": "The announcement disappears for everyone.",
     "empty_title": "No announcements",
-    "empty_description": "Announcements you add, and those from the InvoiceShelf project, show up here.",
-    "from_feed": "From InvoiceShelf",
+    "empty_description": "Announcements you add, and those from the HisabKitabb project, show up here.",
+    "from_feed": "From HisabKitabb",
     "shown": "Shown",
     "open": "Open",
     "dismiss": "Dismiss",

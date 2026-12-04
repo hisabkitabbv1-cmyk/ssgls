@@ -96,6 +96,8 @@ test('the dashboard renders while a partially credited invoice is among the rece
         ])
         ->create([
             'status' => Invoice::STATUS_SENT,
+            // [Hisabkitabb feature v1] the recent-due card is the Recent LR Receipts card, so the partially credited document is an LR receipt.
+            'type' => Invoice::TYPE_LR_RECEIPT,
             'invoice_date' => now()->format('Y-m-d'),
             'sub_total' => 10000,
             'total' => 10000,

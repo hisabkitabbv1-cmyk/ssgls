@@ -8,6 +8,7 @@ use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Concerns\HasCustomFields;
 use App\Domains\Money\Models\Currency;
+use App\Domains\Purchases\Models\Bill;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Receivables\Models\Transaction;
@@ -102,6 +103,24 @@ class Invoice extends Model implements HasMedia
      */
     public const TYPE_CREDIT_NOTE = 'CREDIT_NOTE';
 
+    // Hisabkitabb feature v1 changes — transport receipt document kinds.
+    // They share the invoices table with plain invoices and credit notes;
+    // every behaviour difference keys off these `type` values.
+    public const TYPE_INVOICE_RECEIPT = 'INVOICE_RECEIPT';
+
+    public const TYPE_LR_RECEIPT = 'LR_RECEIPT';
+
+    public const TYPE_LORRY_RECEIPT = 'LORRY_RECEIPT';
+
+    /**
+     * Every receipt document kind, for lookups that treat them as a set.
+     */
+    public const RECEIPT_TYPES = [
+        self::TYPE_INVOICE_RECEIPT,
+        self::TYPE_LR_RECEIPT,
+        self::TYPE_LORRY_RECEIPT,
+    ];
+
     protected $table = 'invoices';
 
     /**
@@ -157,6 +176,8 @@ class Invoice extends Model implements HasMedia
             'discount_val' => 'integer',
             'exchange_rate' => 'float',
             'reminders_paused' => 'boolean',
+            // Hisabkitabb feature v1 changes
+            'tr_pod_required' => 'boolean',
         ];
     }
 
@@ -218,7 +239,7 @@ class Invoice extends Model implements HasMedia
     public function payments(): BelongsToMany
     {
         return $this->belongsToMany(Payment::class, 'customer_payment_allocations')
-            ->withPivot(['amount', 'base_amount'])
+            ->withPivot(['amount', 'base_amount', 'tds_amount', 'base_tds_amount'])
             ->withTimestamps();
     }
 
@@ -244,6 +265,17 @@ class Invoice extends Model implements HasMedia
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'customer_id');
+    }
+
+    // Hisabkitabb feature v1 changes — receipt party references.
+    public function consigneeCustomer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'consignee_customer_id');
+    }
+
+    public function challanBill(): BelongsTo
+    {
+        return $this->belongsTo(Bill::class, 'tr_bill_id');
     }
 
     /**
@@ -291,6 +323,13 @@ class Invoice extends Model implements HasMedia
     public function isCreditNote(): bool
     {
         return $this->type === self::TYPE_CREDIT_NOTE;
+    }
+
+    // Hisabkitabb feature v1 changes — whether this document is one of the
+    // transport receipt kinds (invoice receipt, LR receipt, lorry receipt).
+    public function isReceipt(): bool
+    {
+        return in_array($this->type, self::RECEIPT_TYPES, true);
     }
 
     /**
@@ -538,6 +577,10 @@ class Invoice extends Model implements HasMedia
             'paid_status' => fn ($value) => $query->wherePaidStatus($value),
             'invoice_id' => fn ($value) => $query->whereInvoice($value),
             'invoice_number' => fn ($value) => $query->whereInvoiceNumber($value),
+            // Hisabkitabb feature v1 changes — the document-kind filter the
+            // receipt tabs send (INVOICE / INVOICE_RECEIPT / LR_RECEIPT /
+            // LORRY_RECEIPT).
+            'type' => fn ($value) => $query->where('type', $value),
         ];
 
         foreach ($clauses as $filter => $clause) {
@@ -592,6 +635,22 @@ class Invoice extends Model implements HasMedia
     public function scopeWhereCompanyId($query, $company)
     {
         $query->where($this->qualifyColumn('company_id'), $company);
+    }
+
+    /**
+     * HisabKitab feature — narrow to the documents customers owe money on:
+     * plain invoices and the customer-facing receipt kinds. A lorry receipt
+     * (challan) is left out — what it owes sits on the purchases side, as a
+     * bill to the lorry owner — and a credit note never carries a due amount
+     * of its own.
+     */
+    public function scopeWhereSalesDocument($query)
+    {
+        $query->whereIn($this->qualifyColumn('type'), [
+            self::TYPE_INVOICE,
+            self::TYPE_INVOICE_RECEIPT,
+            self::TYPE_LR_RECEIPT,
+        ]);
     }
 
     /**

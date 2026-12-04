@@ -98,3 +98,94 @@ test('another company\'s invoices stay out of the figures', function () {
 
     expect(dashboardReceivables())->toEqual($before);
 });
+
+// HisabKitab feature — the transport receipt kinds. A customer-facing receipt
+// (invoice receipt, LR receipt) is owed exactly like an invoice; a challan is
+// not owed by the customer at all, and its lorry hire must not read as sales.
+test('customer-facing receipt kinds are receivables', function () {
+    $before = dashboardReceivables();
+
+    dashboardReceivable('2026-06-14', 1500, ['type' => Invoice::TYPE_INVOICE_RECEIPT]);
+    dashboardReceivable('2026-06-14', 2500, ['type' => Invoice::TYPE_LR_RECEIPT]);
+
+    $after = dashboardReceivables();
+
+    expect($after['overdue'] - $before['overdue'])->toBe(4000)
+        ->and($after['overdue_count'] - $before['overdue_count'])->toBe(2)
+        ->and($after['outstanding'] - $before['outstanding'])->toBe(4000);
+});
+
+test('a challan stays out of the receivables, the counts and the sales', function () {
+    $before = getJson('api/v1/dashboard')->assertOk()->json();
+
+    // A challan carrying lorry hire, and — were any of it mishandled — a due
+    // amount too, which the settlement service keeps at zero in real use.
+    Invoice::factory()->create([
+        'status' => Invoice::STATUS_SENT,
+        'type' => Invoice::TYPE_LORRY_RECEIPT,
+        'due_date' => '2026-06-01',
+        'due_amount' => 500000,
+        'base_due_amount' => 500000,
+        'total' => 500000,
+        'base_total' => 500000,
+    ]);
+
+    $after = getJson('api/v1/dashboard')->assertOk()->json();
+
+    expect($after['receivables'])->toEqual($before['receivables'])
+        ->and($after['total_amount_due'])->toEqual($before['total_amount_due'])
+        ->and($after['total_invoice_count'])->toEqual($before['total_invoice_count'])
+        ->and((int) $after['total_sales'])->toBe((int) $before['total_sales']);
+});
+
+test('a challan is not among the recent due invoices', function () {
+    $challan = Invoice::factory()->create([
+        'status' => Invoice::STATUS_SENT,
+        'type' => Invoice::TYPE_LORRY_RECEIPT,
+        'due_date' => '2026-06-01',
+        'due_amount' => 700000,
+        'base_due_amount' => 700000,
+        'total' => 700000,
+        'base_total' => 700000,
+    ]);
+
+    $recent = getJson('api/v1/dashboard')->assertOk()->json('recent_due_invoices');
+
+    expect(collect($recent)->pluck('id'))->not->toContain($challan->id);
+});
+
+test('the recent due list carries only LR receipts', function () {
+    // [Hisabkitabb feature v1] the bottom card is the Recent LR Receipts
+    // card: a due plain invoice never reaches it, a due LR receipt does.
+    $invoice = dashboardReceivable('2026-06-01', 800, ['type' => Invoice::TYPE_INVOICE]);
+    $lrReceipt = dashboardReceivable('2026-06-01', 900, ['type' => Invoice::TYPE_LR_RECEIPT]);
+
+    $recent = collect(getJson('api/v1/dashboard')->assertOk()->json('recent_due_invoices'));
+
+    expect($recent->pluck('id'))->toContain($lrReceipt->id)
+        ->and($recent->pluck('id'))->not->toContain($invoice->id);
+});
+
+test('a customer-facing receipt counts in its own kind, not the invoice count', function () {
+    // [Hisabkitabb feature v1] the dashboard carries one count per document
+    // kind, so an LR receipt raises the LR count and an invoice receipt the
+    // invoice-receipt count, and neither touches the plain invoice count.
+    $before = getJson('api/v1/dashboard')->assertOk()->json();
+
+    dashboardReceivable('2026-06-01', 1000, ['type' => Invoice::TYPE_LR_RECEIPT]);
+    dashboardReceivable('2026-06-01', 1000, ['type' => Invoice::TYPE_INVOICE_RECEIPT]);
+    Invoice::factory()->create([
+        'status' => Invoice::STATUS_SENT,
+        'type' => Invoice::TYPE_INVOICE,
+        'due_date' => '2026-06-01',
+        'due_amount' => 1000,
+        'base_due_amount' => 1000,
+    ]);
+
+    $after = getJson('api/v1/dashboard')->assertOk()->json();
+
+    expect($after['total_lr_receipt_count'])->toBe($before['total_lr_receipt_count'] + 1)
+        ->and($after['total_invoice_receipt_count'])->toBe($before['total_invoice_receipt_count'] + 1)
+        ->and($after['total_invoice_count'])->toBe($before['total_invoice_count'] + 1)
+        ->and($after['total_lorry_receipt_count'])->toBe($before['total_lorry_receipt_count']);
+});

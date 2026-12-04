@@ -48,8 +48,13 @@ test('sales and purchases each expose four primary destinations', function () {
     Sanctum::actingAs(User::findOrFail(1), ['*']);
     $menu = collect(getJson('/api/v1/bootstrap')->assertOk()->json('main_menu'));
 
+    // [Hisabkitabb feature v1] Estimates and Invoices are hidden from the
+    // sidebar, Dispatch Board sits in main below Items, and Invoice Receipts
+    // sits directly below Quotations.
+    expect($menu->where('group', 'main')->sortBy('priority')->pluck('name')->values()->all())
+        ->toBe(['Dashboard', 'Items', 'LR Dispatch']);
     expect($menu->where('group', 'documents')->sortBy('priority')->pluck('name')->values()->all())
-        ->toBe(['Customers', 'Estimates', 'Invoices', 'Payments']);
+        ->toBe(['Customers', 'Quotations', 'Invoice Receipts', 'LR Receipts', 'Lorry Receipts', 'Payments']);
     expect($menu->where('group', 'purchases')->sortBy('priority')->pluck('name')->values()->all())
         ->toBe(['Supplier', 'Bill', 'Expenses', 'SupplierPayment']);
 });

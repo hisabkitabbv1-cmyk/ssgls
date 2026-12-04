@@ -31,11 +31,14 @@
       </BasePageHeader>
 
       <!-- What the estimate says, without opening it -->
-      <BaseStatStrip v-if="currentEstimate" :columns="3">
-        <BaseStat :label="$t('estimates.total')" emphasis>
+      <!-- [Hisabkitabb feature v1] a quotation is a rate card: it carries
+           reference rates, not billable figures, so its strip leaves the
+           money out; its terms live in the notes. -->
+      <BaseStatStrip v-if="currentEstimate" :columns="isQuotation ? 2 : 3">
+        <BaseStat v-if="!isQuotation" :label="$t('estimates.total')" emphasis>
           <BaseFormatMoney :amount="currentEstimate.total" :currency="currentEstimate.currency" />
         </BaseStat>
-        <BaseStat :label="$t('reports.estimates.estimate_date')">
+        <BaseStat :label="$t(isQuotation ? 'quotations.quotation_date' : 'reports.estimates.estimate_date')">
           {{ currentEstimate.formatted_estimate_date }}
         </BaseStat>
         <BaseStat :label="$t('estimates.expiry_date')">
@@ -123,6 +126,12 @@ const pageTitle = computed<string>(() => {
 })
 
 const currentEstimate = computed<Estimate | null>(() => store.selectedViewEstimate)
+
+// Hisabkitabb feature v1 — a quotation is this estimate carrying the
+// quotation template; the portal shows its subject, not a ₹0 total.
+const isQuotation = computed<boolean>(
+  () => currentEstimate.value?.template_name === 'quotation',
+)
 
 const sortOptions = computed(() => [
   { value: 'estimate_date', label: t('reports.estimates.estimate_date') },

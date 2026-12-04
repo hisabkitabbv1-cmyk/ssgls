@@ -565,6 +565,27 @@ async function submitCustomerData(): Promise<void> {
           </BaseInputGrid>
         </div>
 
+        <!-- HisabKitab feature -->
+        <div class="flex items-center justify-start mb-6 md:justify-end md:mb-0">
+          <div class="p-1">
+            <BaseButton
+              type="button"
+              :content-loading="isFetchingInitialData"
+              size="sm"
+              variant="primary-outline"
+              @click="customerStore.copyBasicInfoToBilling()"
+            >
+              <template #left="slotProps">
+                <BaseIcon
+                  name="DocumentDuplicateIcon"
+                  :class="slotProps.class"
+                />
+              </template>
+              {{ $t('customers.copy_basic_info') }}
+            </BaseButton>
+          </div>
+        </div>
+
         <BaseDivider class="mb-5 md:mb-8" />
 
         <!-- Billing Address Copy Button -->

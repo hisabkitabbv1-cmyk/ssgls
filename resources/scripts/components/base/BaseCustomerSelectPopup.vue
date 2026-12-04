@@ -111,12 +111,26 @@ function selectNewCustomer(id: number): void {
   const params: Record<string, unknown> = { userId: id }
   if (route.params.id) params.model_id = route.params.id
 
+  // Hisabkitabb feature v1 changes - receipts and quotations keep their
+  // number blank: the user brings their own, so picking a customer must not
+  // stamp a series number into the form.
+  const keepNumberBlank =
+    /^(invoice-receipts|lr-receipts|lorry-receipts|quotations)\./.test(
+      String(route.name ?? ''),
+    ) || route.query.template === 'quotation'
+
   if (props.type === 'invoice') {
-    invoiceStore.getNextNumber(params, true)
     invoiceStore.selectCustomer(id)
+
+    if (!keepNumberBlank) {
+      invoiceStore.getNextNumber(params, true)
+    }
   } else if (props.type === 'estimate') {
-    estimateStore.getNextNumber(params, true)
     estimateStore.selectCustomer(id)
+
+    if (!keepNumberBlank) {
+      estimateStore.getNextNumber(params, true)
+    }
   } else if (props.type === 'recurring-invoice') {
     recurringInvoiceStore.selectCustomer(id)
   }

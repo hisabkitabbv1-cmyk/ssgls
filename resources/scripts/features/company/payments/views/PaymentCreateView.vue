@@ -108,22 +108,63 @@
           </div>
 
           <div v-else class="space-y-3">
-            <div v-for="(allocation, index) in paymentStore.currentPayment.allocations" :key="`${allocation.invoice_id}-${index}`" class="grid items-end gap-3 p-3 rounded-lg bg-surface-secondary md:grid-cols-[minmax(0,1fr)_12rem_auto]">
+            <div v-for="(allocation, index) in paymentStore.currentPayment.allocations" :key="`${allocation.invoice_id}-${index}`" class="grid items-end gap-3 p-3 rounded-lg bg-surface-secondary md:grid-cols-[minmax(0,1.5fr)_11rem_12rem_8rem_auto]">
               <BaseInputGroup :label="$t('payments.invoice')">
                 <BaseMultiselect
                   v-model="allocation.invoice_id"
                   value-prop="id"
                   track-by="invoice_number"
-                  label="invoice_number"
+                  label="display_label"
                   :options="availableInvoices(allocation.invoice_id)"
                   :loading="isLoadingInvoices"
                   :placeholder="$t('invoices.select_invoice')"
+                  searchable
+                  @update:model-value="onInvoiceSelect(index, $event)"
                 />
               </BaseInputGroup>
-              <BaseInputGroup :label="$t('payments.amount')">
+              <BaseInputGroup :label="$t('payments.amount') + ' (Bank)'">
                 <BaseMoney :model-value="allocation.amount / 100" :currency="paymentStore.currentPayment.currency" @update:model-value="setAllocationAmount(index, $event)" />
               </BaseInputGroup>
-              <div class="justify-self-end">
+              <BaseInputGroup label="TDS Deducted">
+                <div class="space-y-1">
+                  <BaseMoney :model-value="(allocation.tds_amount ?? 0) / 100" :currency="paymentStore.currentPayment.currency" @update:model-value="setAllocationTds(index, $event)" />
+                  <div class="flex items-center gap-1 text-[11px]">
+                    <span class="text-muted">Auto:</span>
+                    <button
+                      type="button"
+                      class="px-1.5 py-0.5 rounded border border-line-light bg-surface text-primary-600 hover:bg-primary-50 transition-colors"
+                      title="Set 1% TDS on invoice due"
+                      @click="applyRowTdsPercentage(index, 1)"
+                    >
+                      1%
+                    </button>
+                    <button
+                      type="button"
+                      class="px-1.5 py-0.5 rounded border border-line-light bg-surface text-primary-600 hover:bg-primary-50 transition-colors"
+                      title="Set 2% TDS on invoice due"
+                      @click="applyRowTdsPercentage(index, 2)"
+                    >
+                      2%
+                    </button>
+                    <button
+                      v-if="allocation.tds_amount"
+                      type="button"
+                      class="px-1.5 py-0.5 rounded border border-line-light bg-surface text-muted hover:text-status-red transition-colors"
+                      title="Clear TDS"
+                      @click="setAllocationTds(index, 0)"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              </BaseInputGroup>
+              <div class="flex flex-col justify-end pb-2">
+                <span class="text-xs text-muted mb-1">Total Settled</span>
+                <span class="text-sm font-semibold text-heading whitespace-nowrap">
+                  <BaseFormatMoney :amount="allocation.amount + (allocation.tds_amount ?? 0)" :currency="paymentStore.currentPayment.currency" />
+                </span>
+              </div>
+              <div class="justify-self-end pb-1">
                 <BaseButton type="button" size="sm" variant="gray" :aria-label="$t('payments.remove_allocation')" @click="removeAllocation(index)">
                   <BaseIcon name="TrashIcon" />
                 </BaseButton>
@@ -131,9 +172,17 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap justify-end gap-x-8 gap-y-2 pt-4 mt-4 text-sm border-t border-line-light">
-            <span class="text-muted">{{ $t('payments.allocated') }}: <BaseFormatMoney :amount="allocatedAmount" :currency="paymentStore.currentPayment.currency" /></span>
-            <span :class="unallocatedAmount < 0 ? 'text-status-red' : 'text-heading'">{{ $t('payments.unapplied_credit') }}: <BaseFormatMoney :amount="Math.max(unallocatedAmount, 0)" :currency="paymentStore.currentPayment.currency" /></span>
+          <div class="flex flex-wrap justify-between items-center gap-x-8 gap-y-2 pt-4 mt-4 text-sm border-t border-line-light">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs md:text-sm text-muted">
+              <span>Receipt Amount: <strong class="text-heading"><BaseFormatMoney :amount="paymentStore.currentPayment.amount" :currency="paymentStore.currentPayment.currency" /></strong></span>
+              <span>| Bank: <strong class="text-heading"><BaseFormatMoney :amount="totalAllocatedBank" :currency="paymentStore.currentPayment.currency" /></strong></span>
+              <span v-if="totalAllocatedTds">| TDS: <strong class="text-primary-600"><BaseFormatMoney :amount="totalAllocatedTds" :currency="paymentStore.currentPayment.currency" /></strong></span>
+              <span>| Total Settled: <strong class="text-emerald-600 dark:text-emerald-400 font-semibold"><BaseFormatMoney :amount="allocatedAmount" :currency="paymentStore.currentPayment.currency" /></strong></span>
+            </div>
+            <div class="flex items-center gap-6">
+              <span class="text-muted">{{ $t('payments.allocated') }}: <BaseFormatMoney :amount="allocatedAmount" :currency="paymentStore.currentPayment.currency" /></span>
+              <span :class="unallocatedAmount < 0 ? 'text-status-red' : 'text-heading'">{{ $t('payments.unapplied_credit') }}: <BaseFormatMoney :amount="Math.max(unallocatedAmount, 0)" :currency="paymentStore.currentPayment.currency" /></span>
+            </div>
           </div>
         </section>
 
@@ -180,7 +229,15 @@ const amount = computed<number>({
   set: (value) => { paymentStore.currentPayment.amount = Math.round(value * 100) },
 })
 
-const allocatedAmount = computed(() => paymentStore.currentPayment.allocations.reduce((total, allocation) => total + allocation.amount, 0))
+const totalAllocatedBank = computed(() =>
+  paymentStore.currentPayment.allocations.reduce((total, allocation) => total + (allocation.amount || 0), 0),
+)
+
+const totalAllocatedTds = computed(() =>
+  paymentStore.currentPayment.allocations.reduce((total, allocation) => total + (allocation.tds_amount || 0), 0),
+)
+
+const allocatedAmount = computed(() => totalAllocatedBank.value + totalAllocatedTds.value)
 const unallocatedAmount = computed(() => paymentStore.currentPayment.amount - allocatedAmount.value)
 const isLoadingContent = computed(() => paymentStore.isFetchingInitialData)
 const isEdit = computed(() => route.name === 'payments.edit')
@@ -215,11 +272,38 @@ watch(
   { immediate: true },
 )
 
+function applyRowTdsPercentage(index: number, percent: number): void {
+  const allocation = paymentStore.currentPayment.allocations[index]
+  if (!allocation) return
+
+  const invoice = invoiceList.value.find((inv) => inv.id === allocation.invoice_id)
+  let targetTotal = invoice ? (invoice.due_amount || invoice.total) : 0
+  if (!targetTotal) {
+    targetTotal = allocation.amount + (allocation.tds_amount ?? 0)
+  }
+  if (!targetTotal && paymentStore.currentPayment.amount > 0) {
+    targetTotal = paymentStore.currentPayment.amount
+  }
+  if (targetTotal <= 0) return
+
+  const calculatedTds = Math.round(targetTotal * (percent / 100))
+  allocation.tds_amount = calculatedTds
+  allocation.amount = targetTotal - calculatedTds
+
+  if (paymentStore.currentPayment.amount === 0) {
+    paymentStore.currentPayment.amount = targetTotal
+  }
+}
+
 async function setInvoiceFromUrl(): Promise<void> {
   try {
     const invoice = (await invoiceService.get(Number(route.params.id))).data
     paymentStore.currentPayment.customer_id = invoice.customer_id
-    paymentStore.currentPayment.allocations = [{ invoice_id: invoice.id, amount: invoice.due_amount }]
+    paymentStore.currentPayment.allocations = [{
+      invoice_id: invoice.id,
+      amount: invoice.due_amount,
+      tds_amount: 0,
+    }]
     if (paymentStore.currentPayment.amount === 0) paymentStore.currentPayment.amount = invoice.due_amount
   } catch {
     // The normal form remains usable if the originating invoice no longer exists.
@@ -229,11 +313,16 @@ async function setInvoiceFromUrl(): Promise<void> {
 async function onCustomerChange(customerId: number): Promise<void> {
   isLoadingInvoices.value = true
   try {
-    const [invoiceResponse, customerResponse] = await Promise.all([
+    const [plainResponse, receiptResponse, customerResponse] = await Promise.all([
       invoiceService.list({ customer_id: customerId, limit: 'all' } as never),
+      invoiceService.list({ customer_id: customerId, type: 'INVOICE_RECEIPT', limit: 'all' } as never),
       customerService.get(customerId),
     ])
-    invoiceList.value = [...(invoiceResponse.data as unknown as Invoice[])]
+    const combined = new Map<number, Invoice>()
+    for (const inv of [...(plainResponse.data as unknown as Invoice[]), ...(receiptResponse.data as unknown as Invoice[])]) {
+      combined.set(inv.id, inv)
+    }
+    invoiceList.value = Array.from(combined.values())
     const customer = customerResponse.data
     paymentStore.currentPayment.customer = customer
     paymentStore.currentPayment.selectedCustomer = customer
@@ -248,33 +337,71 @@ async function onCustomerChange(customerId: number): Promise<void> {
   }
 }
 
-function availableInvoices(selectedInvoiceId: number): Invoice[] {
+function availableInvoices(selectedInvoiceId: number): Array<Invoice & { display_label: string }> {
   const chosenInvoiceIds = paymentStore.currentPayment.allocations
     .map(({ invoice_id }) => invoice_id)
     .filter((id) => id !== selectedInvoiceId)
   return invoiceList.value
-    .filter((invoice) => isEligibleInvoice(invoice) || invoice.id === selectedInvoiceId)
+    .filter((invoice) => isEligibleInvoice(invoice) || (selectedInvoiceId > 0 && invoice.id === selectedInvoiceId))
     .filter((invoice) => !chosenInvoiceIds.includes(invoice.id))
+    .map((invoice) => {
+      const dueFormatted = (invoice.due_amount / 100).toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+      const symbol = invoice.currency?.symbol ?? '₹'
+      return {
+        ...invoice,
+        display_label: `${invoice.invoice_number} (Due: ${symbol}${dueFormatted})`,
+      }
+    })
 }
 
 // Invoices this payment can still be applied to
 const eligibleInvoices = computed<Invoice[]>(() => invoiceList.value.filter(isEligibleInvoice))
 
 function isEligibleInvoice(invoice: Invoice): boolean {
-  return invoice.type === 'INVOICE' && invoice.status !== 'DRAFT' && invoice.due_amount > 0
+  const isPayableType = invoice.type === 'INVOICE' || invoice.type === 'INVOICE_RECEIPT'
+  return isPayableType && invoice.status !== 'DRAFT' && invoice.due_amount > 0
 }
 
 function onManualCustomerSelect(): void {
   paymentStore.currentPayment.allocations = []
   paymentStore.currentPayment.amount = 0
+  paymentStore.currentPayment.tds_amount = 0
   const params: Record<string, unknown> = { userId: paymentStore.currentPayment.customer_id }
   if (route.params.id) params.model_id = route.params.id
   void paymentStore.getNextNumber(params, true)
 }
 
+function onInvoiceSelect(index: number, invoiceId: number | null): void {
+  const allocation = paymentStore.currentPayment.allocations[index]
+  if (!allocation || !invoiceId) return
+
+  const selectedInvoice = invoiceList.value.find((inv) => inv.id === invoiceId)
+  if (!selectedInvoice) return
+
+  if (!allocation.amount) {
+    const remainingToAllocate = Math.max(0, paymentStore.currentPayment.amount - allocatedAmount.value)
+    allocation.amount = remainingToAllocate > 0
+      ? Math.min(remainingToAllocate, selectedInvoice.due_amount)
+      : selectedInvoice.due_amount
+  }
+
+  if (paymentStore.currentPayment.amount === 0) {
+    paymentStore.currentPayment.amount = selectedInvoice.due_amount
+  }
+}
+
 function addAllocation(): void {
   const firstInvoice = availableInvoices(0)[0]
-  if (firstInvoice) paymentStore.currentPayment.allocations.push({ invoice_id: firstInvoice.id, amount: 0 })
+  if (firstInvoice) {
+    paymentStore.currentPayment.allocations.push({
+      invoice_id: firstInvoice.id,
+      amount: 0,
+      tds_amount: 0,
+    })
+  }
 }
 
 function removeAllocation(index: number): void {
@@ -283,18 +410,38 @@ function removeAllocation(index: number): void {
 
 function setAllocationAmount(index: number, value: number): void {
   const allocation = paymentStore.currentPayment.allocations[index]
-  if (allocation) allocation.amount = Math.round(value * 100)
+  if (!allocation) return
+
+  const newBankPaise = Math.round(value * 100)
+  allocation.amount = newBankPaise
+
+  const invoice = invoiceList.value.find((inv) => inv.id === allocation.invoice_id)
+  const targetTotal = invoice?.due_amount || (paymentStore.currentPayment.allocations.length === 1 ? paymentStore.currentPayment.amount : 0)
+
+  if ((!allocation.tds_amount || allocation.tds_amount === 0) && targetTotal > newBankPaise) {
+    const diff = targetTotal - newBankPaise
+    if (diff > 0 && diff <= targetTotal * 0.15) {
+      allocation.tds_amount = diff
+    }
+  }
+}
+
+function setAllocationTds(index: number, value: number): void {
+  const allocation = paymentStore.currentPayment.allocations[index]
+  if (allocation) {
+    allocation.tds_amount = Math.round(value * 100)
+  }
 }
 
 function allocateOldestFirst(): void {
   let remaining = paymentStore.currentPayment.amount
-  const allocations: Array<{ invoice_id: number; amount: number }> = []
+  const allocations: Array<{ invoice_id: number; amount: number; tds_amount: number }> = []
   for (const invoice of [...invoiceList.value]
     .filter(isEligibleInvoice)
     .sort((a, b) => (a.due_date ?? '9999-12-31').localeCompare(b.due_date ?? '9999-12-31') || a.id - b.id)) {
     if (remaining <= 0) break
     const allocated = Math.min(remaining, invoice.due_amount)
-    allocations.push({ invoice_id: invoice.id, amount: allocated })
+    allocations.push({ invoice_id: invoice.id, amount: allocated, tds_amount: 0 })
     remaining -= allocated
   }
   paymentStore.currentPayment.allocations = allocations
@@ -314,13 +461,20 @@ async function submitPaymentData(): Promise<void> {
     payment_number: current.payment_number,
     customer_id: current.customer_id,
     amount: current.amount,
+    tds_amount: totalAllocatedTds.value,
     payment_method_id: current.payment_method_id,
     notes: current.notes,
     currency_id: current.currency_id,
     exchange_rate: current.exchange_rate,
     customFields: current.customFields,
     fields: current.fields,
-    allocations: current.allocations.filter(({ invoice_id, amount }) => invoice_id && amount > 0),
+    allocations: current.allocations
+      .filter(({ invoice_id, amount, tds_amount }) => invoice_id && (amount > 0 || (tds_amount ?? 0) > 0))
+      .map(({ invoice_id, amount, tds_amount }) => ({
+        invoice_id,
+        amount,
+        tds_amount: tds_amount ?? 0,
+      })),
   }
 
   try {

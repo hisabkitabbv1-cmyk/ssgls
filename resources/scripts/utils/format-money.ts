@@ -4,6 +4,33 @@ export interface CurrencyConfig {
   decimal_separator: string
   symbol: string
   swap_currency_symbol?: boolean
+  /** ISO code; INR groups lakhs and crores (1,00,000) */
+  code?: string
+}
+
+/**
+ * Group the digits of a whole number: every three from the right, then every
+ * two (Indian style, 1,00,00,000) when the currency is INR, else every three.
+ */
+function groupDigits(digits: string, separator: string, indian: boolean): string {
+  if (digits.length <= 3) {
+    return digits
+  }
+
+  const last = digits.slice(-3)
+  let rest = digits.slice(0, -3)
+  const groups: string[] = []
+
+  const size = indian ? 2 : 3
+  while (rest.length > size) {
+    groups.unshift(rest.slice(-size))
+    rest = rest.slice(0, -size)
+  }
+  if (rest.length) {
+    groups.unshift(rest)
+  }
+
+  return [...groups, last].join(separator)
 }
 
 const DEFAULT_CURRENCY: CurrencyConfig = {
@@ -42,15 +69,12 @@ export function formatMoney(
 
   const fixedAmount = amount.toFixed(precision)
   const integerPart = parseInt(fixedAmount, 10).toString()
-  const remainder = integerPart.length > 3 ? integerPart.length % 3 : 0
 
-  const thousandText = remainder
-    ? integerPart.substring(0, remainder) + currency.thousand_separator
-    : ''
-
-  const amountText = integerPart
-    .substring(remainder)
-    .replace(/(\d{3})(?=\d)/g, '$1' + currency.thousand_separator)
+  const amountText = groupDigits(
+    integerPart,
+    currency.thousand_separator,
+    currency.code?.toUpperCase() === 'INR',
+  )
 
   const precisionText = precision
     ? currency.decimal_separator +
@@ -60,7 +84,7 @@ export function formatMoney(
     : ''
 
   const combinedAmountText =
-    negativeSign + thousandText + amountText + precisionText
+    negativeSign + amountText + precisionText
 
   const moneySymbol = `${symbol}`
 

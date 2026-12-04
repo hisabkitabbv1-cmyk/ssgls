@@ -33,10 +33,30 @@ class BootstrapController extends Controller
         // per-item signed-in check is how this has always been written; it also
         // means $menu is never assigned - and therefore reads as undefined - if
         // the menu happens to carry no items at all. Left as is on purpose.
+        $companyId = $customer->company_id;
+
+        // Hisabkitabb feature v1 — the company's document-type switches reach
+        // the portal too: the invoices and estimates entries follow what the
+        // company has switched off, on the staff side and here alike. Payment
+        // modes and the rest of the portal are never touched.
         $portalMenu = \Menu::get('customer_portal_menu');
+
+        $hiddenPortalTitles = [];
+
+        if (CompanySetting::getSetting('show_invoices', $companyId) === 'NO') {
+            $hiddenPortalTitles[] = 'navigation.invoices';
+        }
+
+        if (CompanySetting::getSetting('show_estimates', $companyId) === 'NO') {
+            $hiddenPortalTitles[] = 'navigation.estimates';
+        }
 
         foreach ($portalMenu->items->toArray() as $entry) {
             if (! $customer) {
+                continue;
+            }
+
+            if (in_array($entry->title, $hiddenPortalTitles, true)) {
                 continue;
             }
 
@@ -46,7 +66,6 @@ class BootstrapController extends Controller
             ];
         }
 
-        $companyId = $customer->company_id;
         $bookkeepingCurrency = CompanySetting::getSetting('currency', $companyId);
         $contactCurrency = Currency::find($customer->currency_id);
         $enabledModules = Module::query()->where('enabled', true)->pluck('name');

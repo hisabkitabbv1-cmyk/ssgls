@@ -5,12 +5,14 @@ namespace App\Domains\Purchases\Application;
 use App\Domains\Purchases\Contracts\DocumentNumberAssigner;
 use App\Domains\Purchases\Http\Requests\SupplierAllocationRequest;
 use App\Domains\Purchases\Http\Requests\SupplierPaymentRequest;
+use App\Domains\Purchases\Http\Requests\SupplierPaymentUpdateRequest;
 use App\Domains\Purchases\Http\Requests\SupplierRefundRequest;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Purchases\Models\SupplierCredit;
 use App\Domains\Purchases\Models\SupplierPayment;
 use App\Domains\Purchases\Models\SupplierRefund;
 use App\Support\ProportionalAmount;
+use App\Support\PublicToken;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +49,8 @@ class SupplierSettlementService
                 'creator_id' => $actorId,
                 'base_amount' => PurchaseInputs::base($data['amount'], $money['exchange_rate']),
                 'status' => 'OPEN',
+                // HisabKitab feature — the shareable hash behind the receipt PDF.
+                'unique_hash' => PublicToken::make(),
                 ...$this->numbers->next(SupplierPayment::class, $companyId),
             ]);
 
@@ -119,6 +123,73 @@ class SupplierSettlementService
             }
 
             return $source->fresh(['allocations.bill', 'refunds', 'currency', 'supplier']);
+        });
+    }
+
+    /**
+     * HisabKitab feature — change a recorded supplier payment's details. The
+     * money already allocated to bills is the floor: an amount may not drop
+     * below it, and a payment that carries refunds or has been voided cannot
+     * change at all.
+     */
+    public function updatePayment(SupplierPayment $payment, int $companyId, array $data): SupplierPayment
+    {
+        $data = Validator::make($data, SupplierPaymentUpdateRequest::rulesFor($companyId))->validate();
+
+        return DB::transaction(function () use ($payment, $companyId, $data): SupplierPayment {
+            $payment = SupplierPayment::query()->forCompany($companyId)->lockForUpdate()->findOrFail($payment->id);
+
+            PurchaseInputs::ensure($payment->status === 'OPEN', 'payment', 'purchase_payment_not_open');
+            PurchaseInputs::ensure(
+                ! $payment->refunds()->exists(),
+                'payment',
+                'purchase_payment_has_refunds',
+            );
+
+            $allocated = (int) $payment->allocations()->lockForUpdate()->get()->sum('amount');
+            PurchaseInputs::ensure(
+                (int) $data['amount'] >= $allocated,
+                'amount',
+                'purchase_payment_below_allocations',
+            );
+
+            $payment->fill([
+                ...Arr::only($data, ['payment_date', 'payment_method_id', 'reference', 'notes']),
+                'amount' => (int) $data['amount'],
+                'base_amount' => PurchaseInputs::base((int) $data['amount'], (float) $payment->exchange_rate),
+            ])->save();
+
+            return $payment->fresh(['supplier', 'currency', 'allocations.bill', 'refunds']);
+        });
+    }
+
+    /**
+     * HisabKitab feature — remove a supplier payment: its allocations come
+     * off their bills first, so the bills go back to owing what this payment
+     * had covered. A voided or refunded payment is not removable.
+     */
+    public function deletePayment(SupplierPayment $payment, int $companyId): void
+    {
+        DB::transaction(function () use ($payment, $companyId): void {
+            $payment = SupplierPayment::query()->forCompany($companyId)->lockForUpdate()->findOrFail($payment->id);
+
+            PurchaseInputs::ensure($payment->status === 'OPEN', 'payment', 'purchase_payment_not_open');
+            PurchaseInputs::ensure(
+                ! $payment->refunds()->exists(),
+                'payment',
+                'purchase_payment_has_refunds',
+            );
+
+            $billIds = $payment->allocations()->pluck('bill_id')->all();
+
+            Bill::query()->forCompany($companyId)->whereIn('id', $billIds)->lockForUpdate()->get();
+
+            $payment->allocations()->delete();
+            $payment->delete();
+
+            foreach (Bill::query()->forCompany($companyId)->whereIn('id', $billIds)->get() as $bill) {
+                $this->recalculate($bill);
+            }
         });
     }
 

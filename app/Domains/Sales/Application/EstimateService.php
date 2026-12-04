@@ -45,11 +45,13 @@ class EstimateService implements EstimatePdfDataProvider
     ): Estimate {
         $estimate = Estimate::create($attributes);
         $estimate->unique_hash = PublicToken::make();
-        $serial = (new SerialNumberService)
-            ->setCompany($estimate->company_id)
-            ->setCustomer($estimate->customer_id)
-            ->setModel($estimate)
-            ->setNextNumbers();
+        $serial = $this->applyTemplateNumbering(
+            (new SerialNumberService)
+                ->setCompany($estimate->company_id)
+                ->setCustomer($estimate->customer_id)
+                ->setModel($estimate),
+            $estimate->template_name
+        )->setNextNumbers();
 
         // Both sequences fall out of the same resolution pass. The visible
         // number itself is rendered client-side and arrived with the payload.
@@ -84,11 +86,13 @@ class EstimateService implements EstimatePdfDataProvider
         ?array $taxes = null,
         ?iterable $customFields = null,
     ): Estimate {
-        $serial = (new SerialNumberService)
-            ->setCompany($estimate->company_id)
-            ->setModel($estimate)
-            ->setCustomer($attributes['customer_id'])
-            ->setModelObject($estimate->id)
+        $serial = $this->applyTemplateNumbering(
+            (new SerialNumberService)
+                ->setCompany($estimate->company_id)
+                ->setModel($estimate)
+                ->setCustomer($attributes['customer_id']),
+            $estimate->template_name
+        )->setModelObject($estimate->id)
             ->setNextNumbers();
 
         $attributes['customer_sequence_number'] = $serial->nextCustomerSequenceNumber;
@@ -414,5 +418,20 @@ class EstimateService implements EstimatePdfDataProvider
     public function changeStatus(Estimate $estimate, string $status): void
     {
         $estimate->update(['status' => $status]);
+    }
+
+    // Hisabkitabb feature v1 — a quotation numbers inside its own series on
+    // the estimates table (the credit-note pattern on invoices): the sequence
+    // lookup is pinned to the quotation template, and the number is rendered
+    // from the quotation's own format setting, falling back to the estimate
+    // format until one is configured.
+    private function applyTemplateNumbering(SerialNumberService $serial, ?string $templateName): SerialNumberService
+    {
+        if ($templateName === 'quotation') {
+            return $serial->setSettingKey('quotation_number_format')
+                ->setSequenceScope(['template_name' => 'quotation']);
+        }
+
+        return $serial;
     }
 }

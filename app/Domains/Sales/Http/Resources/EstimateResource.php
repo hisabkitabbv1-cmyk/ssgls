@@ -53,6 +53,11 @@ class EstimateResource extends JsonResource
             'unique_hash' => $estimate->unique_hash,
             'creator_id' => $estimate->creator_id,
             'template_name' => $estimate->template_name,
+            // Hisabkitabb feature v1 — a quotation's rate-card document fields.
+            'tr_quotation_subject' => $estimate->tr_quotation_subject,
+            'tr_validity_days' => $estimate->tr_validity_days,
+            'tr_payment_terms' => $estimate->tr_payment_terms,
+            'tr_delivery_terms' => $estimate->tr_delivery_terms,
             'customer_id' => $estimate->customer_id,
             'exchange_rate' => $estimate->exchange_rate,
             'base_discount_val' => $estimate->base_discount_val,

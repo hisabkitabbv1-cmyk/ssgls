@@ -17,6 +17,13 @@ export const purchaseService = {
   async allocate(kind: PurchaseKind, id: number, allocations: Allocation[]) {
     return (await client.put<{data: PurchaseRecord}>(`/api/v1/${kind}/${id}/allocations`, { allocations: allocations.map(({bill_id, amount}) => ({bill_id, amount})) })).data.data
   },
+  // HisabKitab feature — the receipt email behind a supplier payment.
+  async sendSupplierPaymentEmail(id: number, payload: Record<string, unknown>) {
+    return (await client.post(`/api/v1/supplier-payments/${id}/send`, payload)).data
+  },
+  async sendSupplierPaymentEmailPreview(id: number, params?: Record<string, unknown>) {
+    return (await client.get(`/api/v1/supplier-payments/${id}/send/preview`, { params })).data
+  },
   async options(customFieldModel?: 'Supplier' | 'Bill' | 'Expense') { return (await client.get<{data: PurchaseOptions}>('/api/v1/purchase-options', {params: customFieldModel ? {custom_field_model: customFieldModel} : undefined})).data.data },
   async suppliers(search: string) { return (await this.list('suppliers', {search, limit: 100})).data },
   async upload(kind: PurchaseKind, id: number, file: File) {

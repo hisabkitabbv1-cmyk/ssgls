@@ -1,3 +1,4 @@
+<!-- [Hisabkitabb feature v1] -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -47,7 +48,7 @@ const setups = computed(() => {
     {
       key: 'claude_code',
       hint: t('mcp.connected_apps.claude_code_hint'),
-      snippet: `claude mcp add --transport http invoiceshelf ${url}`,
+      snippet: `claude mcp add --transport http hisabkitabb ${url}`,
       multiline: false,
     },
     { key: 'claude', hint: t('mcp.connected_apps.claude_hint'), snippet: url, multiline: false },
@@ -55,7 +56,7 @@ const setups = computed(() => {
     {
       key: 'cursor',
       hint: t('mcp.connected_apps.cursor_hint'),
-      snippet: JSON.stringify({ mcpServers: { invoiceshelf: { url } } }, null, 2),
+      snippet: JSON.stringify({ mcpServers: { hisabkitabb: { url } } }, null, 2),
       multiline: true,
     },
   ]

@@ -49,6 +49,12 @@ class EstimateResource extends JsonResource
             'tax' => $estimate->tax,
             'unique_hash' => $estimate->unique_hash,
             'template_name' => $estimate->template_name,
+            // Hisabkitabb feature v1 — a quotation's rate-card fields, so the
+            // portal can say what the document is about.
+            'tr_quotation_subject' => $estimate->tr_quotation_subject,
+            'tr_validity_days' => $estimate->tr_validity_days,
+            'tr_payment_terms' => $estimate->tr_payment_terms,
+            'tr_delivery_terms' => $estimate->tr_delivery_terms,
             'customer_id' => $estimate->customer_id,
             'exchange_rate' => $estimate->exchange_rate,
             'base_discount_val' => $estimate->base_discount_val,

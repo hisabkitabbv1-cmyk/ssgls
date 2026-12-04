@@ -91,6 +91,12 @@ export interface EstimateFormData {
   unique_hash?: string
   exchange_rate?: number | null
   currency_id?: number
+  // Hisabkitabb feature v1 — the rate-card fields a quotation carries; a
+  // plain estimate leaves them null.
+  tr_quotation_subject?: string | null
+  tr_validity_days?: number | null
+  tr_payment_terms?: string | null
+  tr_delivery_terms?: string | null
 }
 
 function createEstimateStub(): EstimateFormData {
@@ -544,21 +550,35 @@ export const useEstimateStore = defineStore('estimate', {
       }
 
       try {
+        // [Hisabkitabb feature v1] a quotation numbers from its own series;
+        // the template query carries the document kind.
+        const isQuotation = routeParams?.query?.template === 'quotation'
+
+        // [Hisabkitabb feature v1] a quotation's number stays blank on
+        // creation — the user brings their own; estimates keep their series.
         const [, , templatesRes, nextNumRes] = await Promise.all([
           Promise.resolve(), // placeholder for items fetch
           this.resetSelectedNote(),
           this.fetchEstimateTemplates(),
-          this.getNextNumber(),
+          isQuotation ? Promise.resolve(null) : this.getNextNumber(),
           Promise.resolve(), // placeholder for tax types fetch
           ...editActions,
         ])
 
         if (!isEdit) {
-          if (nextNumRes?.data?.nextNumber) {
+          if (!isQuotation && nextNumRes?.data?.nextNumber) {
             this.newEstimate.estimate_number = nextNumRes.data.nextNumber
+          } else if (isQuotation) {
+            // [Hisabkitabb feature v1] a quotation's number stays blank no
+            // matter how many times the boot runs.
+            this.newEstimate.estimate_number = ''
           }
 
-          if (this.templates.length) {
+          // [Hisabkitabb feature v1] the quotation form keeps the quotation
+          // template and skips the estimate default-template preference.
+          if (isQuotation) {
+            this.setTemplate('quotation')
+          } else if (this.templates.length) {
             this.setTemplate(this.templates[0].name)
             const { currentUserSettings } = useUserStore()
             if (currentUserSettings.default_estimate_template) {

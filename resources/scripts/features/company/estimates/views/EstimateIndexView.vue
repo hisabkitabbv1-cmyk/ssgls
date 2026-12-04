@@ -1,9 +1,13 @@
 <template>
   <BasePage>
-    <BasePageHeader :help="$t('page_help.estimates')" :title="$t('estimates.title')">
+    <BasePageHeader :help="$t('page_help.estimates')" :title="pageTitle">
       <BaseBreadcrumb>
         <BaseBreadcrumbItem :title="$t('general.home')" to="dashboard" />
-        <BaseBreadcrumbItem :title="$t('estimates.estimate', 2)" to="#" active />
+        <BaseBreadcrumbItem
+          :title="isQuotation ? $t('quotations.quotation', 2) : $t('estimates.estimate', 2)"
+          to="#"
+          active
+        />
       </BaseBreadcrumb>
 
       <template #actions>
@@ -24,12 +28,18 @@
           </template>
         </BaseButton>
 
-        <router-link v-if="canCreate" to="estimates/create" class="inline-flex rounded-lg ms-4">
+        <!-- [Hisabkitabb feature v1] the quotations switch gates the New
+             button of the rate-card list, as the other kinds do. -->
+        <router-link
+          v-if="canCreate && (isQuotation ? showQuotations : showEstimates)"
+          :to="isQuotation ? 'quotations/create' : 'estimates/create'"
+          class="inline-flex rounded-lg ms-4"
+        >
           <BaseButton tag="span" variant="primary">
             <template #left="slotProps">
               <BaseIcon name="PlusIcon" :class="slotProps.class" />
             </template>
-            {{ $t('estimates.new_estimate') }}
+            {{ isQuotation ? $t('quotations.new_quotation') : $t('estimates.new_estimate') }}
           </BaseButton>
         </router-link>
       </template>
@@ -81,7 +91,7 @@
         />
       </BaseInputGroup>
 
-      <BaseInputGroup :label="$t('estimates.estimate_number')">
+      <BaseInputGroup :label="$t(isQuotation ? 'quotations.number' : 'estimates.estimate_number')">
         <BaseInput v-model="filters.estimate_number">
           <template #left="slotProps">
             <BaseIcon name="HashtagIcon" :class="slotProps.class" />
@@ -95,18 +105,18 @@
       v-show="showEmptyScreen"
       art="estimate"
       :ghost="6"
-      :title="$t('estimates.no_estimates')"
-      :description="$t('estimates.empty_description')"
+      :title="$t(isQuotation ? 'quotations.no_quotations' : 'estimates.no_estimates')"
+      :description="$t(isQuotation ? 'quotations.empty_description' : 'estimates.empty_description')"
     >
-      <template v-if="canCreate" #actions>
+      <template v-if="canCreate && (isQuotation ? showQuotations : showEstimates)" #actions>
         <BaseButton
           variant="primary"
-          @click="$router.push('/admin/estimates/create')"
+          @click="$router.push(isQuotation ? '/admin/quotations/create' : '/admin/estimates/create')"
         >
           <template #left="slotProps">
             <BaseIcon name="PlusIcon" :class="slotProps.class" />
           </template>
-          {{ $t('estimates.add_new_estimate') }}
+          {{ $t(isQuotation ? 'quotations.add_new_quotation' : 'estimates.add_new_estimate') }}
         </BaseButton>
       </template>
     </BaseEmptyPlaceholder>
@@ -166,7 +176,7 @@
 
         <template #cell-estimate_number="{ row }">
           <router-link
-            :to="{ path: `estimates/${row.data.id}/view` }"
+            :to="{ path: `${isQuotation ? 'quotations' : 'estimates'}/${row.data.id}/view` }"
             class="font-medium text-primary-600 hover:text-primary-700"
           >
             {{ row.data.estimate_number }}
@@ -225,6 +235,9 @@ import EstimateDropdown from '../components/EstimateDropdown.vue'
 import SendEstimateModal from '../components/SendEstimateModal.vue'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'
+// [Hisabkitabb feature v1] the estimates switch hides the New buttons.
+import { useDocumentTypes } from '@/scripts/composables/use-document-types'
+import { useRoute } from 'vue-router'
 import type { Estimate } from '../../../../types/domain/estimate'
 
 interface Props {
@@ -254,7 +267,24 @@ const ABILITIES = {
 const estimateStore = useEstimateStore()
 const userStore = useUserStore()
 const dialogStore = useDialogStore()
+
+// [Hisabkitabb feature v1] the company's estimates switch, and the
+// quotations switch for the rate-card list.
+const { showEstimates, showQuotations } = useDocumentTypes()
 const { t } = useI18n()
+const route = useRoute()
+
+// ----------------------------------------------------------------
+// Hisabkitabb feature v1 — quotation mode. The quotations routes reuse
+// this view; meta.template switches the labels, the columns and the
+// list filter.
+// ----------------------------------------------------------------
+
+const isQuotation = computed<boolean>(() => route.meta.template === 'quotation')
+
+const pageTitle = computed<string>(() =>
+  isQuotation.value ? t('quotations.title') : t('estimates.title'),
+)
 
 const tableRef = ref<{ refresh: () => void } | null>(null)
 const tableKey = ref<number>(0)
@@ -350,13 +380,15 @@ const estimateColumns = computed<TableColumn[]>(() => [
   },
   { key: 'name', label: t('estimates.customer'), mobile: 'title' },
   { key: 'status', label: t('estimates.status'), mobile: 'badge' },
-  {
+  // [Hisabkitabb feature v1] a quotation is a rate card: no billable total,
+  // so its list leaves the money column out.
+  ...(isQuotation.value ? [] : [{
     key: 'total',
     label: t('estimates.total'),
     tdClass: 'font-medium text-heading',
     align: 'end',
     mobile: 'trailing',
-  },
+  }]),
   {
     key: 'actions',
     tdClass: 'text-end text-sm font-medium ps-0',
@@ -367,7 +399,10 @@ const estimateColumns = computed<TableColumn[]>(() => [
 ])
 
 function estimateLink(row: { id?: number | string }): string {
-  return `/admin/estimates/${row.id}/view`
+  // [Hisabkitabb feature v1] a quotation row opens the quotations view.
+  const base = isQuotation.value ? 'quotations' : 'estimates'
+
+  return `/admin/${base}/${row.id}/view`
 }
 
 debouncedWatch(filters, () => setFilters(), { debounce: 500 })
@@ -405,6 +440,10 @@ interface FetchResult {
 
 async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   const data = {
+    // Hisabkitabb feature v1 changes — the two document kinds sharing the
+    // estimates table each ask for their own rows: the rate cards for the
+    // quotations list, everything but them for the estimates list.
+    template_name: isQuotation.value ? 'quotation' : '',
     customer_id: filters.customer_id ? Number(filters.customer_id) : undefined,
     status: filters.status || undefined,
     from_date: filters.from_date || undefined,

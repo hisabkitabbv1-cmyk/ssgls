@@ -1,8 +1,10 @@
+<!-- [Hisabkitabb feature v1] -->
 <template>
   <!--
-    The InvoiceShelf mark in its indigo tile, drawn into a 48 x 48 area of the
-    parent <svg>: the receipt in white, and the check on a solid white badge.
-    The same art as the phone app icon and the favicon.
+    [Hisabkitabb feature v1] The HisabKitabb mark in its indigo tile, drawn
+    into a 48 x 48 area of the parent <svg>: the open ledger book in white,
+    and the check on a solid white badge. The same art as the phone app icon
+    and the favicon.
   -->
   <defs>
     <linearGradient :id="gradientId" x1="0" y1="0" x2="1" y2="1">
@@ -12,14 +14,17 @@
   </defs>
   <rect width="48" height="48" rx="11" :fill="`url(#${gradientId})`" />
   <g transform="translate(23 24) scale(0.8) translate(-24 -24)" fill="none">
+    <!-- The open ledger book: two pages meeting at a spine that dips at the
+         top and the bottom, the way a book lying open does. -->
     <path
-      d="M12,11 a4,4 0 0 1 4,-4 h16 a4,4 0 0 1 4,4 v22 l-2,4 l-2,-4 l-2,4 l-2,-4 l-2,4 l-2,-4 l-2,4 l-2,-4 l-2,4 l-2,-4 l-2,4 l-2,-4 Z"
+      d="M24 15.5 Q19 11.5 12.5 12.3 L12.5 31.8 Q19 31 24 34.2 Q29 31 35.5 31.8 L35.5 12.3 Q29 11.5 24 15.5 Z"
       stroke="#fff"
       stroke-width="3"
       stroke-linejoin="round"
     />
-    <path d="M17 16h14M17 21.5h9" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.7" />
-    <!-- A ring in the tile's own colour keeps the badge clear of the receipt -->
+    <path d="M24 15.5 V34.2" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+    <path d="M16.8 18.6h4.4 M26.8 18.6h4.4" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.7" />
+    <!-- A ring in the tile's own colour keeps the badge clear of the book -->
     <circle cx="33" cy="33" r="11.4" style="fill: color-mix(in srgb, var(--color-hero-from) 63%, var(--color-hero-to))" />
     <circle cx="33" cy="33" r="9" fill="#fff" />
     <path

@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDashboardStore } from '../store'
 import { useUserStore } from '../../../../stores/user.store'
+// [Hisabkitabb feature v1] the company's document-type switches.
+import { useDocumentTypes } from '@/scripts/composables/use-document-types'
 import InvoiceDropdown from '@/scripts/features/company/invoices/components/InvoiceDropdown.vue'
 import EstimateDropdown from '@/scripts/features/company/estimates/components/EstimateDropdown.vue'
 
@@ -27,6 +29,9 @@ const ABILITIES = {
 const dashboardStore = useDashboardStore()
 const { t } = useI18n()
 const userStore = useUserStore()
+
+// [Hisabkitabb feature v1] the company's document-type switches.
+const { showEstimates } = useDocumentTypes()
 
 const invoiceTableComponent = ref<InstanceType<typeof Object> | null>(null)
 const estimateTableComponent = ref<InstanceType<typeof Object> | null>(null)
@@ -83,8 +88,10 @@ const recentEstimateColumns = computed<TableColumn[]>(() => [
   },
 ])
 
+// [Hisabkitabb feature v1] the card's rows are LR receipts, so the links
+// follow their routes.
 function invoiceLink(row: { id?: number | string }): string {
-  return `/admin/invoices/${row.id}/view`
+  return `/admin/lr-receipts/${row.id}/view`
 }
 
 function estimateLink(row: { id?: number | string }): string {
@@ -139,11 +146,12 @@ const canCreateInvoiceFromEstimate = computed(() => userStore.hasAbilities(ABILI
             <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-50 text-primary-600" aria-hidden="true">
               <BaseIcon name="DocumentTextIcon" class="w-4.5 h-4.5" />
             </span>
-            {{ $t('dashboard.recent_invoices_card.title') }}
+            {{ $t('dashboard.recent_invoices_card.lr_title') }}
           </h2>
 
+          <!-- [Hisabkitabb feature v1] the card follows the LR receipts. -->
           <router-link
-            to="/admin/invoices"
+            to="/admin/lr-receipts"
             class="text-sm font-medium rounded-md text-primary-600 hover:text-primary-700 focus-visible:outline-2"
           >
             {{ $t('dashboard.recent_invoices_card.view_all') }}
@@ -158,7 +166,7 @@ const canCreateInvoiceFromEstimate = computed(() => userStore.hasAbilities(ABILI
         >
           <template #cell-user="{ row }">
             <router-link
-              :to="{ path: `invoices/${row.data.id}/view` }"
+              :to="{ path: `lr-receipts/${row.data.id}/view` }"
               class="font-medium text-heading hover:text-primary-600"
             >
               {{ row.data.customer?.name ?? "-" }}
@@ -193,15 +201,15 @@ const canCreateInvoiceFromEstimate = computed(() => userStore.hasAbilities(ABILI
               compact
               art="due"
               :ghost="3"
-              :title="$t('dashboard.recent_invoices_card.empty_title')"
-              :description="$t('dashboard.recent_invoices_card.empty_description')"
+              :title="$t('dashboard.recent_invoices_card.lr_empty_title')"
+              :description="$t('dashboard.recent_invoices_card.lr_empty_description')"
             >
               <template v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE)" #actions>
-                <BaseButton size="sm" variant="primary-outline" @click="$router.push('/admin/invoices/create')">
+                <BaseButton size="sm" variant="primary-outline" @click="$router.push('/admin/lr-receipts/create')">
                   <template #left="slotProps">
                     <BaseIcon name="PlusIcon" :class="slotProps.class" />
                   </template>
-                  {{ $t('invoices.new_invoice') }}
+                  {{ $t('lr_receipts.new_receipt') }}
                 </BaseButton>
               </template>
             </BaseEmptyPlaceholder>
@@ -211,7 +219,7 @@ const canCreateInvoiceFromEstimate = computed(() => userStore.hasAbilities(ABILI
 
       <!-- Recent Estimates -->
       <div
-        v-if="userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE)"
+        v-if="userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE) && showEstimates"
         class="recent-estimates"
       >
         <div class="flex items-center justify-between mb-3">
