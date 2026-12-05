@@ -4,6 +4,7 @@ import { until } from '@vueuse/core'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from '@/scripts/utils/format-date'
+import { lrReceiptsEnabled } from '@/scripts/utils/modules'
 import { useCompanyStore } from '../../../../stores/company.store'
 import { useGlobalStore } from '../../../../stores/global.store'
 import { useReportDownload } from '../useReportDownload'
@@ -23,15 +24,22 @@ const companyStore = useCompanyStore()
 const { presets, period, formData, syncUrl } = useReportPeriod(() =>
   getReports(false),
 )
-const reportTypes = ref<ReportTypeOption[]>([
+// HisabKitab feature — the second report kind follows the master switch:
+// LR numbers on the Transport side, items (upstream) on the Invoice side.
+const secondaryReportType = computed<ReportTypeOption>(() =>
+  lrReceiptsEnabled()
+    ? { label: t('reports.sales.sort.by_lr_number'), value: 'By LR Number' }
+    : { label: t('reports.sales.sort.by_item'), value: 'By Item' },
+)
+const reportTypes = computed<ReportTypeOption[]>(() => [
   { label: t('reports.sales.sort.by_customer'), value: 'By Customer' },
-  { label: t('reports.sales.sort.by_lr_number'), value: 'By LR Number' },
+  secondaryReportType.value,
 ])
 const selectedType = ref<string>('By Customer')
 const url = ref<string | null>(null)
 const pdfPane = ref<InstanceType<typeof ReportPdfPane> | null>(null)
 const customerSiteURL = ref<string | null>(null)
-const lrSiteURL = ref<string | null>(null)
+const secondarySiteURL = ref<string | null>(null)
 
 const getReportUrl = computed<string | null>(() => url.value)
 
@@ -41,8 +49,8 @@ const customerDateRangeUrl = computed<string>(() => {
   return `${customerSiteURL.value}?from_date=${formatDate(formData.from_date)}&to_date=${formatDate(formData.to_date)}`
 })
 
-const lrDateRangeUrl = computed<string>(() => {
-  return `${lrSiteURL.value}?from_date=${formatDate(formData.from_date)}&to_date=${formatDate(formData.to_date)}`
+const secondaryDateRangeUrl = computed<string>(() => {
+  return `${secondarySiteURL.value}?from_date=${formatDate(formData.from_date)}&to_date=${formatDate(formData.to_date)}`
 })
 
 // The header button lives on the layout above, so the tab on screen lends it
@@ -59,7 +67,8 @@ onMounted(async () => {
   await until(() => selectedCompany.value?.unique_hash).toBeTruthy()
 
   customerSiteURL.value = `/reports/sales/customers/${selectedCompany.value?.unique_hash}`
-  lrSiteURL.value = `/reports/sales/lr-numbers/${selectedCompany.value?.unique_hash}`
+  secondarySiteURL.value = (lrReceiptsEnabled() ? '/reports/sales/lr-numbers/' : '/reports/sales/items/')
+    + selectedCompany.value?.unique_hash
   getInitialReport()
 })
 
@@ -68,7 +77,7 @@ function getInitialReport(): void {
     url.value = customerDateRangeUrl.value
     return
   }
-  url.value = lrDateRangeUrl.value
+  url.value = secondaryDateRangeUrl.value
 }
 
 function getReports(persist = true): boolean {
@@ -77,7 +86,7 @@ function getReports(persist = true): boolean {
     url.value = customerDateRangeUrl.value
     return true
   }
-  url.value = lrDateRangeUrl.value
+  url.value = secondaryDateRangeUrl.value
   return true
 }
 

@@ -1,6 +1,6 @@
 <?php
-// HisabKitab feature — this file carries HisabKitab changes.
 
+// HisabKitab feature — this file carries HisabKitab changes.
 
 namespace App\Domains\Reporting\Http\Controllers;
 
@@ -8,24 +8,30 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Money\Models\Currency;
 use App\Domains\Purchases\Models\Expense;
+use App\Domains\Receivables\Models\Payment;
 use App\Domains\Reporting\Queries\PurchasesQuery;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\PdfPageSetup;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
+use App\Support\Modules\ModuleSwitch;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Silber\Bouncer\BouncerFacade;
 
 /**
- * Billed income against expenses and supplier payments over a period.
+ * Income against expenses and supplier payments over a period.
  *
- * Income sums Invoices and Invoice Receipts (net of Credit Notes) by document
- * date; the other side is direct spending rolled up per category plus net
- * supplier payments (including advances) over the same window. The two figures
- * are handed over side by side and the template subtracts one from the other.
+ * HisabKitab feature — the income side follows the master switch. With the
+ * module off, this is upstream InvoiceShelf: income is what was actually
+ * received in the window (payments), so an unpaid invoice contributes nothing.
+ * With the module on, sales are the Invoices and Invoice Receipts (net of
+ * Credit Notes) billed by document date, so income is billed instead. The
+ * other side is direct spending rolled up per category plus net supplier
+ * payments (including advances) over the same window. The two figures are
+ * handed over side by side and the template subtracts one from the other.
  */
 class ProfitLossReportController extends Controller
 {
@@ -42,15 +48,22 @@ class ProfitLossReportController extends Controller
 
         $window = $request->only(['from_date', 'to_date']);
 
-        $billedIncome = Invoice::query()
-            ->whereCompanyId($company->id)
-            ->whereIn('type', [
-                Invoice::TYPE_INVOICE,
-                Invoice::TYPE_INVOICE_RECEIPT,
-                Invoice::TYPE_CREDIT_NOTE,
-            ])
-            ->applyFilters($window)
-            ->sum('base_total');
+        // HisabKitab feature — with the module off, upstream's received money
+        // runs untouched; with it on, income is the billed sales documents.
+        $income = ModuleSwitch::lrReceipts()
+            ? Invoice::query()
+                ->whereCompanyId($company->id)
+                ->whereIn('type', [
+                    Invoice::TYPE_INVOICE,
+                    Invoice::TYPE_INVOICE_RECEIPT,
+                    Invoice::TYPE_CREDIT_NOTE,
+                ])
+                ->applyFilters($window)
+                ->sum('base_total')
+            : Payment::query()
+                ->whereCompanyId($company->id)
+                ->applyFilters($window)
+                ->sum('base_amount');
 
         $spending = Expense::query()
             ->with('category')
@@ -75,7 +88,7 @@ class ProfitLossReportController extends Controller
         }
 
         view()->share([
-            'income' => $billedIncome,
+            'income' => $income,
             'expenseCategories' => $spending,
             'totalExpense' => $spending->sum('total_amount'),
         ] + $this->pageChrome($request, $company));

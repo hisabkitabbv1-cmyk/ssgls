@@ -613,10 +613,10 @@ const canViewRecurring = computed<boolean>(() => {
 // View mode toggle
 // ----------------------------------------------------------------
 
-const storedViewMode = localStorage.getItem('invoiceViewMode') as 'one-time' | 'recurring' | null
-const selectedViewMode = ref<'one-time' | 'recurring'>(
-  storedViewMode === 'recurring' && !canViewRecurring.value ? 'one-time' : (storedViewMode ?? 'one-time')
-)
+// Hisabkitab feature — the Invoices page always opens in the One-time view;
+// the Recurring view is reachable only through the switcher or ?view=recurring,
+// so a stale saved choice can never hide the one-time invoices again.
+const selectedViewMode = ref<'one-time' | 'recurring'>('one-time')
 // Receipt pages never have a recurring mode; ignore any saved recurring toggle
 // from the plain invoices view so receipt lists always fetch one-time records.
 const viewMode = computed<'one-time' | 'recurring'>(() =>

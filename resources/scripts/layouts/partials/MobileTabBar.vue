@@ -62,12 +62,20 @@ import { useRoute } from 'vue-router'
 import { useGlobalStore } from '@/scripts/stores/global.store'
 import { useCompanyStore } from '@/scripts/stores/company.store'
 import { useActiveMenuLink } from '@/scripts/composables/use-active-menu-link'
+import { lrReceiptsEnabled } from '@/scripts/utils/modules'
 import type { MenuItem } from '@/scripts/api/services/bootstrap.service'
 import MoreSheet from './MoreSheet.vue'
 
-// HisabKitab feature — mobile tab shortcuts: Dashboard, Invoice (Invoice
-// Receipts), LR (LR Receipts), and Lorry (Lorry Receipts).
-const PREFERRED_LINKS = [
+// Hisabkitab feature — mobile tab shortcuts, per mode: the Invoice side shows
+// Dashboard, Invoice, Estimate, Payments; the Transport side shows Dashboard,
+// Invoice (Invoice Receipts), LR (LR Receipts), and Lorry (Lorry Receipts).
+const INVOICE_PREFERRED_LINKS = [
+  '/admin/dashboard',
+  '/admin/invoices',
+  '/admin/estimates',
+  '/admin/payments',
+]
+const TRANSPORT_PREFERRED_LINKS = [
   '/admin/dashboard',
   '/admin/invoice-receipts',
   '/admin/lr-receipts',
@@ -77,6 +85,10 @@ const MOBILE_TAB_LABELS: Record<string, string> = {
   '/admin/invoice-receipts': 'Invoice',
   '/admin/lr-receipts': 'LR',
   '/admin/lorry-receipts': 'Lorry',
+  // The Sales and Purchases groups both contain a "Payments" entry, which the
+  // duplicate-name logic below would shorten to the group name ("Sales"); the
+  // tab should say "Payments".
+  '/admin/payments': 'Payments',
 }
 const TAB_COUNT = 4
 
@@ -94,7 +106,10 @@ const tabs = computed<MenuItem[]>(() => {
     return items.slice(0, TAB_COUNT)
   }
 
-  const preferred = PREFERRED_LINKS.map((link) =>
+  const preferredLinks = lrReceiptsEnabled()
+    ? TRANSPORT_PREFERRED_LINKS
+    : INVOICE_PREFERRED_LINKS
+  const preferred = preferredLinks.map((link) =>
     items.find((item) => item.link === link),
   ).filter((item): item is MenuItem => !!item)
 

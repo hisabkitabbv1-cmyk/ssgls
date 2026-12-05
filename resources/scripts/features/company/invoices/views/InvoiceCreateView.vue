@@ -173,13 +173,9 @@
               />
             </BaseInputGroup>
 
-            <!-- Invoice Template Button -->
-            <TemplateSelectButton
-              :store="invoiceStore"
-              store-prop="newInvoice"
-              :is-mark-as-default="isMarkAsDefault"
-            />
-            <SelectTemplateModal />
+            <!-- Hisabkitabb feature v1 changes — the template picker is hidden
+                 on both Transport and Invoice sides; template_name defaults to
+                 the company's default invoice template (or invoice1). -->
           </div>
 
           <!-- Hisabkitabb feature v1 changes — a challan has no visible line
@@ -237,8 +233,6 @@ import {
   DocumentFormActionBar,
   DocumentTotals,
   DocumentNotes,
-  TemplateSelectButton,
-  SelectTemplateModal,
 } from '../../../shared/document-form'
 
 const invoiceStore = useInvoiceStore()
@@ -252,7 +246,6 @@ const { isPhone } = useBreakpoints()
 
 const invoiceValidationScope = 'newInvoice'
 const isSaving = ref<boolean>(false)
-const isMarkAsDefault = ref<boolean>(false)
 const isRecurring = ref<boolean>(false)
 
 // Auto-due-date bookkeeping: tracks whether the user has manually edited the
