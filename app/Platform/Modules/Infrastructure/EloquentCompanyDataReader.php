@@ -11,6 +11,7 @@ use App\Domains\Purchases\Models\ExpenseCategory;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
+use App\Support\Modules\ModuleSwitch;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use InvoiceShelf\Modules\Contracts\Host\CompanyDataReader;
@@ -19,10 +20,15 @@ class EloquentCompanyDataReader implements CompanyDataReader
 {
     public function companyStats(int $companyId, string $startDate, string $endDate): array
     {
+        $billingTypes = $this->billingTypesForCompany($companyId);
+        $countTypes = ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, $companyId)
+            ? [Invoice::TYPE_INVOICE_RECEIPT]
+            : [Invoice::TYPE_INVOICE];
+
         return [
             'invoices' => [
-                'count' => Invoice::query()->where('company_id', $companyId)->where('type', Invoice::TYPE_INVOICE)->whereBetween('invoice_date', [$startDate, $endDate])->count(),
-                'total' => (float) Invoice::query()->where('company_id', $companyId)->whereBetween('invoice_date', [$startDate, $endDate])->sum('total'),
+                'count' => Invoice::query()->where('company_id', $companyId)->whereIn('type', $countTypes)->whereBetween('invoice_date', [$startDate, $endDate])->count(),
+                'total' => (float) Invoice::query()->where('company_id', $companyId)->whereIn('type', $billingTypes)->whereBetween('invoice_date', [$startDate, $endDate])->sum('total'),
             ],
             'payments' => [
                 'count' => Payment::query()->where('company_id', $companyId)->whereBetween('payment_date', [$startDate, $endDate])->count(),
@@ -67,8 +73,8 @@ class EloquentCompanyDataReader implements CompanyDataReader
             'billing_address' => $this->address($customer->billingAddress),
             'shipping_address' => $this->address($customer->shippingAddress),
             'totals' => [
-                'invoice_count' => Invoice::query()->where('company_id', $companyId)->where('customer_id', $customer->id)->where('type', Invoice::TYPE_INVOICE)->count(),
-                'outstanding_amount' => (float) Invoice::query()->where('company_id', $companyId)->where('customer_id', $customer->id)->whereIn('paid_status', ['UNPAID', 'PARTIALLY_PAID'])->sum('due_amount'),
+                'invoice_count' => Invoice::query()->where('company_id', $companyId)->where('customer_id', $customer->id)->whereIn('type', $this->billingTypesForCompany($companyId))->count(),
+                'outstanding_amount' => (float) Invoice::query()->where('company_id', $companyId)->where('customer_id', $customer->id)->whereIn('type', $this->billingTypesForCompany($companyId))->whereIn('paid_status', ['UNPAID', 'PARTIALLY_PAID'])->sum('due_amount'),
             ],
         ];
     }
@@ -104,7 +110,7 @@ class EloquentCompanyDataReader implements CompanyDataReader
             'invoiced_total' => $this->customerInvoiceRanking($companyId, $startDate, $endDate, $limit, 'SUM(total)'),
             'paid_total' => $this->customerPaymentRanking($companyId, $startDate, $endDate, $limit),
             'invoice_count' => $this->customerInvoiceRanking($companyId, $startDate, $endDate, $limit, 'COUNT(*)'),
-            'outstanding_balance' => Invoice::query()->where('company_id', $companyId)->whereNotNull('customer_id')->whereIn('paid_status', ['UNPAID', 'PARTIALLY_PAID'])->selectRaw('customer_id, SUM(due_amount) as metric_value, COUNT(*) as invoice_count')->groupBy('customer_id')->orderByDesc('metric_value')->limit($limit)->get(),
+            'outstanding_balance' => Invoice::query()->where('company_id', $companyId)->whereIn('type', $this->billingTypesForCompany($companyId))->whereNotNull('customer_id')->whereIn('paid_status', ['UNPAID', 'PARTIALLY_PAID'])->selectRaw('customer_id, SUM(due_amount) as metric_value, COUNT(*) as invoice_count')->groupBy('customer_id')->orderByDesc('metric_value')->limit($limit)->get(),
         };
 
         $customers = Customer::query()->where('company_id', $companyId)->whereIn('id', $rows->pluck('customer_id'))->get()->keyBy('id');
@@ -125,7 +131,7 @@ class EloquentCompanyDataReader implements CompanyDataReader
 
     public function findInvoice(int $companyId, string $invoiceNumber): ?array
     {
-        $invoice = Invoice::query()->where('company_id', $companyId)->where('invoice_number', $invoiceNumber)->with(['customer:id,name,email,phone', 'items', 'taxes'])->first();
+        $invoice = Invoice::query()->where('company_id', $companyId)->whereIn('type', $this->billingTypesForCompany($companyId))->where('invoice_number', $invoiceNumber)->with(['customer:id,name,email,phone', 'items', 'taxes'])->first();
 
         if ($invoice === null) {
             return null;
@@ -154,7 +160,7 @@ class EloquentCompanyDataReader implements CompanyDataReader
 
     public function searchInvoices(int $companyId, ?string $query, ?string $status, ?int $customerId, int $limit): array
     {
-        $invoices = Invoice::query()->where('company_id', $companyId)->with('customer:id,name')->latest('invoice_date')->limit($limit);
+        $invoices = Invoice::query()->where('company_id', $companyId)->whereIn('type', $this->billingTypesForCompany($companyId))->with('customer:id,name')->latest('invoice_date')->limit($limit);
 
         if ($query !== null && $query !== '') {
             $invoices->where(fn ($builder) => $builder->where('invoice_number', 'like', "%{$query}%")->orWhere('reference_number', 'like', "%{$query}%"));
@@ -180,7 +186,7 @@ class EloquentCompanyDataReader implements CompanyDataReader
 
     public function overdueInvoices(int $companyId, int $limit): array
     {
-        return Invoice::query()->where('company_id', $companyId)->where('overdue', true)->with('customer:id,name')->orderBy('due_date')->limit($limit)->get()->map(fn (Invoice $invoice): array => $this->invoiceSummary($invoice))->all();
+        return Invoice::query()->where('company_id', $companyId)->whereIn('type', $this->billingTypesForCompany($companyId))->where('overdue', true)->with('customer:id,name')->orderBy('due_date')->limit($limit)->get()->map(fn (Invoice $invoice): array => $this->invoiceSummary($invoice))->all();
     }
 
     public function recentPayments(int $companyId, string $startDate, int $limit): array
@@ -235,7 +241,7 @@ class EloquentCompanyDataReader implements CompanyDataReader
 
     public function rankItems(int $companyId, string $metric, ?string $startDate, ?string $endDate, int $limit): array
     {
-        $items = InvoiceItem::query()->join('invoices', 'invoice_items.invoice_id', '=', 'invoices.id')->where('invoices.company_id', $companyId)->whereNotNull('invoice_items.item_id')->selectRaw('invoice_items.item_id, SUM(invoice_items.quantity) as total_quantity, SUM(invoice_items.total) as total_revenue')->groupBy('invoice_items.item_id')->orderByDesc($metric === 'revenue' ? 'total_revenue' : 'total_quantity')->limit($limit);
+        $items = InvoiceItem::query()->join('invoices', 'invoice_items.invoice_id', '=', 'invoices.id')->where('invoices.company_id', $companyId)->whereIn('invoices.type', $this->billingTypesForCompany($companyId))->whereNotNull('invoice_items.item_id')->selectRaw('invoice_items.item_id, SUM(invoice_items.quantity) as total_quantity, SUM(invoice_items.total) as total_revenue')->groupBy('invoice_items.item_id')->orderByDesc($metric === 'revenue' ? 'total_revenue' : 'total_quantity')->limit($limit);
 
         if ($startDate !== null && $endDate !== null) {
             $items->whereBetween('invoices.invoice_date', [$startDate, $endDate]);
@@ -283,7 +289,7 @@ class EloquentCompanyDataReader implements CompanyDataReader
 
     private function customerInvoiceRanking(int $companyId, ?string $startDate, ?string $endDate, int $limit, string $aggregate): Collection
     {
-        $invoices = Invoice::query()->where('company_id', $companyId)->whereNotNull('customer_id')->selectRaw("customer_id, {$aggregate} as metric_value, COUNT(*) as invoice_count")->groupBy('customer_id')->orderByDesc('metric_value')->limit($limit);
+        $invoices = Invoice::query()->where('company_id', $companyId)->whereIn('type', $this->billingTypesForCompany($companyId))->whereNotNull('customer_id')->selectRaw("customer_id, {$aggregate} as metric_value, COUNT(*) as invoice_count")->groupBy('customer_id')->orderByDesc('metric_value')->limit($limit);
 
         if ($startDate !== null && $endDate !== null) {
             $invoices->whereBetween('invoice_date', [$startDate, $endDate]);
@@ -336,5 +342,15 @@ class EloquentCompanyDataReader implements CompanyDataReader
         }
 
         return $value instanceof Carbon ? $value->toDateString() : substr((string) $value, 0, 10);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function billingTypesForCompany(int $companyId): array
+    {
+        return ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, $companyId)
+            ? [Invoice::TYPE_INVOICE_RECEIPT]
+            : [Invoice::TYPE_INVOICE, Invoice::TYPE_CREDIT_NOTE];
     }
 }

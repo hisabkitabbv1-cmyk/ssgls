@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Modules\AiAssistant\Application\Tools;
 
 use InvoiceShelf\Modules\Contracts\Host\CompanyDataReader;
+use Modules\AiAssistant\Application\Tools\Concerns\FormatsToolMoney;
 use Modules\AiAssistant\Application\Tools\Concerns\ResolvesPeriod;
 
 final class RankTopItemsTool extends AiTool
 {
+    use FormatsToolMoney;
     use ResolvesPeriod;
 
     private const METRICS = ['quantity_sold', 'revenue'];
@@ -55,7 +57,8 @@ final class RankTopItemsTool extends AiTool
         $range = $this->rangeFor($period);
         $start = $range === null ? null : $range[0]->toDateString();
         $end = $range === null ? null : $range[1]->toDateString();
+        $items = $this->formatMoneyFieldsOnList($companyId, $this->data->rankItems($companyId, $metric, $start, $end, $limit), ['revenue']);
 
-        return ['metric' => $metric, 'period' => $period, 'items' => $this->data->rankItems($companyId, $metric, $start, $end, $limit)];
+        return ['metric' => $metric, 'period' => $period, 'items' => $items];
     }
 }

@@ -34,9 +34,23 @@ const fields = computed(() => selectedDriver.value?.config_fields ?? [])
 const hasMaskedKey = computed(() => /[•*]/.test(form.ai_api_key))
 const visibleConfig = computed(() => props.scope === 'admin' || isCustom.value)
 
-watch(() => form.ai_driver, (driver) => {
+watch(() => form.ai_driver, (driver, previousDriver) => {
+  const previous = drivers.value.find((item) => item.value === previousDriver)
   const selected = drivers.value.find((item) => item.value === driver)
-  if (selected?.default_base_url && !form.ai_base_url) form.ai_base_url = selected.default_base_url
+  if (!selected) return
+
+  if (selected.default_base_url && (!form.ai_base_url || form.ai_base_url === previous?.default_base_url)) {
+    form.ai_base_url = selected.default_base_url
+  }
+
+  const previousModels = new Set((previous?.suggested_models ?? []).map((model) => model.value))
+  const nextModels = selected.suggested_models ?? []
+  if (nextModels.length > 0 && (!form.ai_chat_model || previousModels.has(form.ai_chat_model))) {
+    form.ai_chat_model = nextModels[0].value
+  }
+  if (nextModels.length > 0 && (!form.ai_text_generation_model || previousModels.has(form.ai_text_generation_model))) {
+    form.ai_text_generation_model = nextModels[1]?.value ?? nextModels[0].value
+  }
 })
 
 onMounted(() => { void load() })

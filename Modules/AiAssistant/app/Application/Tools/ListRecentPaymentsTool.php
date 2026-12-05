@@ -6,9 +6,12 @@ namespace Modules\AiAssistant\Application\Tools;
 
 use Carbon\Carbon;
 use InvoiceShelf\Modules\Contracts\Host\CompanyDataReader;
+use Modules\AiAssistant\Application\Tools\Concerns\FormatsToolMoney;
 
 final class ListRecentPaymentsTool extends AiTool
 {
+    use FormatsToolMoney;
+
     private const DEFAULT_DAYS = 30;
 
     private const MAX_DAYS = 365;
@@ -44,7 +47,19 @@ final class ListRecentPaymentsTool extends AiTool
         $days = min((int) ($arguments['days'] ?? self::DEFAULT_DAYS), self::MAX_DAYS);
         $limit = min((int) ($arguments['limit'] ?? self::DEFAULT_LIMIT), self::MAX_LIMIT);
         $since = Carbon::now()->subDays($days)->startOfDay()->toDateString();
+        $payments = $this->formatMoneyFieldsOnList(
+            $companyId,
+            $this->data->recentPayments($companyId, $since, $limit),
+            ['amount', 'allocated_amount', 'unallocated_amount'],
+        );
 
-        return ['since' => $since, 'payments' => $this->data->recentPayments($companyId, $since, $limit)];
+        foreach ($payments as &$payment) {
+            if (isset($payment['allocations']) && is_array($payment['allocations'])) {
+                $payment['allocations'] = $this->formatMoneyFieldsOnList($companyId, $payment['allocations'], ['amount']);
+            }
+        }
+        unset($payment);
+
+        return ['since' => $since, 'payments' => $payments];
     }
 }

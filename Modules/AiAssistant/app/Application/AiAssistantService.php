@@ -2,10 +2,13 @@
 
 namespace Modules\AiAssistant\Application;
 
+use App\Domains\Accounts\Models\Company;
+use App\Domains\Accounts\Models\User;
 use Carbon\Carbon;
 use InvalidArgumentException;
 use InvoiceShelf\Modules\Ai\Data\AiChatResponse;
 use InvoiceShelf\Modules\Ai\Exceptions\AiException;
+use Modules\AiAssistant\Application\CompanyData\MoneyPresenter;
 use Modules\AiAssistant\Models\AiConversation;
 use Modules\AiAssistant\Models\AiMessage;
 use Modules\AiAssistant\Prompting\PromptLoader;
@@ -14,14 +17,9 @@ use Throwable;
 /**
  * Orchestrates a single turn of the chat assistant.
  *
- * The public surface is `chat(conversation, userMessage)` — it persists the
- * user's message, runs the LLM → tool-calls → LLM loop until the model emits
- * a plain-text reply (or we hit the hard cap), persists everything along the
- * way, and returns the final assistant AiMessage.
- *
- * Per-phase-2 plan this is NON-STREAMING: the caller waits for the final
- * response. Streaming is a future polish refactor — the storage shape and
- * return type will be the same.
+ * `chat()` runs non-streaming and returns the final AiMessage.
+ * `chatStream()` runs the same loop while emitting SSE-friendly events
+ * (`conversation`, `status`, `delta`) as tool calls and tokens progress.
  */
 class AiAssistantService
 {
@@ -34,6 +32,8 @@ class AiAssistantService
     public function __construct(
         private readonly AiConfigurationService $aiConfiguration,
         private readonly AiToolRegistry $toolRegistry,
+        private readonly ?CompanyModeResolver $modeResolver = null,
+        private readonly ?MoneyPresenter $money = null,
     ) {}
 
     /**
@@ -49,13 +49,33 @@ class AiAssistantService
     }
 
     /**
-     * Process one user message within an existing conversation.
+     * Process one user message within an existing conversation (non-streaming).
      *
-     * Returns the final assistant AiMessage that should be shown to the user.
-     *
-     * @throws AiException When AI is disabled or the driver call fails unrecoverably.
+     * @throws AiException When AI is disabled or the driver setup is invalid.
      */
     public function chat(AiConversation $conversation, string $userMessage): AiMessage
+    {
+        return $this->runChatTurn($conversation, $userMessage);
+    }
+
+    /**
+     * Process one user message while streaming status and text deltas via $onEvent.
+     *
+     * @param  callable(string, array<string, mixed>): void  $onEvent
+     *
+     * @throws AiException When AI is disabled or the driver setup is invalid.
+     */
+    public function chatStream(AiConversation $conversation, string $userMessage, callable $onEvent): AiMessage
+    {
+        return $this->runChatTurn($conversation, $userMessage, $onEvent);
+    }
+
+    /**
+     * @param  (callable(string, array<string, mixed>): void)|null  $onEvent
+     *
+     * @throws AiException
+     */
+    private function runChatTurn(AiConversation $conversation, string $userMessage, ?callable $onEvent = null): AiMessage
     {
         $driver = $this->aiConfiguration->makeDriver($conversation->company_id);
 
@@ -83,7 +103,7 @@ class AiAssistantService
         }
 
         // Persist the user's message first so it shows even if the LLM call fails.
-        $userRow = AiMessage::create([
+        AiMessage::create([
             'conversation_id' => $conversation->id,
             'role' => AiMessage::ROLE_USER,
             'content' => $userMessage,
@@ -91,24 +111,63 @@ class AiAssistantService
 
         $conversation->touch();  // bump updated_at for "recent" ordering
 
+        if ($onEvent !== null) {
+            $onEvent('conversation', [
+                'conversation' => $conversation->only(['id', 'title', 'model', 'updated_at']),
+            ]);
+        }
+
         $messages = $this->buildMessagesPayload($conversation);
         $tools = $this->toolRegistry->schemas($conversation->user_id, $conversation->company_id);
 
         for ($iteration = 0; $iteration < self::MAX_TOOL_ITERATIONS; $iteration++) {
+            $streamedText = '';
+
             try {
-                $response = $driver->chatCompletion($messages, $model, $tools);
+                if ($onEvent !== null && method_exists($driver, 'chatCompletionStream')) {
+                    $response = $driver->chatCompletionStream(
+                        $messages,
+                        $model,
+                        $tools,
+                        function (string $chunk) use ($onEvent, &$streamedText): void {
+                            $streamedText .= $chunk;
+                            $onEvent('delta', ['content' => $chunk]);
+                        },
+                    );
+                } else {
+                    $response = $driver->chatCompletion($messages, $model, $tools);
+                    if ($onEvent !== null && ! $response->hasToolCalls() && ($response->message ?? '') !== '') {
+                        $onEvent('delta', ['content' => (string) $response->message]);
+                    }
+                }
             } catch (AiException $e) {
+                $errorText = $streamedText !== ''
+                    ? $streamedText."\n\nError: {$e->getMessage()}"
+                    : "Error: {$e->getMessage()}";
+
+                if ($onEvent !== null) {
+                    $onEvent('delta', [
+                        'content' => $streamedText !== '' ? "\n\nError: {$e->getMessage()}" : $errorText,
+                    ]);
+                }
+
                 // Persist the error as an assistant message so the UI can render it.
                 return AiMessage::create([
                     'conversation_id' => $conversation->id,
                     'role' => AiMessage::ROLE_ASSISTANT,
-                    'content' => "Error: {$e->getMessage()}",
+                    'content' => $errorText,
                     'model' => $model,
                 ]);
             }
 
             // Tool calls requested → execute each, append their results, loop.
             if ($response->hasToolCalls()) {
+                if ($onEvent !== null) {
+                    $onEvent('status', [
+                        'message' => $this->formatToolStatus($response->toolCalls),
+                    ]);
+                }
+
                 $this->persistAssistantToolCallTurn($conversation, $response, $model);
                 $messages[] = $this->assistantToolCallMessage($response);
 
@@ -136,6 +195,10 @@ class AiAssistantService
                     ];
                 }
 
+                if ($onEvent !== null) {
+                    $onEvent('status', ['message' => 'Drafting response…']);
+                }
+
                 // Loop — the LLM will receive the tool results on the next iteration.
                 continue;
             }
@@ -151,13 +214,35 @@ class AiAssistantService
             ]);
         }
 
+        $fallbackText = 'The assistant could not complete this request within the tool-call budget. Please try rephrasing.';
+        if ($onEvent !== null) {
+            $onEvent('delta', ['content' => $fallbackText]);
+        }
+
         // Exceeded the loop cap.
         return AiMessage::create([
             'conversation_id' => $conversation->id,
             'role' => AiMessage::ROLE_ASSISTANT,
-            'content' => 'The assistant could not complete this request within the tool-call budget. Please try rephrasing.',
+            'content' => $fallbackText,
             'model' => $model,
         ]);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $toolCalls
+     */
+    private function formatToolStatus(array $toolCalls): string
+    {
+        $names = array_values(array_unique(array_filter(array_map(
+            static fn (array $call): string => str_replace('_', ' ', (string) ($call['name'] ?? '')),
+            $toolCalls,
+        ))));
+
+        if ($names === []) {
+            return 'Running tools…';
+        }
+
+        return 'Checking '.implode(', ', array_slice($names, 0, 2)).'…';
     }
 
     /**
@@ -209,16 +294,7 @@ class AiAssistantService
 
         if ($msg->role === AiMessage::ROLE_ASSISTANT && $msg->tool_calls) {
             $base['content'] = $msg->content;
-            $base['tool_calls'] = array_map(function (array $call): array {
-                return [
-                    'id' => $call['id'] ?? '',
-                    'type' => 'function',
-                    'function' => [
-                        'name' => $call['name'] ?? '',
-                        'arguments' => json_encode($call['arguments'] ?? [], JSON_UNESCAPED_UNICODE),
-                    ],
-                ];
-            }, $msg->tool_calls);
+            $base['tool_calls'] = $this->formatOutgoingToolCalls($msg->tool_calls);
 
             return $base;
         }
@@ -237,9 +313,25 @@ class AiAssistantService
      */
     protected function buildSystemPrompt(AiConversation $conversation): string
     {
-        return PromptLoader::load('chat-system', [
-            'user_name' => 'the current user',
-            'company_name' => 'the current company',
+        $isTransport = ($this->modeResolver ?? new CompanyModeResolver)->isTransport($conversation->company_id);
+        $template = $isTransport ? 'chat-system-transport' : 'chat-system-invoice';
+
+        $userName = 'the current user';
+        $companyName = 'the current company';
+
+        try {
+            $userName = User::query()->whereKey($conversation->user_id)->value('name') ?: $userName;
+            $companyName = Company::query()->whereKey($conversation->company_id)->value('name') ?: $companyName;
+        } catch (Throwable) {
+        }
+
+        $currencyMeta = ($this->money ?? new MoneyPresenter)->currencyMeta($conversation->company_id);
+        $currency = trim(($currencyMeta['code'] ?? '').' '.($currencyMeta['symbol'] ?? '')) ?: 'company currency';
+
+        return PromptLoader::load($template, [
+            'user_name' => (string) $userName,
+            'company_name' => (string) $companyName,
+            'currency' => $currency,
             'today' => Carbon::now()->toDateString(),
         ]);
     }
@@ -273,17 +365,37 @@ class AiAssistantService
         return [
             'role' => 'assistant',
             'content' => $response->message,
-            'tool_calls' => array_map(function (array $call): array {
-                return [
-                    'id' => $call['id'] ?? '',
-                    'type' => 'function',
-                    'function' => [
-                        'name' => $call['name'] ?? '',
-                        'arguments' => json_encode($call['arguments'] ?? [], JSON_UNESCAPED_UNICODE),
-                    ],
-                ];
-            }, $response->toolCalls),
+            'tool_calls' => $this->formatOutgoingToolCalls($response->toolCalls),
         ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $toolCalls
+     * @return list<array<string, mixed>>
+     */
+    private function formatOutgoingToolCalls(array $toolCalls): array
+    {
+        return array_map(static function (array $call): array {
+            $args = $call['arguments'] ?? [];
+            $encodedArgs = $args === []
+                ? '{}'
+                : json_encode($args, JSON_UNESCAPED_UNICODE);
+
+            $formatted = [
+                'id' => $call['id'] ?? '',
+                'type' => 'function',
+                'function' => [
+                    'name' => $call['name'] ?? '',
+                    'arguments' => $encodedArgs,
+                ],
+            ];
+
+            if (isset($call['extra_content']) && is_array($call['extra_content'])) {
+                $formatted['extra_content'] = $call['extra_content'];
+            }
+
+            return $formatted;
+        }, $toolCalls);
     }
 
     /**

@@ -5,10 +5,19 @@ declare(strict_types=1);
 namespace Modules\AiAssistant\Application\Tools;
 
 use InvoiceShelf\Modules\Contracts\Host\CompanyDataReader;
+use Modules\AiAssistant\Application\CompanyModeResolver;
+use Modules\AiAssistant\Application\Tools\Concerns\FormatsToolMoney;
 
 final class ListOverdueInvoicesTool extends AiTool
 {
+    use FormatsToolMoney;
+
     public function __construct(private readonly CompanyDataReader $data) {}
+
+    public function modes(): array
+    {
+        return [CompanyModeResolver::MODE_INVOICE];
+    }
 
     public function name(): string
     {
@@ -33,7 +42,12 @@ final class ListOverdueInvoicesTool extends AiTool
     public function execute(array $arguments, int $companyId, int $userId): mixed
     {
         $invoices = $this->data->overdueInvoices($companyId, 100);
+        $totalMinor = (float) array_sum(array_map(static fn (array $invoice): float => (float) ($invoice['due_amount'] ?? 0), $invoices));
 
-        return ['count' => count($invoices), 'total_outstanding' => (float) array_sum(array_map(static fn (array $invoice): float => (float) ($invoice['due_amount'] ?? 0), $invoices)), 'invoices' => $invoices];
+        return [
+            'count' => count($invoices),
+            'total_outstanding' => $this->moneyValue($companyId, $totalMinor),
+            'invoices' => $this->formatMoneyFieldsOnList($companyId, $invoices, ['total', 'due_amount']),
+        ];
     }
 }

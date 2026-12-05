@@ -5,15 +5,23 @@ declare(strict_types=1);
 namespace Modules\AiAssistant\Application\Tools;
 
 use InvoiceShelf\Modules\Contracts\Host\CompanyDataReader;
+use Modules\AiAssistant\Application\CompanyData\SalesDocumentReader;
+use Modules\AiAssistant\Application\CompanyModeResolver;
+use Modules\AiAssistant\Application\Tools\Concerns\FormatsToolMoney;
 use Modules\AiAssistant\Application\Tools\Concerns\ResolvesPeriod;
 
 final class GetCompanyStatsTool extends AiTool
 {
+    use FormatsToolMoney;
     use ResolvesPeriod;
 
     private const PERIODS = ['today', 'this_week', 'this_month', 'last_month', 'this_quarter', 'this_year', 'last_year'];
 
-    public function __construct(private readonly CompanyDataReader $data) {}
+    public function __construct(
+        private readonly CompanyDataReader $data,
+        private readonly ?SalesDocumentReader $salesReader = null,
+        private readonly ?CompanyModeResolver $modeResolver = null,
+    ) {}
 
     public function name(): string
     {
@@ -22,7 +30,7 @@ final class GetCompanyStatsTool extends AiTool
 
     public function description(): string
     {
-        return "Aggregate stats for the current company over a named time period: invoice count and total, payment count and total, expense count and total. Use this for 'how much did we earn/spend' questions.";
+        return "Aggregate stats for the current company over a named time period: billed sales/receipts, payments, and expenses (plus LR/lorry/quotation counts in Transport mode). Use this for 'how much did we earn/spend' questions.";
     }
 
     public function parameterSchema(): array
@@ -43,7 +51,27 @@ final class GetCompanyStatsTool extends AiTool
         }
 
         [$start, $end] = $this->rangeFor($period);
+        $startStr = $start->toDateString();
+        $endStr = $end->toDateString();
 
-        return ['period' => $period, 'start' => $start->toDateString(), 'end' => $end->toDateString(), ...$this->data->companyStats($companyId, $start->toDateString(), $end->toDateString())];
+        $isTransport = $this->modeResolver?->isTransport($companyId) ?? false;
+        if ($isTransport && $this->salesReader !== null) {
+            return [
+                'mode' => CompanyModeResolver::MODE_TRANSPORT,
+                'period' => $period,
+                'start' => $startStr,
+                'end' => $endStr,
+                ...$this->salesReader->transportStats($companyId, $startStr, $endStr),
+            ];
+        }
+
+        $stats = $this->data->companyStats($companyId, $startStr, $endStr);
+        foreach (['invoices', 'payments', 'expenses'] as $bucket) {
+            if (isset($stats[$bucket]['total']) && ! is_array($stats[$bucket]['total'])) {
+                $stats[$bucket]['total'] = $this->moneyValue($companyId, $stats[$bucket]['total']);
+            }
+        }
+
+        return ['period' => $period, 'start' => $startStr, 'end' => $endStr, ...$stats];
     }
 }

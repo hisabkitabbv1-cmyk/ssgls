@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Modules\AiAssistant\Application\Tools;
 
 use InvoiceShelf\Modules\Contracts\Host\CompanyDataReader;
+use Modules\AiAssistant\Application\Tools\Concerns\FormatsToolMoney;
 use Modules\AiAssistant\Application\Tools\Concerns\ResolvesPeriod;
 
 final class RankExpenseCategoriesTool extends AiTool
 {
+    use FormatsToolMoney;
     use ResolvesPeriod;
 
     private const DEFAULT_LIMIT = 10;
@@ -48,7 +50,8 @@ final class RankExpenseCategoriesTool extends AiTool
         $range = $this->rangeFor($period);
         $start = $range === null ? null : $range[0]->toDateString();
         $end = $range === null ? null : $range[1]->toDateString();
+        $categories = $this->formatMoneyFieldsOnList($companyId, $this->data->rankExpenseCategories($companyId, $start, $end, $limit), ['total_amount']);
 
-        return ['period' => $period, 'categories' => $this->data->rankExpenseCategories($companyId, $start, $end, $limit)];
+        return ['period' => $period, 'categories' => $categories];
     }
 }

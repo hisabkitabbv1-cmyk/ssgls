@@ -2,8 +2,11 @@
 
 namespace Modules\AiAssistant\Application;
 
+use App\Domains\Accounts\Models\Company;
 use InvoiceShelf\Modules\Ai\Exceptions\AiException;
+use Modules\AiAssistant\Application\CompanyData\MoneyPresenter;
 use Modules\AiAssistant\Prompting\PromptLoader;
+use Throwable;
 
 /**
  * Stateless one-shot text generation for the WYSIWYG popup.
@@ -25,6 +28,8 @@ class AiTextGenerationService
 {
     public function __construct(
         private readonly AiConfigurationService $aiConfiguration,
+        private readonly ?CompanyModeResolver $modeResolver = null,
+        private readonly ?MoneyPresenter $money = null,
     ) {}
 
     /**
@@ -56,7 +61,7 @@ class AiTextGenerationService
             throw new AiException('No text generation model configured', 'missing_model');
         }
 
-        $fullPrompt = $this->buildPrompt($prompt, $context);
+        $fullPrompt = $this->buildPrompt($prompt, $context, $companyId);
 
         return trim($driver->textCompletion($fullPrompt, $model));
     }
@@ -72,9 +77,29 @@ class AiTextGenerationService
      * The conditional context + instruction appending stays here because it
      * has different structure depending on whether `context` is present.
      */
-    protected function buildPrompt(string $prompt, ?string $context): string
+    protected function buildPrompt(string $prompt, ?string $context, ?int $companyId = null): string
     {
-        $system = PromptLoader::load('text-generation');
+        $isTransport = $companyId !== null && ($this->modeResolver ?? new CompanyModeResolver)->isTransport($companyId);
+        $workspaceMode = $isTransport ? 'HisabKitabb Transport (LR Receipts, Lorry Challans, Invoice Receipts, Quotations)' : 'HisabKitabb Invoice (Invoices, Estimates, Payments)';
+
+        $companyName = 'the current company';
+        $currency = 'company currency';
+
+        if ($companyId !== null) {
+            try {
+                $companyName = Company::query()->whereKey($companyId)->value('name') ?: $companyName;
+            } catch (Throwable) {
+            }
+
+            $meta = ($this->money ?? new MoneyPresenter)->currencyMeta($companyId);
+            $currency = trim(($meta['code'] ?? '').' '.($meta['symbol'] ?? '')) ?: $currency;
+        }
+
+        $system = PromptLoader::load('text-generation', [
+            'company_name' => (string) $companyName,
+            'workspace_mode' => $workspaceMode,
+            'currency' => $currency,
+        ]);
 
         if ($context !== null && trim($context) !== '') {
             return $system."\n\n"

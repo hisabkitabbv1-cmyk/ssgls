@@ -86,6 +86,16 @@ abstract class AiTool
     abstract public function requiredAbility(): ?array;
 
     /**
+     * Company modes this tool applies to: `'invoice'` and/or `'transport'`.
+     *
+     * @return list<string>
+     */
+    public function modes(): array
+    {
+        return ['invoice', 'transport'];
+    }
+
+    /**
      * Convert this tool into an OpenAI-style tools array entry.
      *
      * @return array<string, mixed>

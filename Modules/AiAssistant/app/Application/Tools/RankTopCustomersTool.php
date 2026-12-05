@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Modules\AiAssistant\Application\Tools;
 
 use InvoiceShelf\Modules\Contracts\Host\CompanyDataReader;
+use Modules\AiAssistant\Application\Tools\Concerns\FormatsToolMoney;
 use Modules\AiAssistant\Application\Tools\Concerns\ResolvesPeriod;
 
 final class RankTopCustomersTool extends AiTool
 {
+    use FormatsToolMoney;
     use ResolvesPeriod;
 
     private const METRICS = ['invoiced_total', 'paid_total', 'invoice_count', 'outstanding_balance'];
@@ -55,7 +57,12 @@ final class RankTopCustomersTool extends AiTool
         $range = $metric === 'outstanding_balance' ? null : $this->rangeFor($period);
         $start = $range === null ? null : $range[0]->toDateString();
         $end = $range === null ? null : $range[1]->toDateString();
+        $customers = $this->data->rankCustomers($companyId, $metric, $start, $end, $limit);
 
-        return ['metric' => $metric, 'period' => $metric === 'outstanding_balance' ? 'current' : $period, 'customers' => $this->data->rankCustomers($companyId, $metric, $start, $end, $limit)];
+        if ($metric !== 'invoice_count') {
+            $customers = $this->formatMoneyFieldsOnList($companyId, $customers, ['metric_value']);
+        }
+
+        return ['metric' => $metric, 'period' => $metric === 'outstanding_balance' ? 'current' : $period, 'customers' => $customers];
     }
 }

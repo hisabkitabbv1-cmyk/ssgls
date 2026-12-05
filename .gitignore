@@ -1,6 +1,7 @@
 /Modules/*
 # HisabKitab feature — track the LrReceipts module
 !/Modules/LrReceipts
+!/Modules/AiAssistant
 /node_modules
 /public/storage
 /public/hot

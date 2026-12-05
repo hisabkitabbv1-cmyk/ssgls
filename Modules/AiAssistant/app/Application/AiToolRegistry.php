@@ -14,8 +14,11 @@ final class AiToolRegistry
     private array $tools = [];
 
     /** @param list<AiTool> $tools */
-    public function __construct(private readonly ModuleAuthorization $authorization, array $tools = [])
-    {
+    public function __construct(
+        private readonly ModuleAuthorization $authorization,
+        array $tools = [],
+        private readonly ?CompanyModeResolver $modeResolver = null,
+    ) {
         foreach ($tools as $tool) {
             $this->register($tool);
         }
@@ -48,8 +51,26 @@ final class AiToolRegistry
 
     private function allowed(AiTool $tool, int $userId, int $companyId): bool
     {
+        $mode = $this->resolveMode($companyId);
+        if (! in_array($mode, $tool->modes(), true)) {
+            return false;
+        }
+
         $required = $tool->requiredAbility();
 
         return $required === null || $this->authorization->allows($userId, $companyId, $required[0], $required[1]);
+    }
+
+    private function resolveMode(int $companyId): string
+    {
+        if ($this->modeResolver !== null) {
+            return $this->modeResolver->modeFor($companyId);
+        }
+
+        if (function_exists('app') && app()->bound(CompanyModeResolver::class)) {
+            return app(CompanyModeResolver::class)->modeFor($companyId);
+        }
+
+        return CompanyModeResolver::MODE_INVOICE;
     }
 }

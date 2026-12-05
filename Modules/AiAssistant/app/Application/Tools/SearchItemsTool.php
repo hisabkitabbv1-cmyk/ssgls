@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Modules\AiAssistant\Application\Tools;
 
 use InvoiceShelf\Modules\Contracts\Host\CompanyDataReader;
+use Modules\AiAssistant\Application\Tools\Concerns\FormatsToolMoney;
 
 final class SearchItemsTool extends AiTool
 {
+    use FormatsToolMoney;
+
     private const DEFAULT_LIMIT = 10;
 
     private const MAX_LIMIT = 50;
@@ -37,7 +40,8 @@ final class SearchItemsTool extends AiTool
     public function execute(array $arguments, int $companyId, int $userId): mixed
     {
         $limit = min((int) ($arguments['limit'] ?? self::DEFAULT_LIMIT), self::MAX_LIMIT);
+        $items = $this->data->searchItems($companyId, empty($arguments['query']) ? null : (string) $arguments['query'], $limit);
 
-        return ['items' => $this->data->searchItems($companyId, empty($arguments['query']) ? null : (string) $arguments['query'], $limit)];
+        return ['items' => $this->formatMoneyFieldsOnList($companyId, $items, ['price'])];
     }
 }

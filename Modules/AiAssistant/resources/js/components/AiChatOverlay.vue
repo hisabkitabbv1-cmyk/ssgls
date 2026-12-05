@@ -31,10 +31,21 @@ watch(() => props.enabled, (enabled) => {
   }
 })
 
-watch(() => chat.messages.value.length, async () => {
-  await nextTick()
-  if (messagesEl.value) messagesEl.value.scrollTop = messagesEl.value.scrollHeight
-})
+watch(
+  () => [
+    chat.messages.value.length,
+    chat.messages.value[chat.messages.value.length - 1]?.content?.length ?? 0,
+    chat.statusMessage.value,
+  ],
+  async ([count], [prevCount]) => {
+    await nextTick()
+    if (!messagesEl.value) return
+    const distanceFromBottom = messagesEl.value.scrollHeight - messagesEl.value.scrollTop - messagesEl.value.clientHeight
+    if (count !== prevCount || distanceFromBottom < 180) {
+      messagesEl.value.scrollTop = messagesEl.value.scrollHeight
+    }
+  },
+)
 
 function close(): void {
   open.value = false
@@ -154,16 +165,23 @@ function renderedAssistantMessage(content: string | null): string {
           </div>
           <article v-for="message in chat.messages.value" :key="message.id" class="flex" :class="message.role === 'user' ? 'justify-end' : 'justify-start'">
             <p v-if="message.role === 'user'" class="max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-primary-500 px-4 py-2 text-sm text-white">{{ message.content }}</p>
-            <!-- eslint-disable-next-line vue/no-v-html -- AI Markdown is sanitized with DOMPurify before rendering. -->
-            <div v-else class="max-w-[85%] break-words rounded-lg bg-surface-tertiary px-4 py-2 text-sm text-body [&_a]:text-primary-500 [&_a]:underline [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-3 [&_pre]:mt-3 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-surface [&_pre]:p-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5" v-html="renderedAssistantMessage(message.content)" />
+            <div v-else class="max-w-[85%] break-words rounded-lg bg-surface-tertiary px-4 py-2 text-sm text-body">
+              <!-- eslint-disable-next-line vue/no-v-html -- AI Markdown is sanitized with DOMPurify before rendering. -->
+              <div class="[&_a]:text-primary-500 [&_a]:underline [&_code]:rounded [&_code]:bg-surface [&_code]:px-1 [&_code]:py-0.5 [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-3 [&_pre]:mt-3 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-surface [&_pre]:p-3 [&_table]:mt-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-line-default [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-line-default [&_th]:bg-surface [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5" v-html="renderedAssistantMessage(message.content)" />
+              <span v-if="chat.streamingMessageId.value === message.id" class="mt-1 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-primary-500 align-middle" aria-hidden="true" />
+            </div>
           </article>
-          <div v-if="chat.isSending.value" class="inline-flex rounded-lg bg-surface-tertiary px-4 py-2 text-sm italic text-muted">Thinking…</div>
+          <div v-if="chat.isSending.value && chat.streamingMessageId.value === null" class="inline-flex items-center gap-2 rounded-lg bg-surface-tertiary px-4 py-2 text-sm italic text-muted">
+            <span class="h-2 w-2 animate-pulse rounded-full bg-primary-500" aria-hidden="true" />
+            <span>{{ chat.statusMessage.value }}</span>
+          </div>
           <p v-if="chat.lastError.value" class="rounded bg-alert-error-bg p-3 text-xs text-alert-error-text">{{ chat.lastError.value }}</p>
         </main>
 
         <form class="flex items-end gap-2 border-t border-line-default p-3" @submit.prevent="send">
           <textarea v-model="prompt" rows="2" class="min-h-11 flex-1 resize-none rounded-md border border-line-default bg-surface px-3 py-2 text-sm text-body outline-none focus:ring-1 focus:ring-primary-500" placeholder="Ask about your business…" :disabled="!enabled || chat.isSending.value" @keydown="onPromptKeydown" />
-          <button type="submit" class="rounded-md bg-btn-primary px-3 py-2 text-sm font-medium text-white hover:bg-btn-primary-hover disabled:cursor-not-allowed disabled:opacity-50" :disabled="!enabled || chat.isSending.value || !prompt.trim()">{{ chat.isSending.value ? 'Sending…' : 'Send' }}</button>
+          <button v-if="chat.isSending.value" type="button" class="rounded-md border border-line-strong bg-surface-secondary px-3 py-2 text-sm font-medium text-heading hover:bg-hover" @click="chat.stopStreaming">Stop</button>
+          <button v-else type="submit" class="rounded-md bg-btn-primary px-3 py-2 text-sm font-medium text-white hover:bg-btn-primary-hover disabled:cursor-not-allowed disabled:opacity-50" :disabled="!enabled || !prompt.trim()">Send</button>
         </form>
       </section>
     </aside>
