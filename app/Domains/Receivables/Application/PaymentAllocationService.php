@@ -1,4 +1,6 @@
 <?php
+// HisabKitab feature — this file carries HisabKitab changes.
+
 
 namespace App\Domains\Receivables\Application;
 
@@ -6,6 +8,7 @@ use App\Domains\Receivables\Contracts\InvoiceBalanceUpdater;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Sales\Models\Invoice;
+use App\Support\Modules\ModuleSwitch;
 use App\Support\MoneyConversion;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +46,9 @@ class PaymentAllocationService
     {
         DB::transaction(function () use ($companyId, $customerId, $allocations): void {
             $this->assertCreditRows($allocations);
+            // HisabKitab feature — TDS columns are a Transport-side concept.
+            $tdsEnabled = ModuleSwitch::lrReceipts($companyId);
+
 
             $paymentIds = collect($allocations)->pluck('payment_id')->map(fn ($id) => (int) $id)->unique()->sort()->values();
             $invoiceIds = collect($allocations)->pluck('invoice_id')->map(fn ($id) => (int) $id)->unique()->sort()->values();
@@ -82,14 +88,14 @@ class PaymentAllocationService
                     ->map(fn (PaymentAllocation $allocation) => [
                         'invoice_id' => (int) $allocation->invoice_id,
                         'amount' => (int) $allocation->amount,
-                        'tds_amount' => (int) ($allocation->tds_amount ?? 0),
+                        'tds_amount' => $tdsEnabled ? (int) ($allocation->tds_amount ?? 0) : 0,
                     ]);
                 $extra = collect($allocations)
                     ->where('payment_id', $payment->id)
                     ->map(fn (array $allocation) => [
                         'invoice_id' => (int) $allocation['invoice_id'],
                         'amount' => (int) $allocation['amount'],
-                        'tds_amount' => (int) ($allocation['tds_amount'] ?? 0),
+                        'tds_amount' => $tdsEnabled ? (int) ($allocation['tds_amount'] ?? 0) : 0,
                     ]);
 
                 $target = $existing->concat($extra)
@@ -109,8 +115,13 @@ class PaymentAllocationService
 
     private function replaceLocked(Payment $payment, array $allocations, bool $invoicesAlreadyLocked = false): void
     {
-        $allocations = $this->normaliseAllocations($allocations);
-        $this->assertAllocationTotal($payment, $allocations);
+        // HisabKitab feature — TDS semantics exist only on the Transport side
+        // of the master switch; a company on the vanilla (Invoice) side runs
+        // upstream's allocation math with tds pinned to zero.
+        $tdsEnabled = ModuleSwitch::lrReceipts((int) $payment->company_id);
+
+        $allocations = $this->normaliseAllocations($allocations, $tdsEnabled);
+        $this->assertAllocationTotal($payment, $allocations, $tdsEnabled);
 
         $oldInvoiceIds = $payment->allocations()->pluck('invoice_id');
         $invoiceIds = collect($allocations)->pluck('invoice_id')->unique()->sort()->values();
@@ -155,7 +166,7 @@ class PaymentAllocationService
         }
     }
 
-    private function normaliseAllocations(array $allocations): array
+    private function normaliseAllocations(array $allocations, bool $tdsEnabled): array
     {
         $invoiceIds = collect($allocations)->pluck('invoice_id');
 
@@ -166,7 +177,7 @@ class PaymentAllocationService
         }
 
         $normalised = collect($allocations)
-            ->map(function (array $allocation): array {
+            ->map(function (array $allocation) use ($tdsEnabled): array {
                 if (! array_key_exists('invoice_id', $allocation) || ! array_key_exists('amount', $allocation)) {
                     throw ValidationException::withMessages([
                         'allocations' => ['payment_allocation_invalid'],
@@ -179,7 +190,7 @@ class PaymentAllocationService
                     ]);
                 }
 
-                $tdsAmount = isset($allocation['tds_amount']) && $this->isInteger($allocation['tds_amount'])
+                $tdsAmount = $tdsEnabled && isset($allocation['tds_amount']) && $this->isInteger($allocation['tds_amount'])
                     ? (int) $allocation['tds_amount']
                     : 0;
 
@@ -194,11 +205,13 @@ class PaymentAllocationService
             ->all();
 
         foreach ($normalised as $allocation) {
-            if (
-                $allocation['invoice_id'] < 1
-                || $allocation['amount'] < 0
-                || $allocation['tds_amount'] < 0
-                || ($allocation['amount'] + $allocation['tds_amount']) < 1
+            if ($tdsEnabled
+                ? ($allocation['invoice_id'] < 1
+                    || $allocation['amount'] < 0
+                    || $allocation['tds_amount'] < 0
+                    || ($allocation['amount'] + $allocation['tds_amount']) < 1)
+                // Upstream: every allocation row must carry at least one unit.
+                : ($allocation['invoice_id'] < 1 || $allocation['amount'] < 1)
             ) {
                 throw ValidationException::withMessages([
                     'allocations' => ['payment_allocation_invalid'],
@@ -209,7 +222,7 @@ class PaymentAllocationService
         return $normalised;
     }
 
-    private function assertAllocationTotal(Payment $payment, array $allocations): void
+    private function assertAllocationTotal(Payment $payment, array $allocations, bool $tdsEnabled): void
     {
         if ((int) $payment->amount < 1) {
             throw ValidationException::withMessages([
@@ -226,6 +239,10 @@ class PaymentAllocationService
                 'allocations' => ['payment_allocation_exceeds_payment_amount'],
             ]);
         }
+        if (! $tdsEnabled) {
+            return;
+        }
+
 
         $paymentTds = (int) ($payment->tds_amount ?? 0);
         $totalAllocatedTds = (int) collect($allocations)->sum('tds_amount');
@@ -257,15 +274,21 @@ class PaymentAllocationService
                 'allocations' => ['payment_allocation_invoice_not_payable'],
             ]);
         }
+        // HisabKitab feature — on the vanilla side only the bank amounts
+        // count toward an invoice's balance; TDS columns are Transport-side.
+        $tdsEnabled = ModuleSwitch::lrReceipts((int) $payment->company_id);
+
 
         $allocatedByOtherPayments = (int) PaymentAllocation::query()
             ->where('invoice_id', $invoice->id)
             ->where('payment_id', '!=', $payment->id)
-            ->selectRaw('COALESCE(SUM(amount + COALESCE(tds_amount, 0)), 0) as total')
+            ->selectRaw($tdsEnabled
+                ? 'COALESCE(SUM(amount + COALESCE(tds_amount, 0)), 0) as total'
+                : 'COALESCE(SUM(amount), 0) as total')
             ->value('total');
         $available = max(0, (int) $invoice->total - $this->invoiceBalanceUpdater->creditedTotal($invoice) - $allocatedByOtherPayments);
 
-        if (($amount + $tdsAmount) > $available) {
+        if (($amount + ($tdsEnabled ? $tdsAmount : 0)) > $available) {
             throw ValidationException::withMessages([
                 'allocations' => ['payment_allocation_exceeds_invoice_balance'],
             ]);

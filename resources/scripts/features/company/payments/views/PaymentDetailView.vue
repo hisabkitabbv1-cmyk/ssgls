@@ -154,6 +154,7 @@
 </template>
 
 <script setup lang="ts">
+// HisabKitab feature — this file carries HisabKitab changes.
 import { ref, reactive, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

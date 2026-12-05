@@ -66,7 +66,10 @@
     "autoload-dev": {
         "psr-4": {
             "Tests\\": "tests/"
-        }
+        },
+        "files": [
+            "tests/Helpers.php"
+        ]
     },
     "scripts": {
         "lint": "pint --test",
@@ -92,10 +95,10 @@
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"pnpm dev\" --names=server,queue,logs,vite"
         ],
-	"ide-helper": [
+        "ide-helper": [
             "@php artisan ide-helper:generate",
             "@php artisan ide-helper:meta"
-	]
+        ]
     },
     "extra": {
         "laravel": {

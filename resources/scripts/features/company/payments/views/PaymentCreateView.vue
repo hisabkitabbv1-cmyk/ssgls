@@ -42,7 +42,17 @@
           </BaseInputGroup>
 
           <BaseInputGroup :label="$t('payments.amount')" :content-loading="isLoadingContent" required>
+            <!-- HisabKitab feature — upstream keeps the amount editable; the
+                 Transport side derives it from the settled rows. -->
             <BaseMoney
+              v-if="!tdsEnabled"
+              :key="String(paymentStore.currentPayment.currency)"
+              v-model="amount"
+              :currency="paymentStore.currentPayment.currency"
+              :content-loading="isLoadingContent"
+            />
+            <BaseMoney
+              v-else
               :key="paymentStore.currentPayment.currency_id ?? 'default'"
               :model-value="displayTopAmount"
               :currency="paymentStore.currentPayment.currency"
@@ -91,6 +101,16 @@
               <p class="mt-1 text-sm text-muted">{{ $t('payments.allocations_description') }}</p>
             </div>
             <div class="flex gap-2">
+              <BaseButton
+                v-if="!tdsEnabled"
+                type="button"
+                size="sm"
+                variant="primary-outline"
+                :disabled="!eligibleInvoices.length || !amount"
+                @click="allocateOldestFirst"
+              >
+                {{ $t('payments.allocate_oldest_first') }}
+              </BaseButton>
               <BaseButton type="button" size="sm" variant="primary-outline" :disabled="!paymentStore.currentPayment.customer_id || !availableInvoices(0).length" @click="addAllocation">
                 <template #left="slotProps"><BaseIcon name="PlusIcon" :class="slotProps.class" /></template>
                 {{ $t('payments.add_allocation') }}
@@ -108,7 +128,33 @@
           </div>
 
           <div v-else class="space-y-3">
-            <div v-for="(allocation, index) in paymentStore.currentPayment.allocations" :key="`${allocation.invoice_id}-${index}`" class="grid items-start gap-3 p-3 rounded-lg bg-surface-secondary md:grid-cols-[minmax(0,1.5fr)_11rem_11rem_9rem_auto]">
+            <!-- HisabKitab feature — upstream's row: invoice, amount, remove.
+                 The Transport side adds TDS and the settled/balance columns. -->
+            <template v-if="!tdsEnabled">
+              <div v-for="(allocation, index) in paymentStore.currentPayment.allocations" :key="`${allocation.invoice_id}-${index}`" class="grid items-end gap-3 p-3 rounded-lg bg-surface-secondary md:grid-cols-[minmax(0,1fr)_12rem_auto]">
+                <BaseInputGroup :label="$t('payments.invoice')">
+                  <BaseMultiselect
+                    v-model="allocation.invoice_id"
+                    value-prop="id"
+                    track-by="invoice_number"
+                    label="invoice_number"
+                    :options="availableInvoices(allocation.invoice_id)"
+                    :loading="isLoadingInvoices"
+                    :placeholder="$t('invoices.select_invoice')"
+                  />
+                </BaseInputGroup>
+                <BaseInputGroup :label="$t('payments.amount')">
+                  <BaseMoney :model-value="allocation.amount / 100" :currency="paymentStore.currentPayment.currency" @update:model-value="setAllocationAmount(index, $event)" />
+                </BaseInputGroup>
+                <div class="justify-self-end">
+                  <BaseButton type="button" size="sm" variant="gray" :aria-label="$t('payments.remove_allocation')" @click="removeAllocation(index)">
+                    <BaseIcon name="TrashIcon" />
+                  </BaseButton>
+                </div>
+              </div>
+            </template>
+            <template v-else>
+              <div v-for="(allocation, index) in paymentStore.currentPayment.allocations" :key="`${allocation.invoice_id}-${index}`" class="grid items-start gap-3 p-3 rounded-lg bg-surface-secondary md:grid-cols-[minmax(0,1.5fr)_11rem_11rem_9rem_auto]">
               <BaseInputGroup :label="$t('payments.invoice')">
                 <BaseMultiselect
                   v-model="allocation.invoice_id"
@@ -145,9 +191,15 @@
                 </BaseButton>
               </div>
             </div>
+            </template>
           </div>
 
-          <div class="flex flex-wrap justify-between items-center gap-x-8 gap-y-2 pt-4 mt-4 text-sm border-t border-line-light">
+          <!-- HisabKitab feature — upstream's footer on the vanilla side. -->
+          <div v-if="!tdsEnabled" class="flex flex-wrap justify-end gap-x-8 gap-y-2 pt-4 mt-4 text-sm border-t border-line-light">
+            <span class="text-muted">{{ $t('payments.allocated') }}: <BaseFormatMoney :amount="allocatedAmount" :currency="paymentStore.currentPayment.currency" /></span>
+            <span :class="unallocatedAmount < 0 ? 'text-status-red' : 'text-heading'">{{ $t('payments.unapplied_credit') }}: <BaseFormatMoney :amount="Math.max(unallocatedAmount, 0)" :currency="paymentStore.currentPayment.currency" /></span>
+          </div>
+          <div v-else class="flex flex-wrap justify-between items-center gap-x-8 gap-y-2 pt-4 mt-4 text-sm border-t border-line-light">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs md:text-sm text-muted">
               <span>Invoices Total: <strong class="text-heading"><BaseFormatMoney :amount="selectedInvoicesTotal" :currency="paymentStore.currentPayment.currency" /></strong></span>
               <span>| Bank: <strong class="text-heading"><BaseFormatMoney :amount="totalAllocatedBank" :currency="paymentStore.currentPayment.currency" /></strong></span>
@@ -174,6 +226,7 @@
 </template>
 
 <script setup lang="ts">
+// HisabKitab feature — this file carries HisabKitab changes.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -186,6 +239,7 @@ import { handleApiError, getErrorTranslationKey } from '../../../../utils/error-
 import { invoiceService } from '../../../../api/services/invoice.service'
 import { customerService } from '../../../../api/services/customer.service'
 import { ExchangeRateConverter } from '../../../shared/document-form'
+import { lrReceiptsEnabled } from '../../../../utils/modules'
 import type { Invoice } from '../../../../types/domain/invoice'
 
 const route = useRoute()
@@ -207,6 +261,19 @@ function rowInvoiceDue(invoiceId: number): number {
   const invoice = invoiceList.value.find((inv) => inv.id === invoiceId)
   return invoice ? Number(invoice.due_amount || 0) : 0
 }
+// HisabKitab feature — TDS and the derived-amount flow are Transport-side
+// only; a company on the vanilla (Invoice) side gets upstream's payments
+// screen byte for byte.
+const tdsEnabled = lrReceiptsEnabled()
+
+// Upstream's editable top amount, used on the vanilla side.
+const amount = computed<number>({
+  get: () => paymentStore.currentPayment.amount / 100,
+  set: (value) => { paymentStore.currentPayment.amount = Math.round(value * 100) },
+})
+
+const unallocatedAmount = computed(() => paymentStore.currentPayment.amount - allocatedAmount.value)
+
 
 const totalAllocatedBank = computed(() =>
   paymentStore.currentPayment.allocations.reduce((total, allocation) => total + (allocation.amount || 0), 0),
@@ -278,12 +345,18 @@ async function setInvoiceFromUrl(): Promise<void> {
       invoiceList.value = [...invoiceList.value, invoice]
     }
     paymentStore.currentPayment.customer_id = invoice.customer_id
-    paymentStore.currentPayment.allocations = [{
-      invoice_id: invoice.id,
-      amount: 0,
-      tds_amount: 0,
-    }]
-    syncPaymentAmountFromAllocations()
+    if (tdsEnabled) {
+      paymentStore.currentPayment.allocations = [{
+        invoice_id: invoice.id,
+        amount: 0,
+        tds_amount: 0,
+      }]
+      syncPaymentAmountFromAllocations()
+    } else {
+      // Upstream: pre-allocate the full due amount.
+      paymentStore.currentPayment.allocations = [{ invoice_id: invoice.id, amount: invoice.due_amount }]
+      if (paymentStore.currentPayment.amount === 0) paymentStore.currentPayment.amount = invoice.due_amount
+    }
   } catch {
     // The normal form remains usable if the originating invoice no longer exists.
   }
@@ -292,9 +365,13 @@ async function setInvoiceFromUrl(): Promise<void> {
 async function onCustomerChange(customerId: number): Promise<void> {
   isLoadingInvoices.value = true
   try {
+    // HisabKitab feature — only the Transport side pools invoice receipts
+    // into the payable list; upstream lists the plain invoices.
     const [plainResponse, receiptResponse, customerResponse] = await Promise.all([
       invoiceService.list({ customer_id: customerId, limit: 'all' } as never),
-      invoiceService.list({ customer_id: customerId, type: 'INVOICE_RECEIPT', limit: 'all' } as never),
+      ...(tdsEnabled
+        ? [invoiceService.list({ customer_id: customerId, type: 'INVOICE_RECEIPT', limit: 'all' } as never)]
+        : [Promise.resolve({ data: [] } as never)]),
       customerService.get(customerId),
     ])
     const combined = new Map<number, Invoice>()
@@ -345,8 +422,11 @@ function availableInvoices(selectedInvoiceId: number): Array<Invoice & { display
 const eligibleInvoices = computed<Invoice[]>(() => invoiceList.value.filter(isEligibleInvoice))
 
 function isEligibleInvoice(invoice: Invoice): boolean {
-  const isPayableType = invoice.type === 'INVOICE' || invoice.type === 'INVOICE_RECEIPT'
-  return isPayableType && invoice.status !== 'DRAFT' && invoice.due_amount > 0
+  // HisabKitab feature — upstream pays plain invoices only; the Transport
+  // side also accepts invoice receipts.
+  return tdsEnabled
+    ? (invoice.type === 'INVOICE' || invoice.type === 'INVOICE_RECEIPT') && invoice.status !== 'DRAFT' && invoice.due_amount > 0
+    : invoice.type === 'INVOICE' && invoice.status !== 'DRAFT' && invoice.due_amount > 0
 }
 
 function onManualCustomerSelect(): void {
@@ -373,15 +453,15 @@ function addAllocation(): void {
     paymentStore.currentPayment.allocations.push({
       invoice_id: firstInvoice.id,
       amount: 0,
-      tds_amount: 0,
+      ...(tdsEnabled ? { tds_amount: 0 } : {}),
     })
-    syncPaymentAmountFromAllocations()
+    if (tdsEnabled) syncPaymentAmountFromAllocations()
   }
 }
 
 function removeAllocation(index: number): void {
   paymentStore.currentPayment.allocations.splice(index, 1)
-  syncPaymentAmountFromAllocations()
+  if (tdsEnabled) syncPaymentAmountFromAllocations()
 }
 
 function setAllocationAmount(index: number, value: number): void {
@@ -389,7 +469,7 @@ function setAllocationAmount(index: number, value: number): void {
   if (!allocation) return
 
   allocation.amount = Math.max(0, Math.round(value * 100))
-  syncPaymentAmountFromAllocations()
+  if (tdsEnabled) syncPaymentAmountFromAllocations()
 }
 
 function setAllocationTds(index: number, value: number): void {
@@ -407,8 +487,61 @@ function setAllocationTds(index: number, value: number): void {
   allocation.tds_amount = newTdsPaise
   syncPaymentAmountFromAllocations()
 }
+// Upstream's "allocate oldest first" — vanilla side only.
+function allocateOldestFirst(): void {
+  let remaining = paymentStore.currentPayment.amount
+  const allocations: Array<{ invoice_id: number; amount: number }> = []
+  for (const invoice of [...invoiceList.value]
+    .filter(isEligibleInvoice)
+    .sort((a, b) => (a.due_date ?? '9999-12-31').localeCompare(b.due_date ?? '9999-12-31') || a.id - b.id)) {
+    if (remaining <= 0) break
+    const allocated = Math.min(remaining, invoice.due_amount)
+    allocations.push({ invoice_id: invoice.id, amount: allocated })
+    remaining -= allocated
+  }
+  paymentStore.currentPayment.allocations = allocations
+}
+
 
 async function submitPaymentData(): Promise<void> {
+  const current = paymentStore.currentPayment
+
+  // HisabKitab feature — upstream's submission path, byte for byte.
+  if (!tdsEnabled) {
+    if (unallocatedAmount.value < 0) {
+      notificationStore.showNotification({ type: 'error', message: t('payments.allocation_exceeds_amount') })
+      return
+    }
+
+    isSaving.value = true
+    const data = {
+      ...(isEdit.value ? { id: current.id } : {}),
+      payment_date: current.payment_date,
+      payment_number: current.payment_number,
+      customer_id: current.customer_id,
+      amount: current.amount,
+      payment_method_id: current.payment_method_id,
+      notes: current.notes,
+      currency_id: current.currency_id,
+      exchange_rate: current.exchange_rate,
+      customFields: current.customFields,
+      fields: current.fields,
+      allocations: current.allocations.filter(({ invoice_id, amount }) => invoice_id && amount > 0),
+    }
+
+    try {
+      const response = await (isEdit.value ? paymentStore.updatePayment(data) : paymentStore.addPayment(data))
+      await router.push(`/admin/payments/${response.data.data.id}/view`)
+    } catch (error) {
+      const normalized = handleApiError(error)
+      const translationKey = getErrorTranslationKey(normalized.message)
+      notificationStore.showNotification({ type: 'error', message: translationKey ? t(translationKey) : normalized.message })
+    } finally {
+      isSaving.value = false
+    }
+    return
+  }
+
   const totalSettled = allocatedAmount.value
   if (!isEdit.value && totalSettled <= 0) {
     notificationStore.showNotification({ type: 'error', message: t('general.check_highlighted_fields') })
@@ -425,7 +558,6 @@ async function submitPaymentData(): Promise<void> {
   }
 
   isSaving.value = true
-  const current = paymentStore.currentPayment
   const data = {
     ...(isEdit.value ? { id: current.id } : {}),
     payment_date: current.payment_date,

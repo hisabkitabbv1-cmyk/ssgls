@@ -1,3 +1,4 @@
+{{-- HisabKitab feature — this file carries HisabKitab changes --}}
 {{--
     The chrome shared by every report PDF: page skeleton, fonts, stylesheet,
     branded header with the date range, and the grand-total band at the foot.

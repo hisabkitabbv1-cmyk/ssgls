@@ -1,6 +1,9 @@
 <?php
+// HisabKitab feature — this file carries HisabKitab changes.
+
 
 namespace App\Domains\Receivables\Http\Requests;
+use App\Support\Modules\ModuleSwitch;
 
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -25,8 +28,16 @@ class ReplacePaymentAllocationsRequest extends FormRequest
         return [
             'allocations' => ['present', 'array'],
             'allocations.*.invoice_id' => ['required', 'integer', 'distinct'],
-            'allocations.*.amount' => ['required', 'integer', 'min:0'],
-            'allocations.*.tds_amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            // HisabKitab feature — on the vanilla (Invoice) side of the master
+            // switch the rows validate exactly upstream's rules.
+            'allocations.*.amount' => [
+                'required',
+                'integer',
+                ModuleSwitch::lrReceipts() ? 'min:0' : 'min:1',
+            ],
+            ...(ModuleSwitch::lrReceipts() ? [
+                'allocations.*.tds_amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            ] : []),
         ];
     }
 }

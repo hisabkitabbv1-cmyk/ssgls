@@ -38,6 +38,9 @@ export const useGlobalStore = defineStore('global', () => {
 
   const mainMenu = ref<MenuItem[]>([])
   const settingMenu = ref<MenuItem[]>([])
+  // HisabKitab feature — the enabled module slugs, so host views can hide the
+  // features a turned-off module owns (the receipts screens, cards and links).
+  const enabledModules = ref<string[]>([])
   const userMenu = ref<Array<{ title: string; link: string; icon: string; name: string }>>([])
   const isAppLoaded = ref<boolean>(false)
   // On phones the navigation lives in the More sheet; this is its open state.
@@ -77,6 +80,8 @@ export const useGlobalStore = defineStore('global', () => {
       userMenu.value = response.user_menu ?? []
       config.value = response.config
       globalSettings.value = response.global_settings
+      // HisabKitab feature — keep the enabled modules for the feature gates.
+      enabledModules.value = response.modules ?? []
 
       // user store
       userStore.currentUser = response.current_user
@@ -331,6 +336,7 @@ export const useGlobalStore = defineStore('global', () => {
     mainMenu,
     settingMenu,
     userMenu,
+    enabledModules,
     isAppLoaded,
     isSidebarOpen,
     isSidebarCollapsed,

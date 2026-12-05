@@ -11,7 +11,9 @@ use App\Domains\Purchases\Models\Supplier;
 use App\Domains\Purchases\Models\SupplierCredit;
 use App\Domains\Purchases\Models\SupplierPayment;
 use App\Domains\Purchases\Models\SupplierRefund;
+// HisabKitab feature — lorry-receipt (challan) transport records feed the purchases report.
 use App\Domains\Sales\Models\Invoice;
+use App\Support\Modules\ModuleSwitch;
 use App\Support\ProportionalAmount;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -302,6 +304,7 @@ class PurchasesQuery
             ->orderBy('due_date')
             ->get(['id', 'number', 'supplier_id', 'currency_id', 'due_date', 'due_amount', 'base_due_amount']);
     }
+    // HisabKitab feature — lorry-receipt (challan) transport records in the report payload.
 
     /**
      * Detailed lorry receipt (challan) transport records for the period, ordered sequentially by Challan number.
@@ -310,6 +313,12 @@ class PurchasesQuery
      */
     public function lorryReceipts(int $companyId, string $from, string $to, ?int $supplierId = null): array
     {
+        // HisabKitab feature — the challan payables slice belongs to the
+        // module; with it off there is nothing to report.
+        if (! ModuleSwitch::lrReceipts()) {
+            return [];
+        }
+
         $query = Invoice::query()
             ->where('company_id', $companyId)
             ->where('type', Invoice::TYPE_LORRY_RECEIPT)

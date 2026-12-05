@@ -8,13 +8,13 @@ use App\Domains\Accounts\Http\Resources\CompanyResource;
 use App\Domains\Accounts\Http\Resources\UserResource;
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanyInvitation;
-use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Money\Models\Currency;
 use App\Platform\Announcements\Application\AnnouncementService;
 use App\Platform\Http\Controller;
 use App\Platform\Modules\Models\Module;
 use App\Platform\Operations\Http\Concerns\GeneratesMenu;
 use App\Platform\Operations\Models\Setting;
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use InvoiceShelf\Modules\Registry as ModuleRegistry;
@@ -128,15 +128,11 @@ class BootstrapController extends Controller
 
         // Both menus are resolved against the abilities Bouncer has cached so
         // far, i.e. before the refresh further down. Keep that order.
-        // Hisabkitabb feature v1 — a company may switch each document type
-        // (invoices, estimates and the three receipt kinds) off for its
-        // members; the sidebar then simply never shows them. The purchases
-        // side is never touched: bills, suppliers and the supplier payments
-        // built on challans keep working whatever is switched off here.
-        $mainMenu = $this->withoutHiddenDocumentTypes(
-            $this->mainMenuWithModules($user),
-            (int) $company->id
-        );
+        // HisabKitab feature — the sidebar is upstream's menu with the module
+        // entries appended; the only per-company filtering is the module
+        // switch itself (Quotations belongs to the transport suite). Nothing
+        // of vanilla InvoiceShelf is ever hidden.
+        $mainMenu = $this->mainMenuWithModules($user);
         $settingMenu = $this->generateMenu('setting_menu', $user);
 
         // Every member gets this payload, so it carries no credentials: the
@@ -156,8 +152,13 @@ class BootstrapController extends Controller
             'current_company_settings' => $companySettings,
             'main_menu' => $mainMenu,
             'setting_menu' => $settingMenu,
-            'modules' => Module::where('enabled', true)->pluck('name'),
-            'user_menu' => $this->moduleUserMenu(),
+            // HisabKitab feature — the module list is per company: an
+            // installed module a company has opted out of is invisible here.
+            'modules' => Module::where('enabled', true)->get()
+                ->filter(fn ($module) => ModuleSwitch::on($module->name, $company->id))
+                ->pluck('name')
+                ->values(),
+            'user_menu' => $this->moduleUserMenu($company->id),
             'announcements' => $this->announcements->activeFor($user, (int) $company->id),
         ]);
     }
@@ -181,11 +182,69 @@ class BootstrapController extends Controller
      * Main navigation with module-registered entries appended. They join the
      * same list so the frontend orders core and module items in one pass.
      */
+    /**
+     * HisabKitab feature — the sidebar entries that belong to the Transport
+     * side of the master switch. Their names must match the `name` keys in
+     * config/invoiceshelf.php. A company on the vanilla (Invoice) side never
+     * sees them.
+     */
+    private const TRANSPORT_ONLY_MENU_ENTRIES = [
+        'Quotations',
+        'Invoice Receipts',
+        'LR Receipts',
+        'Lorry Receipts',
+    ];
+
+    /**
+     * HisabKitab feature — the vanilla sidebar entries that belong to the
+     * Invoice (InvoiceShelf) side of the master switch. Their names must
+     * match the `name` keys in config/invoiceshelf.php. A company on the
+     * Transport side never sees them: it runs receipts and rate-card
+     * quotations only.
+     */
+    private const INVOICE_SIDE_MENU_ENTRIES = [
+        'Invoices',
+        'Estimates',
+    ];
+
     private function mainMenuWithModules($user): array
     {
         $menu = $this->generateMenu('main_menu', $user);
+        // HisabKitab feature — module entries follow the per-company switch:
+        // a company that opted out of a module does not see its sidebar item.
+        $companyId = request()->header('company');
+
+        // HisabKitab feature — the transport suite's own host entries (the
+        // three receipt kinds and the rate-card quotations) belong to the
+        // Transport side of the switch. A company on the vanilla (Invoice)
+        // side gets upstream's menu: Invoices and Estimates are never
+        // filtered.
+        if (! ModuleSwitch::lrReceipts((int) $companyId)) {
+            $menu = array_values(array_filter(
+                $menu,
+                fn (array $entry): bool => ! in_array($entry['name'] ?? '', self::TRANSPORT_ONLY_MENU_ENTRIES, true)
+            ));
+        } else {
+            // HisabKitab feature — the Transport side runs the receipt kinds
+            // and the rate-card quotations; upstream's Invoices and Estimates
+            // entries leave its menu the way the receipts leave the vanilla
+            // one.
+            $menu = array_values(array_filter(
+                $menu,
+                fn (array $entry): bool => ! in_array($entry['name'] ?? '', self::INVOICE_SIDE_MENU_ENTRIES, true)
+            ));
+        }
+
 
         foreach (ModuleRegistry::allMenu() as $slug => $entry) {
+            if (! ModuleSwitch::slugOn($slug, $companyId)) {
+                continue;
+            }
+
+            if (! $user->checkAccess((object) ['data' => $entry + ['owner_only' => $entry['owner_only'] ?? false]])) {
+                continue;
+            }
+
             $menu[] = [
                 'title' => __($entry['title']),
                 'link' => $entry['link'],
@@ -200,55 +259,16 @@ class BootstrapController extends Controller
         return $menu;
     }
 
-    // Hisabkitabb feature v1 — the company's document-type switches, one per
-    // kind of sales document. The purchases side (bills, suppliers, supplier
-    // payments) has no switch and is never filtered.
-    private const DOCUMENT_TYPE_SETTINGS = [
-        'show_estimates' => 'Estimates',
-        // Hisabkitabb feature v1 — the rate-card document kind on the
-        // estimates table gets the same switch as the other kinds.
-        'show_quotations' => 'Quotations',
-        'show_invoices' => 'Invoices',
-        'show_invoice_receipts' => 'Invoice Receipts',
-        'show_lr_receipts' => 'LR Receipts',
-        'show_lorry_receipts' => 'Lorry Receipts',
-    ];
-
-    /**
-     * Hisabkitabb feature v1 — drop the sidebar entries of every document
-     * type the company has switched off. Hiding only: the data, the routes and
-     * the purchases side stay untouched, so switching a type back on brings
-     * everything straight back.
-     *
-     * @param  array<int, array<string, mixed>>  $menu
-     * @return array<int, array<string, mixed>>
-     */
-    private function withoutHiddenDocumentTypes(array $menu, int $companyId): array
-    {
-        $hidden = [];
-
-        foreach (self::DOCUMENT_TYPE_SETTINGS as $setting => $name) {
-            if (CompanySetting::getSetting($setting, $companyId) === 'NO') {
-                $hidden[] = $name;
-            }
-        }
-
-        if ($hidden === []) {
-            return $menu;
-        }
-
-        return array_values(array_filter(
-            $menu,
-            fn (array $entry): bool => ! in_array($entry['name'] ?? '', $hidden, true)
-        ));
-    }
-
     /**
      * Module entries for the account dropdown, lightest priority first.
+     * HisabKitab feature — filtered by the per-company module switch.
      */
-    private function moduleUserMenu(): array
+    private function moduleUserMenu($companyId = null): array
     {
+        $companyId ??= request()->header('company');
+
         return collect(ModuleRegistry::allUserMenu())
+            ->filter(fn (array $entry, string $slug) => ModuleSwitch::slugOn($slug, $companyId))
             ->map(fn (array $entry, string $slug): array => [
                 ...$entry,
                 'title' => __($entry['title']),

@@ -1,4 +1,5 @@
 <?php
+// HisabKitab feature — this file carries HisabKitab changes.
 
 /**
  * The report templates print whatever key they are given when it is missing, and
@@ -11,9 +12,24 @@
  */
 function reportTemplateTranslationKeys(string $template): array
 {
+    // HisabKitab feature — the sales-lr report template moved into the
+    // LrReceipts module; read the template from wherever it lives.
+    $paths = [
+        resource_path("views/app/pdf/reports/{$template}.blade.php"),
+        base_path("Modules/LrReceipts/resources/views/pdf/reports/{$template}.blade.php"),
+    ];
+
+    $contents = '';
+    foreach ($paths as $path) {
+        if (is_file($path)) {
+            $contents = file_get_contents($path);
+            break;
+        }
+    }
+
     preg_match_all(
         '/(?:@lang|__|trans)\(\s*[\'"]([^\'"]+)[\'"]/',
-        file_get_contents(resource_path("views/app/pdf/reports/{$template}.blade.php")),
+        $contents,
         $matches
     );
 

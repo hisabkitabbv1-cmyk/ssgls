@@ -5,9 +5,9 @@ namespace App\Domains\Accounts\Http\Controllers\Company;
 use App\Domains\Accounts\Application\RoleGrantWriter;
 use App\Domains\Accounts\Http\Requests\RoleRequest;
 use App\Domains\Accounts\Http\Resources\RoleResource;
-use App\Domains\Accounts\Models\User;
 use App\Platform\Http\Controller;
 use Illuminate\Http\Request;
+use Silber\Bouncer\Database\Models;
 use Silber\Bouncer\Database\Role;
 use Silber\Bouncer\Database\Titles\RoleTitle;
 
@@ -106,7 +106,7 @@ class RolesController extends Controller
     {
         $this->authorize('delete', $role);
 
-        if (User::whereIs($role->name)->exists()) {
+        if (Models::query('assigned_roles')->where('role_id', $role->id)->exists()) {
             return respondJson(self::IN_USE_ERROR, self::IN_USE_MESSAGE);
         }
 

@@ -1,5 +1,7 @@
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 import { installPageAnnouncer } from './page-announcer'
+// HisabKitab feature — the receipt screens exist only while their module is on.
+import { moduleDocumentTypeGuard } from './module-guard'
 import type { RouteRecordRaw } from 'vue-router'
 
 // Ensure route meta augmentation is loaded
@@ -132,6 +134,8 @@ const router = createRouter({
 })
 
 router.beforeEach(authGuard)
+// HisabKitab feature — the receipt screens exist only while their module is on.
+router.beforeEach(moduleDocumentTypeGuard)
 
 installPageAnnouncer(router)
 

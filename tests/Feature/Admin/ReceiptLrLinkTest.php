@@ -3,15 +3,19 @@
 use App\Domains\Accounts\Models\User;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
-use App\Domains\Sales\Models\LorryReceiptLrLink;
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Sanctum;
+use Modules\LrReceipts\Models\LorryReceiptLrLink;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\putJson;
+use function Tests\enableLrReceiptsModule;
 
 beforeEach(function () {
+    // HisabKitab feature — the receipt behavior under test needs the module on.
+    enableLrReceiptsModule();
+
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 

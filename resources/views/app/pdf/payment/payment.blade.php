@@ -1,3 +1,4 @@
+{{-- HisabKitab feature — this file carries HisabKitab changes --}}
 <!DOCTYPE html>
 <html>
 

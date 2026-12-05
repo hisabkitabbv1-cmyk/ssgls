@@ -10,6 +10,8 @@ use App\Domains\Sales\Http\Requests\InvoicesRequest;
 use App\Domains\Sales\Models\Invoice;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Artisan;
+use function Tests\enableLrReceiptsModule;
+
 
 /*
  * Characterization of the attributes the three document write requests hand
@@ -18,6 +20,9 @@ use Illuminate\Support\Facades\Artisan;
  */
 
 beforeEach(function () {
+    // HisabKitab feature — the receipt behavior under test needs the module on.
+    enableLrReceiptsModule();
+
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 
@@ -317,6 +322,9 @@ test('a payment payload is built from the validated input', function () {
         'customer_id' => $this->abroad->id,
         'exchange_rate' => 1.25,
         'amount' => 10001,
+        // HisabKitab feature — TDS rides on every payment; absent input means 0.
+        'tds_amount' => 0,
+        'base_tds_amount' => 0,
         'payment_number' => 'PAY-000900',
         'payment_method_id' => null,
         'notes' => 'Wire',

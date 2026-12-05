@@ -3,19 +3,23 @@
 // Hisabkitabb v1 — the LR dispatch board: stages follow the records.
 
 use App\Domains\Accounts\Models\User;
-use App\Domains\Sales\Application\LrDispatchService;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
-use App\Domains\Sales\Models\LrDispatchEvent;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Modules\LrReceipts\Application\LrDispatchService;
+use Modules\LrReceipts\Models\LrDispatchEvent;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
+use function Tests\enableLrReceiptsModule;
 
 beforeEach(function () {
+    // HisabKitab feature — the receipt behavior under test needs the module on.
+    enableLrReceiptsModule();
+
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 

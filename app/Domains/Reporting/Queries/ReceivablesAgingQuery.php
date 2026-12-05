@@ -1,8 +1,11 @@
 <?php
+// HisabKitab feature — this file carries HisabKitab changes.
+
 
 namespace App\Domains\Reporting\Queries;
 
 use App\Domains\Sales\Models\Invoice;
+use App\Support\Modules\ModuleSwitch;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -58,12 +61,28 @@ class ReceivablesAgingQuery
 
     /**
      * Issued invoices of one company that still have money owing.
+     *
+     * HisabKitab feature — LR receipts and lorry receipts (challans) are not
+     * receivables: the lorry hire money sits on the purchases side, so a
+     * stale due amount on one must not surface in the aging summary.
      */
     private function receivables(int|string $companyId): Builder
     {
+        // HisabKitab feature — receipts are not receivables while the module
+        // is on (the lorry hire money sits on the purchases side); with it
+        // off, upstream's invoice-only scope runs.
+        if (ModuleSwitch::lrReceipts()) {
+            return Invoice::query()
+                ->whereCompanyId($companyId)
+                ->whereSalesDocument()
+                ->whereNotIn('type', [Invoice::TYPE_LR_RECEIPT, Invoice::TYPE_LORRY_RECEIPT])
+                ->where('status', '!=', Invoice::STATUS_DRAFT)
+                ->where('base_due_amount', '>', 0);
+        }
+
         return Invoice::query()
             ->whereCompanyId($companyId)
-            ->whereSalesDocument()
+            ->where('type', Invoice::TYPE_INVOICE)
             ->where('status', '!=', Invoice::STATUS_DRAFT)
             ->where('base_due_amount', '>', 0);
     }

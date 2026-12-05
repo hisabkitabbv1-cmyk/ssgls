@@ -1,7 +1,11 @@
 <script setup lang="ts">
+// HisabKitab feature — this file carries HisabKitab changes.
+// The shipping tab is upstream's, kept on the Invoice side of the master
+// switch and hidden while the LrReceipts (Transport) module is on.
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { lrReceiptsEnabled } from '@/scripts/utils/modules'
 import {
   required,
   minLength,
@@ -40,6 +44,11 @@ const isFetchingInitialData = ref<boolean>(false)
 
 const { t } = useI18n()
 const route = useRoute()
+
+// Upstream: copy the billing address into the shipping form.
+function copyAddress(): void {
+  customerStore.copyAddress()
+}
 const isEdit = ref<boolean>(false)
 const isLoading = ref<boolean>(false)
 
@@ -56,7 +65,10 @@ const rules = computed(() => ({
     ),
   },
   currency_id: {
-    required: helpers.withMessage(t('validation.required'), required),
+    required: helpers.withMessage(
+      t('validation.required'),
+      requiredIf(() => !lrReceiptsEnabled())
+    ),
   },
   password: {
     required: helpers.withMessage(
@@ -141,10 +153,34 @@ async function setInitialData(): Promise<void> {
   if (!customerStore.isEdit) {
     customerStore.currentCustomer.currency_id =
       companyStore.selectedCompanyCurrency?.id ?? null
+  } else if (lrReceiptsEnabled()) {
+    if (!customerStore.currentCustomer.billing.phone && customerStore.currentCustomer.phone) {
+      customerStore.currentCustomer.billing.phone = customerStore.currentCustomer.phone
+    }
+    if (!customerStore.currentCustomer.name && customerStore.currentCustomer.billing.name) {
+      customerStore.currentCustomer.name = customerStore.currentCustomer.billing.name
+    }
   }
 }
 
 async function submitCustomerData(): Promise<void> {
+  // HisabKitab feature — in Transport mode Customer Details combines customer & billing fields
+  if (lrReceiptsEnabled()) {
+    if (customerStore.currentCustomer.billing) {
+      customerStore.currentCustomer.billing.name =
+        customerStore.currentCustomer.name || null
+      customerStore.currentCustomer.phone =
+        customerStore.currentCustomer.billing.phone || null
+    }
+    if (
+      !customerStore.currentCustomer.currency_id &&
+      companyStore.selectedCompanyCurrency?.id
+    ) {
+      customerStore.currentCustomer.currency_id =
+        companyStore.selectedCompanyCurrency.id
+    }
+  }
+
   v$.value.$touch()
 
   if (
@@ -220,7 +256,7 @@ function closeCustomerModal(): void {
     <form action="" @submit.prevent="submitCustomerData">
       <div class="px-6 pb-3 max-h-[calc(80vh-8rem)] overflow-y-auto">
         <BaseTabGroup>
-          <BaseTab :title="$t('customers.basic_info')">
+          <BaseTab v-if="!lrReceiptsEnabled()" :title="$t('customers.basic_info')">
             <BaseInputGrid layout="one-column">
               <BaseInputGroup
                 :label="$t('customers.display_name')"
@@ -335,7 +371,7 @@ function closeCustomerModal(): void {
             </BaseInputGrid>
           </BaseTab>
 
-          <BaseTab :title="$t('customers.portal_access')">
+          <BaseTab v-if="!lrReceiptsEnabled()" :title="$t('customers.portal_access')">
             <BaseInputGrid class="col-span-5 lg:col-span-4">
               <div class="md:col-span-2">
                 <p class="text-sm text-muted">
@@ -396,22 +432,278 @@ function closeCustomerModal(): void {
             </BaseInputGrid>
           </BaseTab>
 
-          <BaseTab :title="$t('customers.billing_address')">
-            <div class="flex justify-end mb-3">
-              <BaseButton
-                variant="primary-outline"
-                type="button"
-                size="xs"
-                @click="customerStore.copyBasicInfoToBilling()"
-              >
-                {{ $t('customers.copy_basic_info') }}
-              </BaseButton>
+          <BaseTab :title="$t(lrReceiptsEnabled() ? 'customers.customer_details' : 'customers.billing_address')">
+            <!-- HisabKitab Transport: single Customer Details tab -->
+            <template v-if="lrReceiptsEnabled()">
+              <BaseInputGrid layout="one-column">
+                <BaseInputGroup
+                  :label="$t('customers.name')"
+                  required
+                  :error="v$.name.$error && v$.name.$errors[0].$message"
+                >
+                  <BaseInput
+                    v-model.trim="customerStore.currentCustomer.name"
+                    type="text"
+                    name="name"
+                    class="mt-1 md:mt-0"
+                    :invalid="v$.name.$error"
+                    @input="v$.name.$touch()"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup :label="$t('customers.phone')">
+                  <BaseInput
+                    v-model.trim="customerStore.currentCustomer.billing.phone"
+                    type="text"
+                    name="phone"
+                    class="mt-1 md:mt-0"
+                  >
+                    <template #right>
+                      <PhoneContactButton
+                        @select="
+                          customerStore.currentCustomer.billing.phone = $event
+                        "
+                      />
+                    </template>
+                  </BaseInput>
+                </BaseInputGroup>
+
+                <BaseInputGroup
+                  :label="$t('login.email')"
+                  :error="v$.email.$error && v$.email.$errors[0].$message"
+                >
+                  <BaseInput
+                    v-model.trim="customerStore.currentCustomer.email"
+                    type="text"
+                    name="email"
+                    class="mt-1 md:mt-0"
+                    :invalid="v$.email.$error"
+                    @input="v$.email.$touch()"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup :label="$t('customers.state')">
+                  <BaseInput
+                    v-model="customerStore.currentCustomer.billing.state"
+                    type="text"
+                    name="billingState"
+                    class="mt-1 md:mt-0"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup :label="$t('customers.city')">
+                  <BaseInput
+                    v-model="customerStore.currentCustomer.billing.city"
+                    type="text"
+                    name="billingCity"
+                    class="mt-1 md:mt-0"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup
+                  :label="$t('customers.address')"
+                  :error="
+                    v$.billing.address_street_1.$error &&
+                    v$.billing.address_street_1.$errors[0].$message
+                  "
+                >
+                  <BaseTextarea
+                    v-model="
+                      customerStore.currentCustomer.billing.address_street_1
+                    "
+                    :placeholder="$t('general.street_1')"
+                    rows="2"
+                    cols="50"
+                    class="mt-1 md:mt-0"
+                    :invalid="v$.billing.address_street_1.$error"
+                    @input="v$.billing.address_street_1.$touch()"
+                  />
+                </BaseInputGroup>
+              </BaseInputGrid>
+
+              <BaseInputGrid layout="one-column">
+                <BaseInputGroup
+                  :error="
+                    v$.billing.address_street_2.$error &&
+                    v$.billing.address_street_2.$errors[0].$message
+                  "
+                >
+                  <BaseTextarea
+                    v-model="
+                      customerStore.currentCustomer.billing.address_street_2
+                    "
+                    :placeholder="$t('general.street_2')"
+                    rows="2"
+                    cols="50"
+                    :invalid="v$.billing.address_street_2.$error"
+                    @input="v$.billing.address_street_2.$touch()"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup :label="$t('customers.zip_code')">
+                  <BaseInput
+                    v-model="customerStore.currentCustomer.billing.zip"
+                    type="text"
+                    class="mt-1 md:mt-0"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup :label="$t('customers.tax_id')">
+                  <BaseInput
+                    v-model.trim="customerStore.currentCustomer.tax_id"
+                    type="text"
+                    name="tax_id"
+                    class="mt-1 md:mt-0"
+                  />
+                </BaseInputGroup>
+              </BaseInputGrid>
+            </template>
+
+            <!-- HisabKitab Invoice: original Billing Address tab -->
+            <template v-else>
+              <div class="flex justify-end mb-3">
+                <BaseButton
+                  variant="primary-outline"
+                  type="button"
+                  size="xs"
+                  @click="customerStore.copyBasicInfoToBilling()"
+                >
+                  {{ $t('customers.copy_basic_info') }}
+                </BaseButton>
+              </div>
+
+              <BaseInputGrid layout="one-column">
+                <BaseInputGroup :label="$t('customers.name')">
+                  <BaseInput
+                    v-model="customerStore.currentCustomer.billing.name"
+                    type="text"
+                    class="mt-1 md:mt-0"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup :label="$t('customers.country')">
+                  <BaseMultiselect
+                    v-model="customerStore.currentCustomer.billing.country_id"
+                    :options="globalStore.countries"
+                    searchable
+                    :show-labels="false"
+                    :placeholder="$t('general.select_country')"
+                    :allow-empty="false"
+                    track-by="name"
+                    class="mt-1 md:mt-0"
+                    label="name"
+                    value-prop="id"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup :label="$t('customers.state')">
+                  <BaseInput
+                    v-model="customerStore.currentCustomer.billing.state"
+                    type="text"
+                    name="billingState"
+                    class="mt-1 md:mt-0"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup :label="$t('customers.city')">
+                  <BaseInput
+                    v-model="customerStore.currentCustomer.billing.city"
+                    type="text"
+                    name="billingCity"
+                    class="mt-1 md:mt-0"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup
+                  :label="$t('customers.address')"
+                  :error="
+                    v$.billing.address_street_1.$error &&
+                    v$.billing.address_street_1.$errors[0].$message
+                  "
+                >
+                  <BaseTextarea
+                    v-model="
+                      customerStore.currentCustomer.billing.address_street_1
+                    "
+                    :placeholder="$t('general.street_1')"
+                    rows="2"
+                    cols="50"
+                    class="mt-1 md:mt-0"
+                    :invalid="v$.billing.address_street_1.$error"
+                    @input="v$.billing.address_street_1.$touch()"
+                  />
+                </BaseInputGroup>
+              </BaseInputGrid>
+
+              <BaseInputGrid layout="one-column">
+                <BaseInputGroup
+                  :error="
+                    v$.billing.address_street_2.$error &&
+                    v$.billing.address_street_2.$errors[0].$message
+                  "
+                >
+                  <BaseTextarea
+                    v-model="
+                      customerStore.currentCustomer.billing.address_street_2
+                    "
+                    :placeholder="$t('general.street_2')"
+                    rows="2"
+                    cols="50"
+                    :invalid="v$.billing.address_street_2.$error"
+                    @input="v$.billing.address_street_2.$touch()"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup :label="$t('customers.phone')">
+                  <BaseInput
+                    v-model.trim="customerStore.currentCustomer.billing.phone"
+                    type="text"
+                    name="phone"
+                    class="mt-1 md:mt-0"
+                  >
+                    <template #right>
+                      <PhoneContactButton
+                        @select="
+                          customerStore.currentCustomer.billing.phone = $event
+                        "
+                      />
+                    </template>
+                  </BaseInput>
+                </BaseInputGroup>
+
+                <BaseInputGroup :label="$t('customers.zip_code')">
+                  <BaseInput
+                    v-model="customerStore.currentCustomer.billing.zip"
+                    type="text"
+                    class="mt-1 md:mt-0"
+                  />
+                </BaseInputGroup>
+              </BaseInputGrid>
+            </template>
+          </BaseTab>
+          <!-- HisabKitab feature — the Shipping tab follows the master switch:
+               upstream keeps it, the Transport side hides it. -->
+          <BaseTab
+            v-if="!lrReceiptsEnabled()"
+            :title="$t('customers.shipping_address')"
+          >
+            <div class="grid md:grid-cols-12">
+              <div class="flex justify-end col-span-12">
+                <BaseButton
+                  variant="primary"
+                  type="button"
+                  size="xs"
+                  @click="copyAddress"
+                >
+                  {{ $t('customers.copy_billing_address') }}
+                </BaseButton>
+              </div>
             </div>
 
             <BaseInputGrid layout="one-column">
               <BaseInputGroup :label="$t('customers.name')">
                 <BaseInput
-                  v-model="customerStore.currentCustomer.billing.name"
+                  v-model="customerStore.currentCustomer.shipping.name"
                   type="text"
                   class="mt-1 md:mt-0"
                 />
@@ -419,12 +711,12 @@ function closeCustomerModal(): void {
 
               <BaseInputGroup :label="$t('customers.country')">
                 <BaseMultiselect
-                  v-model="customerStore.currentCustomer.billing.country_id"
+                  v-model="customerStore.currentCustomer.shipping.country_id"
                   :options="globalStore.countries"
-                  searchable
+                  :searchable="true"
                   :show-labels="false"
-                  :placeholder="$t('general.select_country')"
                   :allow-empty="false"
+                  :placeholder="$t('general.select_country')"
                   track-by="name"
                   class="mt-1 md:mt-0"
                   label="name"
@@ -434,18 +726,18 @@ function closeCustomerModal(): void {
 
               <BaseInputGroup :label="$t('customers.state')">
                 <BaseInput
-                  v-model="customerStore.currentCustomer.billing.state"
+                  v-model="customerStore.currentCustomer.shipping.state"
                   type="text"
-                  name="billingState"
+                  name="shippingState"
                   class="mt-1 md:mt-0"
                 />
               </BaseInputGroup>
 
               <BaseInputGroup :label="$t('customers.city')">
                 <BaseInput
-                  v-model="customerStore.currentCustomer.billing.city"
+                  v-model="customerStore.currentCustomer.shipping.city"
                   type="text"
-                  name="billingCity"
+                  name="shippingCity"
                   class="mt-1 md:mt-0"
                 />
               </BaseInputGroup>
@@ -453,20 +745,20 @@ function closeCustomerModal(): void {
               <BaseInputGroup
                 :label="$t('customers.address')"
                 :error="
-                  v$.billing.address_street_1.$error &&
-                  v$.billing.address_street_1.$errors[0].$message
+                  v$.shipping.address_street_1.$error &&
+                  v$.shipping.address_street_1.$errors[0].$message
                 "
               >
                 <BaseTextarea
                   v-model="
-                    customerStore.currentCustomer.billing.address_street_1
+                    customerStore.currentCustomer.shipping.address_street_1
                   "
                   :placeholder="$t('general.street_1')"
                   rows="2"
                   cols="50"
                   class="mt-1 md:mt-0"
-                  :invalid="v$.billing.address_street_1.$error"
-                  @input="v$.billing.address_street_1.$touch()"
+                  :invalid="v$.shipping.address_street_1.$error"
+                  @input="v$.shipping.address_street_1.$touch()"
                 />
               </BaseInputGroup>
             </BaseInputGrid>
@@ -474,42 +766,34 @@ function closeCustomerModal(): void {
             <BaseInputGrid layout="one-column">
               <BaseInputGroup
                 :error="
-                  v$.billing.address_street_2.$error &&
-                  v$.billing.address_street_2.$errors[0].$message
+                  v$.shipping.address_street_2.$error &&
+                  v$.shipping.address_street_2.$errors[0].$message
                 "
               >
                 <BaseTextarea
                   v-model="
-                    customerStore.currentCustomer.billing.address_street_2
+                    customerStore.currentCustomer.shipping.address_street_2
                   "
                   :placeholder="$t('general.street_2')"
                   rows="2"
                   cols="50"
-                  :invalid="v$.billing.address_street_2.$error"
-                  @input="v$.billing.address_street_2.$touch()"
+                  :invalid="v$.shipping.address_street_2.$error"
+                  @input="v$.shipping.address_street_2.$touch()"
                 />
               </BaseInputGroup>
 
               <BaseInputGroup :label="$t('customers.phone')">
                 <BaseInput
-                  v-model.trim="customerStore.currentCustomer.billing.phone"
+                  v-model.trim="customerStore.currentCustomer.shipping.phone"
                   type="text"
                   name="phone"
                   class="mt-1 md:mt-0"
-                >
-                  <template #right>
-                    <PhoneContactButton
-                      @select="
-                        customerStore.currentCustomer.billing.phone = $event
-                      "
-                    />
-                  </template>
-                </BaseInput>
+                />
               </BaseInputGroup>
 
               <BaseInputGroup :label="$t('customers.zip_code')">
                 <BaseInput
-                  v-model="customerStore.currentCustomer.billing.zip"
+                  v-model="customerStore.currentCustomer.shipping.zip"
                   type="text"
                   class="mt-1 md:mt-0"
                 />

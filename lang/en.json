@@ -405,6 +405,7 @@
     "portal_access_url": "Customer Portal Login URL",
     "portal_access_url_help": "Please copy & forward the above given URL to your customer for providing access.",
     "billing_address": "Billing Address",
+    "customer_details": "Customer Details",
     "shipping_address": "Shipping Address",
     "copy_billing_address": "Copy from Billing",
     "copy_basic_info": "Copy from Basic Info",
@@ -673,8 +674,6 @@
     "receipt_number": "Docket No.",
     "receipt_date": "Docket Date",
     "lr_date": "LR Date",
-    "consignor": "Consignor",
-    "consignee": "Consignee",
     "select_consignee": "Select consignee (delivery party)",
     "from_station": "From",
     "to_station": "To",
@@ -691,7 +690,6 @@
     "select_placeholder": "Select...",
     "to_pay": "To Pay",
     "to_be_billed": "To Be Billed",
-    "paid": "Paid",
     "gst_payable_by": "GST Payable By",
     "consignor_pays": "Consignor",
     "consignee_pays": "Consignee",
@@ -1578,6 +1576,8 @@
     "invitation_cancelled": "Invitation cancelled",
     "select_company_role": "Select Role for {company}",
     "companies": "Companies",
+    "modules_title": "Modules",
+    "modules_description": "Which HisabKitabb suites this company uses. The switches take effect the next time a member of this company loads the app; other companies are not affected.",
     "pending_invitations": "Pending Invitations",
     "no_pending_invitations": "No pending invitations",
     "cancel_invitation": "Cancel Invitation",
@@ -2077,22 +2077,7 @@
         "empty_title": "No notes yet",
         "empty_description": "Save text you use often, like payment terms, and insert it into any document."
       },
-      "reorder_component": "Move {name}, {position} of {count}. Use the up and down arrow keys",
-      "document_types": {
-        "title": "Document Types",
-        "estimates": "Estimates",
-        "estimates_description": "Show estimates in the sidebar and the New button. The records stay; only the entry points are hidden.",
-        "invoices": "Invoices",
-        "invoices_description": "Show invoices in the sidebar and the New button. The records stay; only the entry points are hidden.",
-        "invoice_receipts": "Invoice Receipts",
-        "invoice_receipts_description": "Show invoice receipts in the sidebar and the New button. Existing receipts and their payments are never touched.",
-        "lr_receipts": "LR Receipts",
-        "lr_receipts_description": "Show LR receipts in the sidebar and the New button. Existing receipts and their payments are never touched.",
-        "lorry_receipts": "Lorry Receipts",
-        "lorry_receipts_description": "Show lorry receipts (challans) in the sidebar and the New button. Supplier payments and bills keep working either way.",
-        "quotations": "Quotations",
-        "quotations_description": "Show the rate-card documents in the sidebar, the New buttons and the search."
-      }
+      "reorder_component": "Move {name}, {position} of {count}. Use the up and down arrow keys"
     },
     "account_settings": {
       "profile_picture": "Profile Photo",
@@ -2882,7 +2867,13 @@
       "address": "Address",
       "updated_message": "Company updated successfully",
       "no_companies": "No companies found",
-      "list_description": "Manage all companies across the system"
+      "list_description": "Manage all companies across the system",
+      "modules_title": "Hisabkitabb Modules",
+      "modules_description": "Choose which experience this company uses. Other companies on this install are not affected; the switch takes effect the next time a member of the company loads the app.",
+      "mode_transport": "Hisabkitabb Transport",
+      "mode_transport_description": "The full HisabKitabb transport suite: LR receipts, lorry receipts (challans), invoice receipts, quotations and the supplier-payment receipts, reports and dashboard cards built on them — on top of regular invoicing, payments and bills.",
+      "mode_invoice": "Hisabkitabb Invoice",
+      "mode_invoice_description": "Plain invoicing: exactly the original InvoiceShelf behavior — invoices, estimates, payments, suppliers, bills, expenses and the customer portal — under the HisabKitabb brand."
     },
     "settings": {
       "title": "Global Settings"

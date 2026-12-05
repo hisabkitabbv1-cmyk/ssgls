@@ -3,10 +3,12 @@
 namespace App\Domains\Reporting\Queries;
 
 use App\Domains\Accounts\Models\CompanySetting;
+// HisabKitab feature — TDS withholding summary rides the tax-summary report.
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Taxation\Models\Tax;
 use App\Domains\Taxation\Models\TaxType;
+use App\Support\Modules\ModuleSwitch;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -35,6 +37,8 @@ class TaxSummaryQuery
      */
     public function report(int $companyId, string $from, string $to): array
     {
+        // HisabKitab feature — customer-payment TDS deductions, reported
+        // alongside the GST summaries as a separate withholding block.
         $tdsPayments = $this->tdsPayments($companyId, $from, $to);
 
         return [
@@ -114,11 +118,13 @@ class TaxSummaryQuery
         $issued = fn (Builder $query) => $query
             ->where('company_id', $companyId)
             ->where('status', '!=', Invoice::STATUS_DRAFT)
-            ->whereIn('type', [
-                Invoice::TYPE_INVOICE,
-                Invoice::TYPE_INVOICE_RECEIPT,
-                Invoice::TYPE_CREDIT_NOTE,
-            ])
+            ->whereIn('type', ModuleSwitch::lrReceipts()
+                ? [
+                    Invoice::TYPE_INVOICE,
+                    Invoice::TYPE_INVOICE_RECEIPT,
+                    Invoice::TYPE_CREDIT_NOTE,
+                ]
+                : [Invoice::TYPE_INVOICE, Invoice::TYPE_CREDIT_NOTE])
             ->where('invoice_date', '>=', $from)
             ->where('invoice_date', '<', CarbonImmutable::parse($to)->addDay()->toDateString());
 

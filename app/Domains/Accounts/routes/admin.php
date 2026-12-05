@@ -10,6 +10,9 @@ Route::get('companies', [CompaniesController::class, 'index']);
 Route::get('companies/{company}', [CompaniesController::class, 'show']);
 Route::get('companies/{company}/roles', [CompaniesController::class, 'roles']);
 Route::put('companies/{company}', [CompaniesController::class, 'update']);
+// HisabKitab feature — the per-company module master switches.
+Route::get('companies/{company}/modules', [CompaniesController::class, 'modules']);
+Route::put('companies/{company}/modules', [CompaniesController::class, 'updateModules']);
 Route::get('users', [UsersController::class, 'index']);
 Route::post('users', [UsersController::class, 'store']);
 Route::get('users/{user}', [UsersController::class, 'show']);

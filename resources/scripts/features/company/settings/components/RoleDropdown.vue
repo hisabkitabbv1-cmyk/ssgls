@@ -6,6 +6,7 @@ import { useUserStore } from '@/scripts/stores/user.store'
 import { useModalStore } from '@/scripts/stores/modal.store'
 import { useNotificationStore } from '@/scripts/stores/notification.store'
 import { roleService } from '@/scripts/api/services/role.service'
+import { getErrorTranslationKey, handleApiError } from '@/scripts/utils/error-handling'
 
 interface RoleRow {
   id: number
@@ -55,12 +56,20 @@ async function removeRole(id: number): Promise<void> {
     })
     .then(async (res: boolean) => {
       if (res) {
-        await roleService.delete(id)
-        notificationStore.showNotification({
-          type: 'success',
-          message: 'settings.roles.deleted_message',
-        })
-        props.loadData?.()
+        try {
+          await roleService.delete(id)
+          notificationStore.showNotification({
+            type: 'success',
+            message: 'settings.roles.deleted_message',
+          })
+          props.loadData?.()
+        } catch (err: unknown) {
+          const { message } = handleApiError(err)
+          notificationStore.showNotification({
+            type: 'error',
+            message: getErrorTranslationKey(message) ?? message,
+          })
+        }
       }
     })
 }

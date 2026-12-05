@@ -217,7 +217,6 @@ function clean_slug($model, $title, $companyId, $id = 0)
  *
  * @param  int|float|string|null  $money  Amount in minor units (cents).
  * @param  Currency|null  $currency
- * @return string
  */
 function format_currency_digits($amount, int $precision, string $decimalSeparator, string $thousandSeparator, ?string $currencyCode = null): string
 {

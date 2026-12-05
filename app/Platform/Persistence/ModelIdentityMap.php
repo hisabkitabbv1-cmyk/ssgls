@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+// HisabKitab feature — this file carries HisabKitab changes.
+
 
 namespace App\Platform\Persistence;
 
@@ -44,9 +46,6 @@ use App\Domains\Sales\Models\EstimateItem;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use App\Domains\Sales\Models\InvoiceReminder;
-use App\Domains\Sales\Models\LorryReceiptLrLink;
-use App\Domains\Sales\Models\LrDispatchEntry;
-use App\Domains\Sales\Models\LrDispatchEvent;
 use App\Domains\Sales\Models\RecurringInvoice;
 use App\Domains\Taxation\Models\Tax;
 use App\Domains\Taxation\Models\TaxType;
@@ -64,6 +63,9 @@ use App\Platform\Storage\Models\FileDisk;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use InvalidArgumentException;
+use Modules\LrReceipts\Models\LorryReceiptLrLink;
+use Modules\LrReceipts\Models\LrDispatchEntry;
+use Modules\LrReceipts\Models\LrDispatchEvent;
 use Silber\Bouncer\Database\Ability;
 use Silber\Bouncer\Database\Role;
 

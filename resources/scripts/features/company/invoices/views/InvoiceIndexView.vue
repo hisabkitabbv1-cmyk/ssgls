@@ -518,7 +518,7 @@ import SendInvoiceModal from '../components/SendInvoiceModal.vue'
 import CreditNoteModal from '../components/CreditNoteModal.vue'
 import RecurringInvoiceDropdown from '../../recurring-invoices/components/RecurringInvoiceDropdown.vue'
 import { useUserStore } from '../../../../stores/user.store'
-import { useDocumentTypes } from '@/scripts/composables/use-document-types'
+import { lrReceiptsEnabled } from '@/scripts/utils/modules'
 import { useDialogStore } from '../../../../stores/dialog.store'
 import type { Invoice } from '../../../../types/domain/invoice'
 import type { RecurringInvoice } from '../../../../types/domain/recurring-invoice'
@@ -572,16 +572,13 @@ const documentType = computed<string | undefined>(() => (
   route.meta.documentType as string | undefined
 ))
 
-// [Hisabkitabb feature v1] the company's document-type switch for this page's
-// kind: hidden types lose their New buttons but keep their data.
-const { showInvoices, showInvoiceReceipts, showLrReceipts, showLorryReceipts } = useDocumentTypes()
-
-const documentTypeVisible = computed<boolean>(() => {
-  if (documentType.value === 'INVOICE_RECEIPT') return showInvoiceReceipts.value
-  if (documentType.value === 'LORRY_RECEIPT') return showLorryReceipts.value
-  if (documentType.value === 'LR_RECEIPT') return showLrReceipts.value
-  return showInvoices.value
-})
+// HisabKitab feature — the receipt kinds belong to the transport suite: a
+// company on the vanilla (Invoice) side of the switch never reaches these
+// routes (the router guard redirects) and their New buttons stay hidden.
+// Invoices themselves are never hidden.
+const documentTypeVisible = computed<boolean>(() =>
+  documentType.value ? lrReceiptsEnabled() : true,
+)
 
 const isReceiptMode = computed<boolean>(() => !!documentType.value)
 

@@ -1,4 +1,5 @@
 <?php
+// HisabKitab feature — this file carries HisabKitab changes.
 
 use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Customer;

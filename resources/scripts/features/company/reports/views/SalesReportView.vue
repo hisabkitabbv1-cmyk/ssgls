@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// HisabKitab feature — this file carries HisabKitab changes.
 import { until } from '@vueuse/core'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'

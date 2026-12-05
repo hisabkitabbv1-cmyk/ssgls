@@ -7,6 +7,7 @@ use App\Domains\Contacts\Http\Resources\CustomerResource;
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
 use App\Domains\Sales\Http\Resources\InvoiceResource;
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -50,16 +51,24 @@ class PaymentResource extends JsonResource
             ? $payment->allocations
             : $payment->allocations()->with('invoice')->get();
 
-        $allocatedBank = (int) $allocations->sum('amount');
-        $baseAllocatedBank = (int) $allocations->sum('base_amount');
+        $allocated = (int) $allocations->sum('amount');
+        $baseAllocated = (int) $allocations->sum('base_amount');
+
+        // HisabKitab feature — TDS allocation columns alongside the bank
+        // amounts, on the Transport side of the master switch only. A company
+        // on the vanilla (Invoice) side gets upstream's payload exactly.
+        $tdsEnabled = ModuleSwitch::lrReceipts((int) $payment->company_id);
+
+        $baseAmount = $this->baseAmount();
+        $tdsAmount = (int) ($payment->tds_amount ?? 0);
+        $baseTdsAmount = (int) ($payment->base_tds_amount ?? 0);
+        $allocatedBank = $allocated;
+        $baseAllocatedBank = $baseAllocated;
         $allocatedTds = (int) $allocations->sum('tds_amount');
         $baseAllocatedTds = (int) $allocations->sum('base_tds_amount');
         $totalSettledAllocated = $allocatedBank + $allocatedTds;
         $baseTotalSettledAllocated = $baseAllocatedBank + $baseAllocatedTds;
 
-        $baseAmount = $this->baseAmount();
-        $tdsAmount = (int) ($payment->tds_amount ?? 0);
-        $baseTdsAmount = (int) ($payment->base_tds_amount ?? 0);
 
         return [
             'id' => $payment->id,
@@ -67,10 +76,13 @@ class PaymentResource extends JsonResource
             'payment_date' => $payment->payment_date,
             'notes' => $payment->getNotes(),
             'amount' => $payment->amount,
-            'bank_amount' => max(0, (int) $payment->amount - $tdsAmount),
-            'tds_amount' => $tdsAmount,
-            'base_tds_amount' => $baseTdsAmount,
-            'total_settlement_amount' => (int) $payment->amount,
+            // Upstream rows first; the TDS keys follow only while Transport is on.
+            ...($tdsEnabled ? [
+                'bank_amount' => max(0, (int) $payment->amount - $tdsAmount),
+                'tds_amount' => $tdsAmount,
+                'base_tds_amount' => $baseTdsAmount,
+                'total_settlement_amount' => (int) $payment->amount,
+            ] : []),
             'unique_hash' => $payment->unique_hash,
             'company_id' => $payment->company_id,
             'payment_method_id' => $payment->payment_method_id,
@@ -79,13 +91,21 @@ class PaymentResource extends JsonResource
             'exchange_rate' => $payment->exchange_rate,
             'base_amount' => $baseAmount,
             'allocations' => $this->allocationRows($allocations),
-            'allocated_amount' => $totalSettledAllocated,
-            'unallocated_amount' => max(0, (int) $payment->amount - $totalSettledAllocated),
-            'allocated_bank_amount' => $allocatedBank,
-            'allocated_tds_amount' => $allocatedTds,
-            'unallocated_tds_amount' => max(0, $tdsAmount - $allocatedTds),
-            'base_allocated_amount' => $baseTotalSettledAllocated,
-            'base_unallocated_amount' => max(0, $baseAmount - $baseTotalSettledAllocated),
+            // Vanilla semantics exactly; with Transport on, "allocated" counts
+            // bank + TDS together.
+            'allocated_amount' => $tdsEnabled ? $totalSettledAllocated : $allocated,
+            'unallocated_amount' => $tdsEnabled
+                ? max(0, (int) $payment->amount - $totalSettledAllocated)
+                : (int) $payment->amount - $allocated,
+            ...($tdsEnabled ? [
+                'allocated_bank_amount' => $allocatedBank,
+                'allocated_tds_amount' => $allocatedTds,
+                'unallocated_tds_amount' => max(0, $tdsAmount - $allocatedTds),
+            ] : []),
+            'base_allocated_amount' => $tdsEnabled ? $baseTotalSettledAllocated : $baseAllocated,
+            'base_unallocated_amount' => $tdsEnabled
+                ? max(0, $baseAmount - $baseTotalSettledAllocated)
+                : $baseAmount - $baseAllocated,
             'currency_id' => $payment->currency_id,
             'transaction_id' => $payment->transaction_id,
             'sequence_number' => $payment->sequence_number,
@@ -146,11 +166,16 @@ class PaymentResource extends JsonResource
      */
     private function allocationRows(Collection $allocations): Collection
     {
-        return $allocations->map(function ($allocation) {
+        // HisabKitab feature — the receipt consignment numbers and the TDS
+        // columns ride along only on the Transport side; upstream's row shape
+        // otherwise.
+        $tdsEnabled = ModuleSwitch::lrReceipts((int) $this->resource->company_id);
+
+        return $allocations->map(function ($allocation) use ($tdsEnabled) {
             $invoice = $allocation->invoice;
             $consignmentNumbers = [];
 
-            if ($invoice) {
+            if ($tdsEnabled && $invoice) {
                 if ($invoice->relationLoaded('items')) {
                     $consignmentNumbers = $invoice->items
                         ->pluck('tr_consignment_number')
@@ -169,18 +194,20 @@ class PaymentResource extends JsonResource
                 }
             }
 
-            $tdsAmount = (int) ($allocation->tds_amount ?? 0);
-            $baseTdsAmount = (int) ($allocation->base_tds_amount ?? 0);
+            $tdsAmount = $tdsEnabled ? (int) ($allocation->tds_amount ?? 0) : 0;
+            $baseTdsAmount = $tdsEnabled ? (int) ($allocation->base_tds_amount ?? 0) : 0;
 
             return [
                 'id' => $allocation->id,
                 'invoice_id' => $allocation->invoice_id,
                 'amount' => $allocation->amount,
                 'base_amount' => $allocation->base_amount,
-                'tds_amount' => $tdsAmount,
-                'base_tds_amount' => $baseTdsAmount,
-                'total_amount' => (int) $allocation->amount + $tdsAmount,
-                'consignment_numbers' => $consignmentNumbers,
+                ...($tdsEnabled ? [
+                    'tds_amount' => $tdsAmount,
+                    'base_tds_amount' => $baseTdsAmount,
+                    'total_amount' => (int) $allocation->amount + $tdsAmount,
+                    'consignment_numbers' => $consignmentNumbers,
+                ] : []),
                 'invoice' => $invoice ? new InvoiceResource($invoice) : null,
             ];
         });

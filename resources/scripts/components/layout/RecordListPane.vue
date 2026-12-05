@@ -83,6 +83,7 @@
 </template>
 
 <script setup lang="ts">
+// HisabKitab feature — this file carries HisabKitab changes.
 import { ref } from 'vue'
 
 export interface SortOption {

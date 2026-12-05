@@ -123,6 +123,46 @@
           {{ $t('general.save') }}
         </BaseButton>
       </BaseCard>
+
+      <!-- HisabKitab feature — the per-company master switch: a provisioning
+           decision the super admin makes per company; company members see the
+           effect but cannot flip it. Two sides: the HisabKitab transport
+           suite, or exact vanilla InvoiceShelf (HisabKitabb naming only). -->
+      <BaseCard class="mt-6">
+        <h3 class="text-lg font-medium text-heading mb-1">
+          {{ $t('administration.companies.modules_title') }}
+        </h3>
+        <p class="text-sm text-muted mb-4">
+          {{ $t('administration.companies.modules_description') }}
+        </p>
+
+        <fieldset
+          class="space-y-3"
+          :disabled="!modulesLoaded"
+        >
+          <legend class="sr-only">
+            {{ $t('administration.companies.modules_title') }}
+          </legend>
+          <BaseRadio
+            v-model="companyMode"
+            name="company-mode"
+            value="transport"
+            :label="$t('administration.companies.mode_transport')"
+          />
+          <p class="text-sm text-muted -mt-2 ml-7">
+            {{ $t('administration.companies.mode_transport_description') }}
+          </p>
+          <BaseRadio
+            v-model="companyMode"
+            name="company-mode"
+            value="invoice"
+            :label="$t('administration.companies.mode_invoice')"
+          />
+          <p class="text-sm text-muted -mt-2 ml-7">
+            {{ $t('administration.companies.mode_invoice_description') }}
+          </p>
+        </fieldset>
+      </BaseCard>
     </form>
   </BasePage>
 
@@ -130,7 +170,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, computed, onMounted } from 'vue'
+import { reactive, ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { required, helpers } from '@vuelidate/validators'
@@ -170,6 +210,34 @@ const { t } = useI18n()
 
 const isLoading = ref<boolean>(true)
 const isSaving = ref<boolean>(false)
+// HisabKitab feature — the two-sided per-company master switch, loaded from
+// and saved to the admin modules endpoint. Transport = the HisabKitab
+// transport suite on top of vanilla InvoiceShelf; Invoice = exact vanilla
+// InvoiceShelf behavior with HisabKitabb naming only.
+const companyMode = ref<'transport' | 'invoice'>('transport')
+const modulesLoaded = ref<boolean>(false)
+
+async function fetchModules(): Promise<void> {
+  const { data } = await client.get(
+    `${API.SUPER_ADMIN_COMPANIES}/${route.params.id as string}/modules`,
+  )
+
+  companyMode.value = data.data.lr_receipts ? 'transport' : 'invoice'
+  modulesLoaded.value = true
+}
+
+async function onModeChange(mode: 'transport' | 'invoice'): Promise<void> {
+  await client.put(`${API.SUPER_ADMIN_COMPANIES}/${route.params.id as string}/modules`, {
+    lr_receipts: mode === 'transport',
+  })
+}
+
+watch(companyMode, (newValue, oldValue) => {
+  if (modulesLoaded.value && newValue !== oldValue) {
+    onModeChange(newValue)
+  }
+})
+
 
 const formData = reactive<CompanyFormData>({
   name: '',
@@ -205,6 +273,14 @@ onMounted(async () => {
   await globalStore.fetchCountries()
   const response = await adminStore.fetchCompany(route.params.id as string)
   const company = response.data
+  // HisabKitab feature — the module switches load with the company; a
+  // failure to load them must not block the page.
+  try {
+    await fetchModules()
+  } catch {
+    modulesLoaded.value = false
+  }
+
 
   formData.name = company.name
   formData.vat_id = company.vat_id ?? ''

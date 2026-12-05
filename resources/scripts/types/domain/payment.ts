@@ -1,3 +1,4 @@
+// HisabKitab feature — this file carries HisabKitab changes.
 import type { Customer } from './customer'
 import type { Invoice } from './invoice'
 import type { Company } from './company'

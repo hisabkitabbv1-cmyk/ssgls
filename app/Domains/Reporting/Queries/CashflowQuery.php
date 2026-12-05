@@ -7,6 +7,7 @@ use App\Domains\Purchases\Models\SupplierPayment;
 use App\Domains\Purchases\Models\SupplierRefund;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Sales\Models\Invoice;
+use App\Support\Modules\ModuleSwitch;
 use App\Support\ReportingPeriod;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -54,11 +55,13 @@ class CashflowQuery
             // the same money twice; a lorry receipt is lorry hire owed to the
             // owner, whose cash reaches the expense series through the supplier
             // payments. Credit notes stay, as the reversals of those sales.
-            ->whereIn('type', [
-                Invoice::TYPE_INVOICE,
-                Invoice::TYPE_INVOICE_RECEIPT,
-                Invoice::TYPE_CREDIT_NOTE,
-            ])
+            ->whereIn('type', ModuleSwitch::lrReceipts()
+                ? [
+                    Invoice::TYPE_INVOICE,
+                    Invoice::TYPE_INVOICE_RECEIPT,
+                    Invoice::TYPE_CREDIT_NOTE,
+                ]
+                : [Invoice::TYPE_INVOICE, Invoice::TYPE_CREDIT_NOTE])
             ->when($customerId, fn (Builder $query) => $query->whereCustomer($customerId));
 
         $payments = Payment::query()

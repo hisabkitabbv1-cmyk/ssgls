@@ -116,7 +116,10 @@ async function submitInvitation(): Promise<void> {
       </div>
 
       <div class="flex justify-end p-4 border-t border-line-default">
+        <!-- type="button": a typeless button defaults to submit, so Cancel
+             used to submit the form and paint every empty field red. -->
         <BaseButton
+          type="button"
           variant="primary-outline"
           class="me-3"
           @click="$emit('close')"

@@ -1,4 +1,6 @@
 <?php
+// HisabKitab feature — this file carries HisabKitab changes.
+
 
 namespace App\Domains\Sales\Application;
 

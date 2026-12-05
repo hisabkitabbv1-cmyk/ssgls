@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// HisabKitab feature — this file carries HisabKitab changes.
 import { ref, computed, watch, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { required, helpers } from '@vuelidate/validators'

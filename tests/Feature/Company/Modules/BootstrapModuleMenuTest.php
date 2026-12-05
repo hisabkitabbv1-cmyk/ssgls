@@ -83,3 +83,28 @@ test('admin-mode bootstrap does not include module items', function () {
 
     expect($moduleItems)->toBeEmpty();
 });
+
+test('module menu entries with an ability are hidden from users without that ability', function () {
+    Registry::registerMenu('lr-receipts.dispatch-board', [
+        'title' => 'Dispatch Board',
+        'link' => '/admin/modules/lr-receipts/dispatch-board',
+        'icon' => 'TruckIcon',
+        'group' => 'main',
+        'priority' => 45,
+        'ability' => 'lr-receipts:view-dispatch-board',
+    ]);
+
+    $company = User::find(1)->companies()->first();
+    $member = User::factory()->create(['role' => 'user']);
+    $member->companies()->attach($company->id);
+    Sanctum::actingAs($member, ['*']);
+
+    $hiddenMenu = collect(getJson('api/v1/bootstrap')->assertOk()->json('main_menu'));
+    expect($hiddenMenu->firstWhere('name', 'module-lr-receipts.dispatch-board'))->toBeNull();
+
+    \Silber\Bouncer\BouncerFacade::scope()->to($company->id);
+    \Silber\Bouncer\BouncerFacade::allow($member)->to('lr-receipts:view-dispatch-board');
+
+    $visibleMenu = collect(getJson('api/v1/bootstrap')->assertOk()->json('main_menu'));
+    expect($visibleMenu->firstWhere('name', 'module-lr-receipts.dispatch-board'))->not->toBeNull();
+});

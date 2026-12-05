@@ -19,6 +19,7 @@ use App\Platform\Mail\Models\EmailLog;
 use App\Platform\Pdf\Concerns\GeneratesPdf;
 use App\Platform\Pdf\Rendering\PdfHtmlSanitizer;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
+use App\Support\Modules\ModuleSwitch;
 use App\Support\MoneyConversion;
 use App\Support\SafeOrderBy;
 use Carbon\Carbon;
@@ -626,10 +627,12 @@ class Invoice extends Model implements HasMedia
             'paid_status' => fn ($value) => $query->wherePaidStatus($value),
             'invoice_id' => fn ($value) => $query->whereInvoice($value),
             'invoice_number' => fn ($value) => $query->whereInvoiceNumber($value),
-            // Hisabkitabb feature v1 changes — the document-kind filter the
-            // receipt tabs send (INVOICE / INVOICE_RECEIPT / LR_RECEIPT /
-            // LORRY_RECEIPT).
-            'type' => fn ($value) => $query->where('type', $value),
+            // HisabKitab feature — the document-kind filter the receipt tabs
+            // send (INVOICE / INVOICE_RECEIPT / LR_RECEIPT / LORRY_RECEIPT);
+            // it exists only while the module is on.
+            ...(ModuleSwitch::lrReceipts()
+                ? ['type' => fn ($value) => $query->where('type', $value)]
+                : []),
         ];
 
         foreach ($clauses as $filter => $clause) {

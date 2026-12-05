@@ -1,3 +1,4 @@
+// HisabKitab feature — this file carries HisabKitab changes.
 export interface CurrencyConfig {
   precision: number
   thousand_separator: string

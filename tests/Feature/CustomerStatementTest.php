@@ -20,8 +20,12 @@ use Silber\Bouncer\BouncerFacade;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
+use function Tests\enableLrReceiptsModule;
 
 beforeEach(function (): void {
+    // HisabKitab feature — the receipt behavior under test needs the module on.
+    enableLrReceiptsModule();
+
     Artisan::call('db:seed', ['--force' => true, '--class' => 'DatabaseSeeder']);
     Artisan::call('db:seed', ['--force' => true, '--class' => 'DemoSeeder']);
 
@@ -221,9 +225,10 @@ test('statement email ignores a submitted sender address', function () {
 });
 
 // HisabKitab feature — an Invoice Receipt is the sale itself, so it lands
-// as a debit entry; LR Receipts and Lorry Receipts move no sale money and
-// stay off the statement.
-test('invoice receipts appear as sale debits while LR receipts and lorry receipts stay off the statement', function () {
+// as a debit entry; an LR Receipt moves no sale money and stays off the
+// statement. A lorry receipt (challan) is the party's own ledger: its hire
+// shows as a credit.
+test('invoice receipts appear as sale debits, LR receipts stay off, the challan credits the hire', function () {
     $customer = statementCustomer();
     statementInvoice($customer, '2026-02-10', [
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
@@ -244,17 +249,24 @@ test('invoice receipts appear as sale debits while LR receipts and lorry receipt
         ->assertOk()
         ->json('data.entries');
 
-    expect($entries)->toHaveCount(1)
+    expect($entries)->toHaveCount(2)
         ->and($entries[0]['entry_type'])->toBe('invoice_receipt')
         ->and($entries[0]['reference'])->toBe('IR-001')
         ->and($entries[0]['debit_amount'])->toBe(700)
-        ->and($entries[0]['credit_amount'])->toBe(0);
+        ->and($entries[0]['credit_amount'])->toBe(0)
+        ->and($entries[1]['entry_type'])->toBe('challan')
+        ->and($entries[1]['reference'])->toBe('CH-001')
+        ->and($entries[1]['debit_amount'])->toBe(0)
+        ->and($entries[1]['credit_amount'])->toBe(1000)
+        ->and(collect($entries)->pluck('reference'))->not->toContain('LR-001');
 });
 
 // HisabKitab feature — the advance/final payments recorded against a lorry
 // receipt (challan) show on the party's own statement as credits referenced
 // by the challan number, and open later periods too.
-test('challan settlement payments show as credits referenced by the challan number and open the balance', function () {
+// HisabKitab feature — the challan itself credits the party with the hire,
+// and its settlement payment debits it (the money went to the party).
+test('challan and its settlement payment hit the party statement, referenced by the challan number', function () {
     $customer = statementCustomer();
 
     $supplier = Supplier::create([
@@ -284,20 +296,23 @@ test('challan settlement payments show as credits referenced by the challan numb
         ->assertOk()
         ->json('data');
 
-    expect($statement['entries'])->toHaveCount(1)
-        ->and($statement['entries'][0]['entry_type'])->toBe('challan_payment')
+    expect($statement['entries'])->toHaveCount(2)
+        ->and($statement['entries'][0]['entry_type'])->toBe('challan')
         ->and($statement['entries'][0]['reference'])->toBe('CH-77')
-        ->and($statement['entries'][0]['credit_amount'])->toBe(400)
-        ->and($statement['closing_balance'])->toBe(-400);
+        ->and($statement['entries'][0]['credit_amount'])->toBe(1000)
+        ->and($statement['entries'][1]['entry_type'])->toBe('challan_payment')
+        ->and($statement['entries'][1]['reference'])->toBe('CH-77')
+        ->and($statement['entries'][1]['debit_amount'])->toBe(400)
+        ->and($statement['closing_balance'])->toBe(-600);
 
-    // A later period opens with the challan payment already credited.
+    // A later period opens with the hire credited and the payment debited.
     $later = getJson("/api/v1/customers/{$customer->id}/statement?from_date=2026-02-01&to_date=2026-02-28")
         ->assertOk()
         ->json('data');
 
     expect($later['entries'])->toBeEmpty()
-        ->and($later['opening_balance'])->toBe(-400)
-        ->and($later['closing_balance'])->toBe(-400);
+        ->and($later['opening_balance'])->toBe(-600)
+        ->and($later['closing_balance'])->toBe(-600);
 });
 
 test('the authenticated report route streams the customer statement PDF', function () {

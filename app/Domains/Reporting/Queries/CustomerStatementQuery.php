@@ -7,6 +7,7 @@ use App\Domains\Purchases\Models\SupplierPayment;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Sales\Models\Invoice;
+use App\Support\Modules\ModuleSwitch;
 use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -44,7 +45,9 @@ class CustomerStatementQuery
         $customerIds = $customers->pluck('id')->all();
         $invoiceTotals = Invoice::query()
             ->whereIn('customer_id', $customerIds)
-            ->whereIn('type', [Invoice::TYPE_INVOICE, Invoice::TYPE_INVOICE_RECEIPT])
+            ->whereIn('type', ModuleSwitch::lrReceipts()
+                ? [Invoice::TYPE_INVOICE, Invoice::TYPE_INVOICE_RECEIPT]
+                : [Invoice::TYPE_INVOICE])
             ->where('status', '!=', Invoice::STATUS_DRAFT)
             ->select('customer_id')
             ->selectRaw('COALESCE(SUM(due_amount), 0) as invoice_due_amount')
@@ -168,9 +171,17 @@ class CustomerStatementQuery
             ]);
         }
 
-        // HisabKitab feature — challan settlement payments to a party show
-        // as credits on the party's own statement.
-        $entries = $entries->merge($this->challanPaymentEntries($customer, $from, $to));
+        /**
+         * HisabKitab feature — the challan (lorry receipt) is the party's own
+         * ledger: the hire the company owes shows as a credit, and every
+         * advance or final payment recorded against it reduces what the
+         * company owes, so it shows as a debit. Both are referenced by the
+         * challan number.
+         */
+        // HisabKitab feature — the challan ledger belongs to the module.
+        if (ModuleSwitch::lrReceipts()) {
+            $entries = $entries->merge($this->challanEntries($customer, $from, $to));
+        }
 
         $entries = $entries
             ->sort(fn (array $left, array $right) => [$left['date'], $left['sort_order'], $left['id']] <=> [$right['date'], $right['sort_order'], $right['id']])
@@ -310,16 +321,21 @@ class CustomerStatementQuery
             ->where('customer_id', $customer->id)
             ->where('payment_date', '<', $from->toDateString());
 
-        // HisabKitab feature — challan payments before the period open too.
-        $challanPayments = $this->challanPaymentEntries($customer, null, $from->copy()->subDay());
+        // HisabKitab feature — challans and their payments before the period
+        // open too: the hire credits reduce the balance, the payments add to it.
+        $challanEntries = ModuleSwitch::lrReceipts()
+            ? $this->challanEntries($customer, null, $from->copy()->subDay())
+            : collect();
 
         return [
             'amount' => (int) $documents->sum('total')
                 - (int) $payments->sum('amount')
-                - $challanPayments->sum('credit_amount'),
+                - $challanEntries->sum('credit_amount')
+                + $challanEntries->sum('debit_amount'),
             'base_amount' => (int) $documents->sum('base_total')
                 - (int) $payments->sum('base_amount')
-                - $challanPayments->sum('base_credit_amount'),
+                - $challanEntries->sum('base_credit_amount')
+                + $challanEntries->sum('base_debit_amount'),
         ];
     }
 
@@ -345,13 +361,13 @@ class CustomerStatementQuery
     }
 
     /**
-     * HisabKitab feature — the payments made to an Owner/Driver/Broker party
-     * through lorry-receipt (challan) settlements. The challan itself is not
-     * a sale, but every advance or final payment recorded against it reduces
-     * what the company owes the party, so each shows on the party's own
-     * statement as a credit referenced by the challan number.
+     * HisabKitab feature — the party's challan ledger. Each lorry receipt
+     * (challan) shows the lorry hire the company owes as a credit, and each
+     * advance or final settlement payment recorded against it shows as a
+     * debit that reduces what the company owes the party. Both are
+     * referenced by the challan number.
      */
-    private function challanPaymentEntries(Customer $customer, ?Carbon $from, Carbon $to): Collection
+    private function challanEntries(Customer $customer, ?Carbon $from, Carbon $to): Collection
     {
         $challans = Invoice::query()
             ->where('company_id', $customer->company_id)
@@ -363,55 +379,87 @@ class CustomerStatementQuery
             }, function ($query) use ($to) {
                 $query->where('invoice_date', '<=', $to->toDateString());
             })
-            ->get(['id', 'invoice_number', 'tr_advance_supplier_payment_id', 'tr_final_supplier_payment_id']);
+            ->get(['id', 'invoice_date', 'invoice_number', 'total', 'base_total', 'tr_advance_supplier_payment_id', 'tr_final_supplier_payment_id']);
 
         if ($challans->isEmpty()) {
             return collect();
         }
 
-        $paymentIds = $challans->pluck('tr_advance_supplier_payment_id')
-            ->merge($challans->pluck('tr_final_supplier_payment_id'))
-            ->filter()
-            ->unique();
-
-        if ($paymentIds->isEmpty()) {
-            return collect();
-        }
-
-        $payments = SupplierPayment::query()
-            ->whereIn('id', $paymentIds)
-            ->when($from, function ($query) use ($from, $to) {
-                $query->whereBetween('payment_date', [$from->toDateString(), $to->toDateString()]);
-            }, function ($query) use ($to) {
-                $query->where('payment_date', '<=', $to->toDateString());
-            })
-            ->get()
-            ->keyBy('id');
-
         $entries = collect();
 
         foreach ($challans as $challan) {
-            foreach (['tr_advance_supplier_payment_id' => 3, 'tr_final_supplier_payment_id' => 3] as $column => $sortOrder) {
-                $payment = $payments->get($challan->{$column});
+            // The hire itself: the company owes the party, so a credit. The
+            // opening balance sums it too, so it is emitted whatever slice
+            // the caller asked for.
+            $entries->push([
+                'id' => $challan->id,
+                'date' => Carbon::parse($challan->invoice_date)->toDateString(),
+                'entry_type' => 'challan',
+                'reference' => $challan->invoice_number,
+                'description' => __('Challan'),
+                'debit_amount' => 0,
+                'credit_amount' => (int) $challan->total,
+                'base_debit_amount' => 0,
+                'base_credit_amount' => (int) $challan->base_total,
+                'sort_order' => 1,
+            ]);
 
-                if (! $payment) {
+            foreach (['tr_advance_supplier_payment_id', 'tr_final_supplier_payment_id'] as $column) {
+                $paymentId = $challan->{$column};
+
+                if (! $paymentId) {
                     continue;
                 }
 
                 $entries->push([
-                    'id' => $payment->id,
-                    'date' => Carbon::parse($payment->payment_date)->toDateString(),
+                    'id' => (int) $paymentId,
+                    'challan_date' => Carbon::parse($challan->invoice_date)->toDateString(),
                     'entry_type' => 'challan_payment',
                     'reference' => $challan->invoice_number,
                     'description' => __('Challan payment'),
-                    'debit_amount' => 0,
-                    'credit_amount' => (int) $payment->amount,
-                    'base_debit_amount' => 0,
-                    'base_credit_amount' => (int) $payment->base_amount,
-                    'sort_order' => $sortOrder,
+                    'sort_order' => 3,
                 ]);
             }
         }
+        // The settlement payments: money the company paid the party, so each
+        // one is a debit on the party's statement, dated by the payment.
+        $paymentIds = $entries->where('entry_type', 'challan_payment')->pluck('id')->unique();
+
+        if ($paymentIds->isNotEmpty()) {
+            $payments = SupplierPayment::query()
+                ->whereIn('id', $paymentIds)
+                ->when($from, function ($query) use ($from, $to) {
+                    $query->whereBetween('payment_date', [$from->toDateString(), $to->toDateString()]);
+                }, function ($query) use ($to) {
+                    $query->where('payment_date', '<=', $to->toDateString());
+                })
+                ->get()
+                ->keyBy('id');
+
+            $paymentEntries = $entries
+                ->where('entry_type', 'challan_payment')
+                ->filter(fn (array $entry) => $payments->has($entry['id']))
+                ->map(fn (array $entry) => [
+                    'id' => $entry['id'],
+                    'date' => Carbon::parse($payments->get($entry['id'])->payment_date)->toDateString(),
+                    'entry_type' => 'challan_payment',
+                    'reference' => $entry['reference'],
+                    'description' => $entry['description'],
+                    'debit_amount' => (int) $payments->get($entry['id'])->amount,
+                    'credit_amount' => 0,
+                    'base_debit_amount' => (int) $payments->get($entry['id'])->base_amount,
+                    'base_credit_amount' => 0,
+                    'sort_order' => $entry['sort_order'],
+                ]);
+
+            $entries = $entries
+                ->filter(fn (array $entry) => $entry['entry_type'] !== 'challan_payment')
+                ->merge($paymentEntries)
+                ->values();
+        } else {
+            $entries = $entries->filter(fn (array $entry) => $entry['entry_type'] !== 'challan_payment')->values();
+        }
+
 
         return $entries;
     }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { helpers, required, email, minLength } from '@vuelidate/validators'
 import { useVuelidate } from '@vuelidate/core'
@@ -29,7 +29,7 @@ interface AddMemberForm {
   role: string | null
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   show: false,
 })
 
@@ -74,6 +74,17 @@ onMounted(async () => {
   const response = await roleService.list()
   roles.value = response.data as unknown as Role[]
 })
+watch(
+  () => props.show,
+  (show) => {
+    // Closing the modal wipes whatever was typed and any validation state, so
+    // the form is always clean the next time it opens.
+    if (!show) {
+      reset()
+    }
+  },
+)
+
 
 function reset(): void {
   form.name = ''
@@ -174,7 +185,10 @@ async function submit(): Promise<void> {
       </div>
 
       <div class="flex justify-end p-4 border-t border-line-default">
+        <!-- type="button": a typeless button defaults to submit, so Cancel
+             used to submit the form and paint every empty field red. -->
         <BaseButton
+          type="button"
           variant="primary-outline"
           class="me-3"
           @click="$emit('close')"

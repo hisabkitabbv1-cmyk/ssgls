@@ -7,8 +7,12 @@ use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
+use function Tests\enableLrReceiptsModule;
 
 beforeEach(function () {
+    // HisabKitab feature — the receipt behavior under test needs the module on.
+    enableLrReceiptsModule();
+
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 
@@ -96,8 +100,9 @@ test('the dashboard renders while a partially credited invoice is among the rece
         ])
         ->create([
             'status' => Invoice::STATUS_SENT,
-            // [Hisabkitabb feature v1] the recent-due card is the Recent LR Receipts card, so the partially credited document is an LR receipt.
-            'type' => Invoice::TYPE_LR_RECEIPT,
+            // HisabKitab feature — the recent-due card lists sales documents
+            // with money still coming; a credit note reduces what is owed.
+            'type' => Invoice::TYPE_INVOICE,
             'invoice_date' => now()->format('Y-m-d'),
             'sub_total' => 10000,
             'total' => 10000,

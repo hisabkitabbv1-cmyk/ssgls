@@ -1,3 +1,4 @@
+// HisabKitab feature — this file carries HisabKitab changes.
 import type { Currency } from './currency'
 import type { CustomField, CustomFieldValue } from './custom-field'
 import type { CustomFieldItem } from '@/scripts/features/shared/custom-fields/use-custom-fields'

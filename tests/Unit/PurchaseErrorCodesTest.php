@@ -1,4 +1,5 @@
 <?php
+// HisabKitab feature — this file carries HisabKitab changes.
 
 use Symfony\Component\Finder\Finder;
 

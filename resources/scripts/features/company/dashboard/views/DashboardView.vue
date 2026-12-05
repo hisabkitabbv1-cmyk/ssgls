@@ -4,8 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDashboardStore } from '../store'
-// [Hisabkitabb feature v1] the company's document-type switches.
-import { useDocumentTypes } from '@/scripts/composables/use-document-types'
+import { lrReceiptsEnabled } from '@/scripts/utils/modules'
 import { ABILITIES } from '@/scripts/config/abilities'
 import { formatPeriodRange, periodParams, yearPresets } from '@/scripts/utils/period'
 import ReceivablesHero from '../components/ReceivablesHero.vue'
@@ -28,8 +27,8 @@ const router = useRouter()
 const userStore = useUserStore()
 const dashboardStore = useDashboardStore()
 
-// [Hisabkitabb feature v1] the company's document-type switches.
-const { showInvoices, showInvoiceReceipts, showLrReceipts, showLorryReceipts, showEstimates, showQuotations } = useDocumentTypes()
+// [Hisabkitabb feature v1] the transport suite adds receipt and quotation
+// pills to the upstream counts; they follow the per-company module switch.
 const { t } = useI18n()
 
 const presets = computed(() => yearPresets(t))
@@ -45,8 +44,9 @@ const periodSummary = computed<string>(() => {
 })
 
 // The customer and document counts: context, so they stay quiet.
-// [Hisabkitabb feature v1] — one item per document kind, each following the
-// company's document-type switches, so a switched-off kind has no count here.
+// HisabKitab feature — the receipt and quotation pills exist only while the
+// transport suite is on, and then upstream's Invoices and Estimates pills
+// leave, the way the sidebar entries do.
 const counts = computed<Count[]>(() => {
   const stats = dashboardStore.stats
   const list: Count[] = []
@@ -54,22 +54,22 @@ const counts = computed<Count[]>(() => {
   if (userStore.hasAbilities(ABILITIES.VIEW_CUSTOMER)) {
     list.push({ key: 'customers', to: '/admin/customers', value: stats.totalCustomerCount, label: t('dashboard.counts.customers', stats.totalCustomerCount) })
   }
-  if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && showInvoices.value) {
+  if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && !lrReceiptsEnabled()) {
     list.push({ key: 'invoices', to: '/admin/invoices', value: stats.totalInvoiceCount, label: t('dashboard.counts.invoices', stats.totalInvoiceCount) })
   }
-  if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && showInvoiceReceipts.value) {
+  if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && lrReceiptsEnabled()) {
     list.push({ key: 'invoice_receipts', to: '/admin/invoice-receipts', value: stats.totalInvoiceReceiptCount, label: t('dashboard.counts.invoice_receipts', stats.totalInvoiceReceiptCount) })
   }
-  if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && showLrReceipts.value) {
+  if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && lrReceiptsEnabled()) {
     list.push({ key: 'lr_receipts', to: '/admin/lr-receipts', value: stats.totalLrReceiptCount, label: t('dashboard.counts.lr_receipts', stats.totalLrReceiptCount) })
   }
-  if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && showLorryReceipts.value) {
+  if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && lrReceiptsEnabled()) {
     list.push({ key: 'lorry_receipts', to: '/admin/lorry-receipts', value: stats.totalLorryReceiptCount, label: t('dashboard.counts.lorry_receipts', stats.totalLorryReceiptCount) })
   }
-  if (userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE) && showEstimates.value) {
+  if (userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE) && !lrReceiptsEnabled()) {
     list.push({ key: 'estimates', to: '/admin/estimates', value: stats.totalEstimateCount, label: t('dashboard.counts.estimates', stats.totalEstimateCount) })
   }
-  if (userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE) && showQuotations.value) {
+  if (userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE) && lrReceiptsEnabled()) {
     list.push({ key: 'quotations', to: '/admin/quotations', value: stats.totalQuotationCount, label: t('dashboard.counts.quotations', stats.totalQuotationCount) })
   }
 

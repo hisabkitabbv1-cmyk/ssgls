@@ -10,6 +10,7 @@ use App\Domains\Sales\Application\InvoicePaymentLinks;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Pdf\Rules\PdfTemplateExists;
 use App\Rules\PaymentLink;
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -46,7 +47,9 @@ class InvoicesRequest extends FormRequest
             // write creates; credit notes stay acceptable here because the
             // service overrides the kind (CreditNoteService mints them), and
             // receipts are the only other kinds allowed.
-            'type' => ['nullable', Rule::in(array_merge(Invoice::RECEIPT_TYPES, [Invoice::TYPE_CREDIT_NOTE]))],
+            ...(ModuleSwitch::lrReceipts()
+                ? ['type' => ['nullable', Rule::in(array_merge(Invoice::RECEIPT_TYPES, [Invoice::TYPE_CREDIT_NOTE]))]]
+                : []),
             'exchange_rate' => $this->foreignCurrency() ? 'required' : 'nullable',
             'discount' => 'numeric|required',
             'discount_val' => 'integer|required',
@@ -57,12 +60,78 @@ class InvoicesRequest extends FormRequest
             'payment_link' => ['nullable', 'string', 'max:'.InvoicePaymentLinks::MAX_LENGTH, new PaymentLink],
             // Hisabkitabb feature v1 changes — a lorry receipt (challan)
             // carries no line items; every other document kind does.
-            'items' => $this->isLorryReceipt() ? 'nullable|array' : 'required|array',
+            'items' => ModuleSwitch::lrReceipts() && $this->isLorryReceipt() ? 'nullable|array' : 'required|array',
             'items.*' => 'required|max:255',
             'items.*.description' => 'nullable',
             'items.*.name' => 'required',
             'items.*.quantity' => 'numeric|required',
             'items.*.price' => 'numeric|required',
+            ...(ModuleSwitch::lrReceipts() ? $this->receiptFieldRules() : []),
+
+            ...$this->customFieldRules(),
+            ...$this->customFieldRules('items.*.custom_fields'),
+        ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $this->validateDocumentTaxPlaceholders($validator);
+        $this->validateCustomFieldAnswers($validator);
+        $this->validateCustomFieldAnswers($validator, 'items.*.custom_fields');
+    }
+
+    /**
+     * The stored attributes for a create or an update.
+     *
+     * @return array<string, mixed>
+     */
+    public function getInvoicePayload(): array
+    {
+        return InvoiceAttributes::fromInput($this->all(), $this->header('company'), $this->user()?->id);
+    }
+
+    /**
+     * Numbers are unique inside a company; on a replace the invoice being
+     * written is exempt from its own number.
+     */
+    private function uniqueNumber(): Unique
+    {
+        $rule = Rule::unique('invoices')->where('company_id', $this->header('company'));
+
+        // Hisabkitabb feature v1 changes — each document kind keeps its own
+        // number series, so uniqueness is scoped to the kind being written:
+        // an LR Receipt "123" never collides with an Invoice "123".
+        $type = $this->input('type');
+
+        if (ModuleSwitch::lrReceipts() && in_array($type, Invoice::RECEIPT_TYPES, true)) {
+            $rule->where('type', $type);
+        } else {
+            $rule->where('type', Invoice::TYPE_INVOICE);
+        }
+
+        return $this->isMethod('PUT')
+            ? $rule->ignore($this->route('invoice')->id)
+            : $rule;
+    }
+
+    /**
+     * Hisabkitabb feature v1 changes — true when this write is a lorry
+     * receipt (challan), the one document kind without line items.
+     */
+    private function isLorryReceipt(): bool
+    {
+        return ModuleSwitch::lrReceipts() && $this->input('type') === Invoice::TYPE_LORRY_RECEIPT;
+    }
+
+    /**
+     * HisabKitab feature — the transport receipt fields, present only on
+     * the receipt kinds; valid only while the module is on.
+     *
+     * @return array<string, mixed>
+     */
+    private function receiptFieldRules(): array
+    {
+        return [
 
             // Hisabkitabb feature v1 changes — transport receipt fields,
             // present only on the receipt kinds; money as integer minor
@@ -171,59 +240,7 @@ class InvoicesRequest extends FormRequest
             'items.*.tr_from_name' => 'nullable|string|max:255',
             'items.*.tr_to_name' => 'nullable|string|max:255',
             'items.*.tr_truck_no' => 'nullable|string|max:255',
-            ...$this->customFieldRules(),
-            ...$this->customFieldRules('items.*.custom_fields'),
         ];
-    }
-
-    public function withValidator(Validator $validator): void
-    {
-        $this->validateDocumentTaxPlaceholders($validator);
-        $this->validateCustomFieldAnswers($validator);
-        $this->validateCustomFieldAnswers($validator, 'items.*.custom_fields');
-    }
-
-    /**
-     * The stored attributes for a create or an update.
-     *
-     * @return array<string, mixed>
-     */
-    public function getInvoicePayload(): array
-    {
-        return InvoiceAttributes::fromInput($this->all(), $this->header('company'), $this->user()?->id);
-    }
-
-    /**
-     * Numbers are unique inside a company; on a replace the invoice being
-     * written is exempt from its own number.
-     */
-    private function uniqueNumber(): Unique
-    {
-        $rule = Rule::unique('invoices')->where('company_id', $this->header('company'));
-
-        // Hisabkitabb feature v1 changes — each document kind keeps its own
-        // number series, so uniqueness is scoped to the kind being written:
-        // an LR Receipt "123" never collides with an Invoice "123".
-        $type = $this->input('type');
-
-        if (in_array($type, Invoice::RECEIPT_TYPES, true)) {
-            $rule->where('type', $type);
-        } else {
-            $rule->where('type', Invoice::TYPE_INVOICE);
-        }
-
-        return $this->isMethod('PUT')
-            ? $rule->ignore($this->route('invoice')->id)
-            : $rule;
-    }
-
-    /**
-     * Hisabkitabb feature v1 changes — true when this write is a lorry
-     * receipt (challan), the one document kind without line items.
-     */
-    private function isLorryReceipt(): bool
-    {
-        return $this->input('type') === Invoice::TYPE_LORRY_RECEIPT;
     }
 
     /**

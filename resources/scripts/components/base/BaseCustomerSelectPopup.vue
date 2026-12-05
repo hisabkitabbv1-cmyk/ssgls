@@ -150,10 +150,20 @@ function resetSelectedCustomer(): void {
 
 async function editCustomer(): Promise<void> {
   if (!selectedCustomer.value) return
-  await customerStore.fetchCustomer(selectedCustomer.value.id)
+  const customerId = selectedCustomer.value.id
+  await customerStore.fetchCustomer(customerId)
   modalStore.openModal({
     title: t('customers.edit_customer'),
     componentName: 'CustomerModal',
+    refreshData: () => {
+      if (props.type === 'invoice') {
+        invoiceStore.selectCustomer(customerId)
+      } else if (props.type === 'estimate') {
+        estimateStore.selectCustomer(customerId)
+      } else if (props.type === 'recurring-invoice') {
+        recurringInvoiceStore.selectCustomer(customerId)
+      }
+    },
   })
 }
 

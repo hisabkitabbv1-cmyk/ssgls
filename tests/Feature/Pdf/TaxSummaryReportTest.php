@@ -1,8 +1,11 @@
 <?php
+// HisabKitab feature — this file carries HisabKitab changes.
 
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
+use App\Domains\Contacts\Models\Customer;
 use App\Domains\Purchases\Models\Expense;
+use App\Domains\Receivables\Models\Payment;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use App\Domains\Taxation\Models\Tax;
@@ -193,16 +196,16 @@ test('reports a zero balance when the selected range has no taxes', function () 
 });
 
 test('includes customer payment tds deductions grouped by customer and per payment', function () {
-    $customerA = \App\Domains\Contacts\Models\Customer::factory()->create([
+    $customerA = Customer::factory()->create([
         'company_id' => $this->company->id,
         'name' => 'Alpha Logistics',
     ]);
-    $customerB = \App\Domains\Contacts\Models\Customer::factory()->create([
+    $customerB = Customer::factory()->create([
         'company_id' => $this->company->id,
         'name' => 'Beta Carriers',
     ]);
 
-    \App\Domains\Receivables\Models\Payment::factory()->create([
+    Payment::factory()->create([
         'company_id' => $this->company->id,
         'customer_id' => $customerA->id,
         'payment_number' => 'PAY-TDS-001',
@@ -212,7 +215,7 @@ test('includes customer payment tds deductions grouped by customer and per payme
         'tds_amount' => 500,
         'base_tds_amount' => 500,
     ]);
-    \App\Domains\Receivables\Models\Payment::factory()->create([
+    Payment::factory()->create([
         'company_id' => $this->company->id,
         'customer_id' => $customerA->id,
         'payment_number' => 'PAY-TDS-002',
@@ -222,7 +225,7 @@ test('includes customer payment tds deductions grouped by customer and per payme
         'tds_amount' => 700,
         'base_tds_amount' => 700,
     ]);
-    \App\Domains\Receivables\Models\Payment::factory()->create([
+    Payment::factory()->create([
         'company_id' => $this->company->id,
         'customer_id' => $customerB->id,
         'payment_number' => 'PAY-TDS-003',
@@ -232,7 +235,7 @@ test('includes customer payment tds deductions grouped by customer and per payme
         'tds_amount' => 300,
         'base_tds_amount' => 300,
     ]);
-    \App\Domains\Receivables\Models\Payment::factory()->create([
+    Payment::factory()->create([
         'company_id' => $this->company->id,
         'customer_id' => $customerB->id,
         'payment_number' => 'PAY-TDS-OUT',

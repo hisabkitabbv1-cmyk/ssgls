@@ -396,6 +396,7 @@
   </BasePage>
 </template>
 <script setup lang="ts">
+// HisabKitab feature — this file carries HisabKitab changes.
 import PurchaseCustomFieldValues from '../components/PurchaseCustomFieldValues.vue'
 import PurchaseDate from '../components/PurchaseDate.vue'
 import PurchaseBreadcrumb from '../components/PurchaseBreadcrumb.vue'

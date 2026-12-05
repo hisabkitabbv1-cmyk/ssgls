@@ -90,8 +90,13 @@ test('the sales domain preserves company document routes and middleware', functi
     expect($routes)->toHaveCount(41);
 
     foreach ($routes as $route) {
-        expect($route->getActionName())
-            ->toStartWith('App\\Domains\\Sales\\Http\\Controllers\\Company\\')
+        // HisabKitab feature — the LR receipt routes moved into the LrReceipts
+        // module (Modules\LrReceipts\Http\Controllers\...); the rest stay in the
+        // sales domain. Both must carry the company route middleware.
+        expect(
+            str_starts_with($route->getActionName(), 'App\\Domains\\Sales\\Http\\Controllers\\Company\\')
+            || str_starts_with($route->getActionName(), 'Modules\\LrReceipts\\Http\\Controllers\\')
+        )->toBeTrue()
             ->and($route->gatherMiddleware())->toContain('auth:sanctum', 'company', 'bouncer');
     }
 });

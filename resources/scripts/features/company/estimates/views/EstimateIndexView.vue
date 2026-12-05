@@ -31,7 +31,7 @@
         <!-- [Hisabkitabb feature v1] the quotations switch gates the New
              button of the rate-card list, as the other kinds do. -->
         <router-link
-          v-if="canCreate && (isQuotation ? showQuotations : showEstimates)"
+          v-if="canCreate && (!isQuotation || lrReceiptsEnabled())"
           :to="isQuotation ? 'quotations/create' : 'estimates/create'"
           class="inline-flex rounded-lg ms-4"
         >
@@ -108,7 +108,7 @@
       :title="$t(isQuotation ? 'quotations.no_quotations' : 'estimates.no_estimates')"
       :description="$t(isQuotation ? 'quotations.empty_description' : 'estimates.empty_description')"
     >
-      <template v-if="canCreate && (isQuotation ? showQuotations : showEstimates)" #actions>
+      <template v-if="canCreate && (!isQuotation || lrReceiptsEnabled())" #actions>
         <BaseButton
           variant="primary"
           @click="$router.push(isQuotation ? '/admin/quotations/create' : '/admin/estimates/create')"
@@ -236,7 +236,7 @@ import SendEstimateModal from '../components/SendEstimateModal.vue'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'
 // [Hisabkitabb feature v1] the estimates switch hides the New buttons.
-import { useDocumentTypes } from '@/scripts/composables/use-document-types'
+import { lrReceiptsEnabled } from '@/scripts/utils/modules'
 import { useRoute } from 'vue-router'
 import type { Estimate } from '../../../../types/domain/estimate'
 
@@ -268,9 +268,8 @@ const estimateStore = useEstimateStore()
 const userStore = useUserStore()
 const dialogStore = useDialogStore()
 
-// [Hisabkitabb feature v1] the company's estimates switch, and the
-// quotations switch for the rate-card list.
-const { showEstimates, showQuotations } = useDocumentTypes()
+// HisabKitab feature — quotations are the transport suite's rate-card list;
+// they follow the per-company module switch. Estimates are never hidden.
 const { t } = useI18n()
 const route = useRoute()
 

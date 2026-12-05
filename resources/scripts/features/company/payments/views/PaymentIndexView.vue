@@ -209,6 +209,7 @@
 </template>
 
 <script setup lang="ts">
+// HisabKitab feature — this file carries HisabKitab changes.
 import type { ColumnDef } from '@/scripts/components/table/DataTable.vue'
 import { computed, onUnmounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

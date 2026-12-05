@@ -501,18 +501,38 @@ return [
             'ability' => 'view-item',
             'model' => Item::class,
         ],
-        // Hisabkitabb v1 — the LR dispatch board, placed directly below Items.
+        // HisabKitab feature — the LR dispatch board entry is registered by the
+        // LrReceipts module (Registry::registerMenu); the host config entry is
+        // gone together with the host dispatch route.
+        // HisabKitab feature — the vanilla Invoices entry: with the master
+        // switch on the vanilla (Invoice) side, this company runs plain
+        // invoicing, so the regular Invoices list must always be here. Never
+        // filtered by any document-type setting.
         [
-            'title' => 'navigation.lr_dispatch',
-            'group' => 'main',
-            'group_label' => '',
-            'priority' => 40,
-            'link' => '/admin/lr-receipts/dispatch',
-            'icon' => 'ViewColumnsIcon',
-            'name' => 'LR Dispatch',
+            'title' => 'navigation.invoices',
+            'group' => 'documents',
+            'group_label' => 'purchases.sales',
+            'priority' => 10,
+            'link' => '/admin/invoices',
+            'icon' => 'DocumentTextIcon',
+            'name' => 'Invoices',
             'owner_only' => false,
             'ability' => 'view-invoice',
             'model' => Invoice::class,
+        ],
+        // HisabKitab feature — the vanilla Estimates entry, same rule as
+        // Invoices: always present, never filtered.
+        [
+            'title' => 'navigation.estimates',
+            'group' => 'documents',
+            'group_label' => 'purchases.sales',
+            'priority' => 12,
+            'link' => '/admin/estimates',
+            'icon' => 'ClipboardDocumentListIcon',
+            'name' => 'Estimates',
+            'owner_only' => false,
+            'ability' => 'view-estimate',
+            'model' => Estimate::class,
         ],
         // Hisabkitabb feature v1 changes — Quotations entry; the rate-card
         // document kind is served by the estimates feature behind its own

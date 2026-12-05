@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useCustomerStore } from '../store'
 import { useUserStore } from '../../../../stores/user.store'
+import { lrReceiptsEnabled } from '@/scripts/utils/modules'
 import CustomerDropdown from '../components/CustomerDropdown.vue'
 import CustomerViewSidebar from '@/scripts/features/company/customers/components/CustomerViewSidebar.vue'
 import CustomerChart from '@/scripts/features/company/customers/components/CustomerChart.vue'
@@ -146,7 +147,7 @@ function refreshData(): void {
             <!-- HisabKitab feature — quick actions for the receipt and
                  quotation documents; the create views accept ?customer=. -->
             <BaseDropdownItem
-              v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE)"
+              v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE) && lrReceiptsEnabled()"
               :to="`/admin/invoice-receipts/create?customer=${$route.params.id}`"
             >
               <BaseIcon name="ReceiptPercentIcon" class="w-5 h-5 me-3 text-subtle" />
@@ -154,7 +155,7 @@ function refreshData(): void {
             </BaseDropdownItem>
 
             <BaseDropdownItem
-              v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE)"
+              v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE) && lrReceiptsEnabled()"
               :to="`/admin/lr-receipts/create?customer=${$route.params.id}`"
             >
               <BaseIcon name="DocumentTextIcon" class="w-5 h-5 me-3 text-subtle" />
@@ -162,7 +163,7 @@ function refreshData(): void {
             </BaseDropdownItem>
 
             <BaseDropdownItem
-              v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE)"
+              v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE) && lrReceiptsEnabled()"
               :to="`/admin/lorry-receipts/create?customer=${$route.params.id}`"
             >
               <BaseIcon name="TruckIcon" class="w-5 h-5 me-3 text-subtle" />

@@ -35,28 +35,15 @@ class BootstrapController extends Controller
         // the menu happens to carry no items at all. Left as is on purpose.
         $companyId = $customer->company_id;
 
-        // Hisabkitabb feature v1 — the company's document-type switches reach
-        // the portal too: the invoices and estimates entries follow what the
-        // company has switched off, on the staff side and here alike. Payment
-        // modes and the rest of the portal are never touched.
+        // HisabKitab feature — the portal menu is exactly upstream's: every
+        // registered entry is shown. The HisabKitab transport suite adds its
+        // own portal entries through its module registration and those follow
+        // the per-company module switch; nothing of the vanilla portal is
+        // ever hidden.
         $portalMenu = \Menu::get('customer_portal_menu');
-
-        $hiddenPortalTitles = [];
-
-        if (CompanySetting::getSetting('show_invoices', $companyId) === 'NO') {
-            $hiddenPortalTitles[] = 'navigation.invoices';
-        }
-
-        if (CompanySetting::getSetting('show_estimates', $companyId) === 'NO') {
-            $hiddenPortalTitles[] = 'navigation.estimates';
-        }
 
         foreach ($portalMenu->items->toArray() as $entry) {
             if (! $customer) {
-                continue;
-            }
-
-            if (in_array($entry->title, $hiddenPortalTitles, true)) {
                 continue;
             }
 

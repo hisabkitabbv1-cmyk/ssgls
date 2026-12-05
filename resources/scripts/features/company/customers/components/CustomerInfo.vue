@@ -47,6 +47,12 @@
         :label="$t('customers.website')"
         :value="selectedViewCustomer?.website"
       />
+      <BaseDescriptionListItem
+        v-if="selectedViewCustomer.tax_id && lrReceiptsEnabled()"
+        :content-loading="contentLoading"
+        :label="$t('customers.tax_id')"
+        :value="selectedViewCustomer?.tax_id"
+      />
     </BaseDescriptionList>
 
     <!-- Address -->
@@ -102,6 +108,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useCustomerStore } from '../store'
+import { lrReceiptsEnabled } from '@/scripts/utils/modules'
 
 const customerStore = useCustomerStore()
 

@@ -235,6 +235,7 @@
   </div>
 </template>
 <script setup lang="ts">
+// HisabKitab feature — this file carries HisabKitab changes.
 import BaseHelpPopover from '@/scripts/components/base/BaseHelpPopover.vue'
 import PurchaseDate from '../components/PurchaseDate.vue'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'

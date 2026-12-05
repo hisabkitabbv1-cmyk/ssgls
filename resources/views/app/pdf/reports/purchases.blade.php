@@ -1,3 +1,4 @@
+{{-- HisabKitab feature — this file carries HisabKitab changes --}}
 @extends('app.pdf.reports.partials.layout')
 
 @section('report-title', __('pdf_purchases_report_label'))

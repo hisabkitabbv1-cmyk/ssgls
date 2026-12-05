@@ -8,8 +8,11 @@ use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
+use function Tests\enableLrReceiptsModule;
 
 beforeEach(function () {
+    // HisabKitab feature — the receipt behavior under test needs the module on.
+    enableLrReceiptsModule();
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     $this->owner = User::where('role', 'super admin')->first();
     $this->companyId = $this->owner->companies()->first()->id;
@@ -99,8 +102,9 @@ it('cuts outstanding-statement allocations by their creation time, not the payme
 it('empties the dashboard recent lists by ability while always returning totals', function () {
     ($this->makeInvoice)('INV-DB-1', 700, '2026-01-05');
 
-    // HisabKitab feature — the bottom card lists the LR receipts that still
-    // have money coming, so the ledger carries one beside the invoice.
+    // HisabKitab feature — LR receipts are not receivables (the hire money
+    // sits on the purchases side), so the bottom card and the amount due only
+    // count the invoice; the LR receipt is kept out however stale its due.
     $lrId = postJson('/api/v1/invoices', [
         'invoice_date' => '2026-01-06', 'customer_id' => $this->customerId,
         'invoice_number' => 'LR-DB-1', 'discount' => 0, 'discount_val' => 0,
@@ -119,8 +123,9 @@ it('empties the dashboard recent lists by ability while always returning totals'
 
     $full = getJson('/api/v1/dashboard')->assertOk()->json();
     expect(count($full['recent_due_invoices']))->toBe(1)
-        ->and($full['recent_due_invoices'][0]['invoice_number'])->toBe('LR-DB-1');
-    expect((int) $full['total_amount_due'])->toBe(2000);
+        ->and($full['recent_due_invoices'][0]['invoice_number'])->toBe('INV-DB-1')
+        ->and(collect($full['recent_due_invoices'])->pluck('type')->all())->not->toContain('LR_RECEIPT');
+    expect((int) $full['total_amount_due'])->toBe(1400);
 
     app('auth')->forgetGuards();
     Sanctum::actingAs(User::where('email', 'dash@x.test')->first(), ['*']);
@@ -128,7 +133,7 @@ it('empties the dashboard recent lists by ability while always returning totals'
 
     $limited = getJson('/api/v1/dashboard')->assertOk()->json();
     expect($limited['recent_due_invoices'])->toBe([]);
-    expect((int) $limited['total_amount_due'])->toBe(2000);
+    expect((int) $limited['total_amount_due'])->toBe(1400);
 });
 
 it('searches users by email across the whole installation', function () {

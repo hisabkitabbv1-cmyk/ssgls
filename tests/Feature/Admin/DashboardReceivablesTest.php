@@ -8,8 +8,12 @@ use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
+use function Tests\enableLrReceiptsModule;
 
 beforeEach(function () {
+    // HisabKitab feature — the receipt behavior under test needs the module on.
+    enableLrReceiptsModule();
+
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 
@@ -154,16 +158,18 @@ test('a challan is not among the recent due invoices', function () {
     expect(collect($recent)->pluck('id'))->not->toContain($challan->id);
 });
 
-test('the recent due list carries only LR receipts', function () {
-    // [Hisabkitabb feature v1] the bottom card is the Recent LR Receipts
-    // card: a due plain invoice never reaches it, a due LR receipt does.
+test('the recent due list keeps the receipts out', function () {
+    // HisabKitab feature — the bottom card shows the documents that still
+    // have money coming. LR receipts (and challans) are not receivables: the
+    // hire money sits on the purchases side, so a due plain invoice reaches
+    // the card and a due LR receipt never does.
     $invoice = dashboardReceivable('2026-06-01', 800, ['type' => Invoice::TYPE_INVOICE]);
     $lrReceipt = dashboardReceivable('2026-06-01', 900, ['type' => Invoice::TYPE_LR_RECEIPT]);
 
     $recent = collect(getJson('api/v1/dashboard')->assertOk()->json('recent_due_invoices'));
 
-    expect($recent->pluck('id'))->toContain($lrReceipt->id)
-        ->and($recent->pluck('id'))->not->toContain($invoice->id);
+    expect($recent->pluck('id'))->toContain($invoice->id)
+        ->and($recent->pluck('id'))->not->toContain($lrReceipt->id);
 });
 
 test('a customer-facing receipt counts in its own kind, not the invoice count', function () {

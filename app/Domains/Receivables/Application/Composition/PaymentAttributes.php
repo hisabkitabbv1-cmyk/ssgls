@@ -1,9 +1,12 @@
 <?php
+// HisabKitab feature — this file carries HisabKitab changes.
+
 
 namespace App\Domains\Receivables\Application\Composition;
 
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Customer;
+use App\Support\Modules\ModuleSwitch;
 use App\Support\MoneyConversion;
 use Illuminate\Support\Arr;
 
@@ -27,7 +30,11 @@ final class PaymentAttributes
         $homeCurrency = CompanySetting::getSetting('currency', $companyId);
         $rate = (string) $homeCurrency !== (string) $currencyId ? (float) ($validated['exchange_rate'] ?? null) : 1;
 
-        $tdsAmount = (int) ($validated['tds_amount'] ?? 0);
+        // HisabKitab feature — TDS exists only on the Transport side of the
+        // master switch; on the vanilla side the field is ignored entirely.
+        $tdsAmount = ModuleSwitch::lrReceipts((int) $companyId)
+            ? (int) ($validated['tds_amount'] ?? 0)
+            : 0;
 
         return array_merge(Arr::except($validated, ['allocations', 'customFields']), [
             'creator_id' => $creatorId,

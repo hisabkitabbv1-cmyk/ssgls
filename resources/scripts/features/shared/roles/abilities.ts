@@ -21,7 +21,22 @@ export type Selection = 'all' | 'view' | 'none'
 
 /** Read-only abilities: seeing records, reports and the dashboard. */
 export function isViewAbility(key: string): boolean {
-  return key.startsWith('view-') || key === 'dashboard'
+  const bare = key.includes(':') ? key.slice(key.indexOf(':') + 1) : key
+  return bare.startsWith('view-') || key === 'dashboard'
+}
+
+const DISPATCH_BOARD_ABILITIES = new Set([
+  'lr-receipts:view-dispatch-board',
+  'lr-receipts:manage-dispatch',
+])
+
+function groupLabelFor(entry: AbilityDefinition): string {
+  if (DISPATCH_BOARD_ABILITIES.has(entry.ability)) {
+    return 'Dispatch Board'
+  }
+
+  const model = entry.model ?? ''
+  return model ? model.substring(model.lastIndexOf('\\') + 1) : 'Common'
 }
 
 /**
@@ -32,8 +47,7 @@ export function groupAbilities(catalogue: AbilityDefinition[]): AbilityGroup[] {
   const groups = new Map<string, AbilityDefinition[]>()
 
   for (const entry of catalogue) {
-    const model = entry.model ?? ''
-    const label = model ? model.substring(model.lastIndexOf('\\') + 1) : 'Common'
+    const label = groupLabelFor(entry)
     groups.set(label, [...(groups.get(label) ?? []), entry])
   }
 

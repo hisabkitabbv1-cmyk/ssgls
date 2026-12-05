@@ -13,6 +13,7 @@ use App\Domains\Reporting\Queries\ReceivablesAgingQuery;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
+use App\Support\Modules\ModuleSwitch;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Silber\Bouncer\BouncerFacade;
@@ -62,12 +63,14 @@ class DashboardController extends Controller
         // company; the money it owes sits on the purchases side.
         $documentTypeCounts = Invoice::query()
             ->whereCompany()
-            ->whereIn('type', [
-                Invoice::TYPE_INVOICE,
-                Invoice::TYPE_INVOICE_RECEIPT,
-                Invoice::TYPE_LR_RECEIPT,
-                Invoice::TYPE_LORRY_RECEIPT,
-            ])
+            ->whereIn('type', ModuleSwitch::lrReceipts()
+                ? [
+                    Invoice::TYPE_INVOICE,
+                    Invoice::TYPE_INVOICE_RECEIPT,
+                    Invoice::TYPE_LR_RECEIPT,
+                    Invoice::TYPE_LORRY_RECEIPT,
+                ]
+                : [Invoice::TYPE_INVOICE])
             ->selectRaw('type, count(*) as aggregate')
             ->groupBy('type')
             ->pluck('aggregate', 'type');
@@ -82,10 +85,19 @@ class DashboardController extends Controller
             ->where('template_name', 'quotation')
             ->count();
 
-        $amountDue = Invoice::query()
-            ->whereCompany()
-            ->whereSalesDocument()
-            ->sum('base_due_amount');
+        // HisabKitab feature — LR receipts and lorry receipts (challans) are
+        // not receivables: whatever a stale record may say, the hire money
+        // sits on the purchases side, so the amount due counts sales
+        // documents only. With the module off, upstream's plain sum runs.
+        $amountDue = ModuleSwitch::lrReceipts()
+            ? Invoice::query()
+                ->whereCompany()
+                ->whereSalesDocument()
+                ->whereNotIn('type', [Invoice::TYPE_LR_RECEIPT, Invoice::TYPE_LORRY_RECEIPT])
+                ->sum('base_due_amount')
+            : Invoice::query()
+                ->whereCompany()
+                ->sum('base_due_amount');
 
         // Raw models rather than InvoiceResource: each loaded relation is
         // serialized with the full $appends set, so a column-limited
@@ -94,11 +106,16 @@ class DashboardController extends Controller
         // appends per credit note for nothing. Neither list needs the relation
         // anyway — credited_status is a resource-level field, and a fully
         // credited invoice has no due amount left, so it never reaches here.
-        // HisabKitab feature — the card at the bottom shows the LR receipts
-        // that still have money coming, the actionable slice of the ledger.
+        // HisabKitab feature — the card at the bottom shows the documents that
+        // still have money coming. While the module is on, LR receipts and
+        // lorry receipts never appear here: they are not receivables (the
+        // hire money sits on the purchases side), so a stale due amount on one
+        // must not surface as a sales receivable. Module off → upstream list.
         $recentDueInvoices = Invoice::with('customer')
             ->whereCompany()->where('base_due_amount', '>', 0)
-            ->where('type', Invoice::TYPE_LR_RECEIPT)
+            ->when(ModuleSwitch::lrReceipts(), function ($query) {
+                $query->whereNotIn('type', [Invoice::TYPE_LR_RECEIPT, Invoice::TYPE_LORRY_RECEIPT]);
+            })
             ->take(5)
             ->latest()
             ->get();

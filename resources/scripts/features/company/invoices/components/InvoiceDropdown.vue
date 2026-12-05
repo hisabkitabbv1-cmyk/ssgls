@@ -168,6 +168,7 @@ import {
 import type { Invoice } from '../../../../types/domain/invoice'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { entityContext } from '@/scripts/extensions/records'
+import { lrReceiptsEnabled } from '@/scripts/utils/modules'
 
 interface TableRef {
   refresh: () => void
@@ -232,11 +233,14 @@ const receiptBasePath = computed<string | null>(() =>
 )
 
 // Hisabkitabb v1 — which kind of row this is, for the menu items.
-const isReceipt = computed<boolean>(() => receiptBasePath.value !== null)
-const isLrReceipt = computed<boolean>(() => props.row.type === 'LR_RECEIPT')
+// HisabKitab feature — with the module off, a receipt row (left over from an
+// earlier install) falls back to the vanilla menu: no receipt items.
+const isReceipt = computed<boolean>(() => lrReceiptsEnabled() && receiptBasePath.value !== null)
+const isLrReceipt = computed<boolean>(() => lrReceiptsEnabled() && props.row.type === 'LR_RECEIPT')
 
 // Every receipt downloads its own PDF from the menu, labelled for its kind.
 const receiptDownloadKey = computed<string | null>(() => {
+  if (!lrReceiptsEnabled()) return null
   if (props.row.type === 'LR_RECEIPT') return 'lr_receipts.download_receipt'
   if (props.row.type === 'INVOICE_RECEIPT') return 'invoice_receipts.download_receipt'
   if (props.row.type === 'LORRY_RECEIPT') return 'lorry_receipts.download_receipt'

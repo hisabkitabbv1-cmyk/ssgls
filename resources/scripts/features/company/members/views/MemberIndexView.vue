@@ -360,7 +360,7 @@ function removeMultipleUsers(): void {
 
         <template #cell-name="{ row }">
           <router-link
-            :to="{ path: `users/${row.data.id}/edit` }"
+            :to="`/admin/members/${row.data.id}/edit`"
             class="font-medium text-heading hover:text-primary-600"
           >
             {{ row.data.name }}

@@ -119,6 +119,7 @@
 </template>
 
 <script setup lang="ts">
+// HisabKitab feature — this file carries HisabKitab changes.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDashboardStore } from '../store'

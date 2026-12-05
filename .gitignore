@@ -1,4 +1,6 @@
-/Modules
+/Modules/*
+# HisabKitab feature — track the LrReceipts module
+!/Modules/LrReceipts
 /node_modules
 /public/storage
 /public/hot

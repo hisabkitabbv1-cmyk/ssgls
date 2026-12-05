@@ -15,11 +15,13 @@ use App\Domains\Sales\Contracts\InvoicePdfDataProvider;
 use App\Domains\Sales\Mail\SendInvoiceMail;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
+// HisabKitab feature — LR link services live in the LrReceipts module.
 use App\Platform\Mail\Contracts\MailConfigurator;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\PdfMetadata;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
 use App\Platform\Pdf\Rendering\QrCode;
+use App\Support\Modules\ModuleSwitch;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
 use Carbon\Carbon;
@@ -27,6 +29,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
+use Modules\LrReceipts\Application\LrLinkService;
 use Throwable;
 
 class InvoiceService implements InvoicePdfDataProvider
@@ -64,17 +67,35 @@ class InvoiceService implements InvoicePdfDataProvider
         // the controller runs this save inside one transaction.
         $lorryLrs = null;
         $type = $attributes['type'] ?? Invoice::TYPE_INVOICE;
+        // HisabKitab feature — every receipt behavior below runs only while
+        // the LrReceipts module is on; with it off, the save takes the vanilla
+        // upstream path and a receipt behaves like any other document.
+        $receipts = ModuleSwitch::lrReceipts();
 
-        // Hisabkitabb v1 — every LR receipt requires a proof of delivery.
-        if ($type === Invoice::TYPE_LR_RECEIPT) {
-            $attributes['tr_pod_required'] = true;
+        // HisabKitab feature — with the module off, no receipt kind can be
+        // minted: a stale payload's receipt type falls back to a plain invoice.
+        if (! $receipts && in_array($type, Invoice::RECEIPT_TYPES, true)) {
+            $type = Invoice::TYPE_INVOICE;
+            $attributes['type'] = $type;
         }
 
-        if ($type === Invoice::TYPE_INVOICE_RECEIPT) {
+
+        // Hisabkitabb v1 — every LR receipt requires a proof of delivery.
+        if ($receipts && $type === Invoice::TYPE_LR_RECEIPT) {
+            $attributes['tr_pod_required'] = true;
+
+            // HisabKitab feature — an LR receipt is not a receivable: it owes
+            // nothing on the sales side (the lorry hire sits on the purchases
+            // side), and it is not marked paid merely because its due is zero.
+            $attributes['due_amount'] = 0;
+            $attributes['base_due_amount'] = 0;
+        }
+
+        if ($receipts && $type === Invoice::TYPE_INVOICE_RECEIPT) {
             $items = $this->lrLinks->prepareInvoiceReceiptItems((int) $attributes['company_id'], null, $items);
         }
 
-        if ($type === Invoice::TYPE_LORRY_RECEIPT) {
+        if ($receipts && $type === Invoice::TYPE_LORRY_RECEIPT) {
             $lorryLrs = $this->lrLinks->resolveLorryLrs((int) $attributes['company_id'], (string) ($attributes['tr_received_no_bilties'] ?? ''));
             $attributes['tr_received_no_bilties'] = $lorryLrs === [] ? null : $this->lrLinks->numberList($lorryLrs);
         }
@@ -137,8 +158,15 @@ class InvoiceService implements InvoicePdfDataProvider
         $lorryLrs = null;
 
         // Hisabkitabb v1 — every LR receipt requires a proof of delivery.
-        if ($invoice->type === Invoice::TYPE_LR_RECEIPT) {
+        // HisabKitab feature — an LR receipt is not a receivable: it stays
+        // owing nothing through edits, and its status is left alone (it is
+        // not a paid/unpaid sales document). Only while the module is on.
+        $lrReceipt = ModuleSwitch::lrReceipts() && $invoice->type === Invoice::TYPE_LR_RECEIPT;
+
+        if ($lrReceipt) {
             $attributes['tr_pod_required'] = true;
+            $attributes['due_amount'] = 0;
+            $attributes['base_due_amount'] = 0;
         }
 
         if ($invoice->type === Invoice::TYPE_INVOICE_RECEIPT) {
@@ -160,7 +188,9 @@ class InvoiceService implements InvoicePdfDataProvider
 
         $oldTotal = $invoice->total;
 
-        $totalPaidAmount = $invoice->total - $invoice->due_amount;
+        // HisabKitab feature — an LR receipt never carries sales payments, so
+        // its zero due is not "paid amount": the customer may move freely.
+        $totalPaidAmount = $lrReceipt ? 0 : ($invoice->total - $invoice->due_amount);
 
         if ($totalPaidAmount > 0 && (int) $invoice->customer_id !== (int) $attributes['customer_id']) {
             throw ValidationException::withMessages([
@@ -180,13 +210,19 @@ class InvoiceService implements InvoicePdfDataProvider
             $oldTotal = 0;
         }
 
-        $attributes['due_amount'] = ($invoice->due_amount + $oldTotal);
-        $attributes['base_due_amount'] = MoneyConversion::toBaseMinor($attributes['due_amount'], $attributes['exchange_rate']);
+        if ($lrReceipt) {
+            // An LR receipt never owes anything, however the total moves.
+            $attributes['due_amount'] = 0;
+            $attributes['base_due_amount'] = 0;
+        } else {
+            $attributes['due_amount'] = ($invoice->due_amount + $oldTotal);
+            $attributes['base_due_amount'] = MoneyConversion::toBaseMinor($attributes['due_amount'], $attributes['exchange_rate']);
+        }
         $attributes['customer_sequence_number'] = $serial->nextCustomerSequenceNumber;
 
         $invoice->update($attributes);
 
-        $statusData = $invoice->getInvoiceStatusByAmount($attributes['due_amount']);
+        $statusData = $lrReceipt ? [] : $invoice->getInvoiceStatusByAmount($attributes['due_amount']);
         if (! empty($statusData)) {
             $invoice->update($statusData);
         }
@@ -236,7 +272,9 @@ class InvoiceService implements InvoicePdfDataProvider
     // Hisabkitab feature
     private function syncChallanSettlement(Invoice $invoice): void
     {
-        if ($invoice->type !== Invoice::TYPE_LORRY_RECEIPT) {
+        // HisabKitab feature — module-scoped: a challan never settles against
+        // a supplier payment while the LrReceipts module is off.
+        if (! ModuleSwitch::lrReceipts() || $invoice->type !== Invoice::TYPE_LORRY_RECEIPT) {
             return;
         }
 
@@ -656,7 +694,9 @@ class InvoiceService implements InvoicePdfDataProvider
     {
         $type = $type ?: Invoice::TYPE_INVOICE;
 
-        if (in_array($type, Invoice::RECEIPT_TYPES, true)) {
+        // HisabKitab feature — receipt documents get their own number sequence
+        // only while the module is on; vanilla numbering otherwise.
+        if (ModuleSwitch::lrReceipts() && in_array($type, Invoice::RECEIPT_TYPES, true)) {
             $serial->setSettingKey(strtolower($type).'_number_format');
         }
 

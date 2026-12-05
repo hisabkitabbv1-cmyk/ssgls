@@ -1,3 +1,4 @@
+// HisabKitab feature — this file carries HisabKitab changes.
 import { defineStore } from 'pinia'
 import { useNotificationStore } from '../../../stores/notification.store'
 import { paymentService } from '../../../api/services/payment.service'

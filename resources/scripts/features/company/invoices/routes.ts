@@ -4,8 +4,8 @@ const InvoiceIndexView = () => import('./views/InvoiceIndexView.vue')
 const InvoiceCreateView = () => import('./views/InvoiceCreateView.vue')
 const InvoiceDetailView = () => import('./views/InvoiceDetailView.vue')
 const LrRelatedDocumentsView = () => import('./views/LrRelatedDocumentsView.vue')
-// Hisabkitabb v1 — the LR dispatch board.
-const LrDispatchBoardView = () => import('./views/LrDispatchBoardView.vue')
+// HisabKitab feature — the LR dispatch board moved to the LrReceipts module
+// (menu: /admin/modules/lr-receipts/dispatch-board); the host route is gone.
 
 export const invoiceRoutes: RouteRecordRaw[] = [
   {
@@ -93,19 +93,6 @@ export const invoiceRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       ability: 'view-invoice',
       title: 'lr_receipts.title',
-      documentType: 'LR_RECEIPT',
-    },
-  },
-
-  // Hisabkitabb v1 — the LR dispatch board, from the LR Receipts menu.
-  {
-    path: 'lr-receipts/dispatch',
-    name: 'lr-receipts.dispatch',
-    component: LrDispatchBoardView,
-    meta: {
-      requiresAuth: true,
-      ability: 'view-invoice',
-      title: 'lr_dispatch.title',
       documentType: 'LR_RECEIPT',
     },
   },

@@ -136,7 +136,7 @@ import { useRouter } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 // [Hisabkitabb feature v1] the document-type switches gate the search groups.
-import { useDocumentTypes } from '@/scripts/composables/use-document-types'
+import { lrReceiptsEnabled } from '@/scripts/utils/modules'
 import { client } from '@/scripts/api/client'
 import { API } from '@/scripts/api/endpoints'
 import { ABILITIES } from '@/scripts/config/abilities'
@@ -193,8 +193,8 @@ const companyStore = useCompanyStore()
 const router = useRouter()
 const { t } = useI18n()
 
-// [Hisabkitabb feature v1] the company's document-type switches.
-const { showInvoices, showEstimates, showQuotations } = useDocumentTypes()
+// HisabKitab feature — the transport suite adds the quotations group; the
+// upstream groups (invoices, estimates) are never hidden.
 const { isPhone } = useBreakpoints()
 const { createActions } = useCreateActions()
 const { menuContext } = useMenuLabel()
@@ -257,17 +257,17 @@ const sections = computed<Section[]>(() => {
 
   if (needle.value) {
     raw.push({ key: 'customers', label: t('global_search.customers'), items: remote.value.customers ?? [] })
-    // [Hisabkitabb feature v1] the company's document-type switches reach the
-    // search groups: a hidden type simply has no group here.
-    if (showInvoices.value) {
-      raw.push({ key: 'invoices', label: t('navigation.invoices'), items: remote.value.invoices ?? [] })
-    }
-    if (showEstimates.value) {
-      raw.push({ key: 'estimates', label: t('navigation.estimates'), items: remote.value.estimates ?? [] })
-    }
-    // [Hisabkitabb feature v1] the rate-card document kind has its own group.
-    if (showQuotations.value) {
+    // HisabKitab feature — the document search follows the master switch:
+    // the Transport side searches its three receipt kinds, the vanilla side
+    // searches upstream's invoices and estimates.
+    if (lrReceiptsEnabled()) {
       raw.push({ key: 'quotations', label: t('navigation.quotations'), items: remote.value.quotations ?? [] })
+      raw.push({ key: 'invoice_receipts', label: t('invoice_receipts.title'), items: remote.value.invoice_receipts ?? [] })
+      raw.push({ key: 'lr_receipts', label: t('lr_receipts.title'), items: remote.value.lr_receipts ?? [] })
+      raw.push({ key: 'lorry_receipts', label: t('lorry_receipts.title'), items: remote.value.lorry_receipts ?? [] })
+    } else {
+      raw.push({ key: 'invoices', label: t('navigation.invoices'), items: remote.value.invoices ?? [] })
+      raw.push({ key: 'estimates', label: t('navigation.estimates'), items: remote.value.estimates ?? [] })
     }
     raw.push({ key: 'payments', label: t('navigation.payments'), items: remote.value.payments ?? [] })
     raw.push({ key: 'users', label: t('global_search.users'), items: remote.value.users ?? [] })
@@ -361,6 +361,49 @@ async function fetchContacts(): Promise<Pick<Record<string, RawItem[]>, 'custome
     return { customers: [], users: [] }
   }
 }
+// HisabKitab feature — one fetch per search group set. On the Transport side
+// the documents the company owns are the three receipt kinds (the invoices
+// table behind them, one template_name each); on the vanilla side they are
+// upstream's invoices and estimates.
+async function fetchDocumentGroup(): Promise<Record<string, RawItem[]>> {
+  if (lrReceiptsEnabled()) {
+    const kinds = [
+      { key: 'invoice_receipts', template: 'invoice_receipt', to: 'invoice-receipts', icon: 'DocumentDuplicateIcon' },
+      { key: 'lr_receipts', template: 'lr_receipt', to: 'lr-receipts', icon: 'TruckIcon' },
+      { key: 'lorry_receipts', template: 'lorry_receipt', to: 'lorry-receipts', icon: 'ClipboardDocumentListIcon' },
+    ] as const
+
+    const groups = await Promise.all(kinds.map((kind) =>
+      fetchDocuments(API.INVOICES, ABILITIES.VIEW_INVOICE, (row) => ({
+        key: `${kind.key}-${row.id}`,
+        icon: kind.icon,
+        title: row.invoice_number ?? '',
+        subtitle: row.customer?.name,
+        amount: row.total,
+        currency: row.currency,
+        to: `/admin/${kind.to}/${row.id}/view`,
+      }), { template_name: kind.template }),
+    ))
+
+    return Object.fromEntries(kinds.map((kind, index) => [kind.key, groups[index]]))
+  }
+
+  const map = (icon: string, base: string, key: (row: DocumentRow) => string) => (row: DocumentRow) => ({
+    key: key(row),
+    icon,
+    title: base === 'estimates' ? (row.estimate_number ?? '') : (row.invoice_number ?? ''),
+    subtitle: row.customer?.name,
+    amount: row.total,
+    currency: row.currency,
+    to: `/admin/${base}/${row.id}/view`,
+  })
+
+  return {
+    invoices: await fetchDocuments(API.INVOICES, ABILITIES.VIEW_INVOICE, map('DocumentTextIcon', 'invoices', (row) => `invoice-${row.id}`)),
+    estimates: await fetchDocuments(API.ESTIMATES, ABILITIES.VIEW_ESTIMATE, map('DocumentIcon', 'estimates', (row) => `estimate-${row.id}`), { template_name: '' }),
+  }
+}
+
 
 const searchRemote = useDebounceFn(async () => {
   if (!needle.value || companyStore.isAdminMode) {
@@ -370,26 +413,12 @@ const searchRemote = useDebounceFn(async () => {
 
   const id = ++requestId
 
-  const [contacts, invoices, estimates, quotations, payments] = await Promise.all([
+  const [contacts, documentHits, quotationHits, paymentHits] = await Promise.all([
     fetchContacts(),
-    fetchDocuments(API.INVOICES, ABILITIES.VIEW_INVOICE, (row) => ({
-      key: `invoice-${row.id}`,
-      icon: 'DocumentTextIcon',
-      title: row.invoice_number ?? '',
-      subtitle: row.customer?.name,
-      amount: row.total,
-      currency: row.currency,
-      to: `/admin/invoices/${row.id}/view`,
-    })),
-    fetchDocuments(API.ESTIMATES, ABILITIES.VIEW_ESTIMATE, (row) => ({
-      key: `estimate-${row.id}`,
-      icon: 'DocumentIcon',
-      title: row.estimate_number ?? '',
-      subtitle: row.customer?.name,
-      amount: row.total,
-      currency: row.currency,
-      to: `/admin/estimates/${row.id}/view`,
-    }), { template_name: '' }),
+    // HisabKitab feature — the invoices and estimates tables back both sides
+    // of the switch; the Transport side searches them as its three receipt
+    // kinds, the vanilla side as upstream's two document kinds.
+    fetchDocumentGroup(),
     // [Hisabkitabb feature v1] the rate cards search in their own group.
     fetchDocuments(API.ESTIMATES, ABILITIES.VIEW_ESTIMATE, (row) => ({
       key: `quotation-${row.id}`,
@@ -416,7 +445,7 @@ const searchRemote = useDebounceFn(async () => {
     return
   }
 
-  remote.value = { ...contacts, invoices, estimates, quotations, payments }
+  remote.value = { ...contacts, ...documentHits, quotations: quotationHits, payments: paymentHits }
   isSearching.value = false
 }, 220)
 

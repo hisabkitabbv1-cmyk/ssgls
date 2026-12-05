@@ -7,6 +7,7 @@ use App\Domains\Sales\Application\SerialNumberService;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -68,11 +69,15 @@ class SerialNumberController extends Controller
                 // Hisabkitabb feature v1 changes — receipt document kinds: same
                 // table, own series and own number format, like a credit note.
             default:
-                $receiptTypes = [
-                    'invoice_receipt' => Invoice::TYPE_INVOICE_RECEIPT,
-                    'lr_receipt' => Invoice::TYPE_LR_RECEIPT,
-                    'lorry_receipt' => Invoice::TYPE_LORRY_RECEIPT,
-                ];
+                // HisabKitab feature — receipt number series belong to the
+                // module; vanilla knows no such keys.
+                $receiptTypes = ModuleSwitch::lrReceipts()
+                    ? [
+                        'invoice_receipt' => Invoice::TYPE_INVOICE_RECEIPT,
+                        'lr_receipt' => Invoice::TYPE_LR_RECEIPT,
+                        'lorry_receipt' => Invoice::TYPE_LORRY_RECEIPT,
+                    ]
+                    : [];
 
                 if (isset($receiptTypes[$request->key])) {
                     $type = $receiptTypes[$request->key];

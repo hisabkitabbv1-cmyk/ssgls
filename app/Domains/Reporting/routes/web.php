@@ -1,14 +1,15 @@
 <?php
+// HisabKitab feature — this file carries HisabKitab changes.
 
 use App\Domains\Reporting\Http\Controllers\CustomerSalesReportController;
 use App\Domains\Reporting\Http\Controllers\CustomerStatementReportController;
 use App\Domains\Reporting\Http\Controllers\ExpensesReportController;
 use App\Domains\Reporting\Http\Controllers\ItemSalesReportController;
-use App\Domains\Reporting\Http\Controllers\LrSalesReportController;
 use App\Domains\Reporting\Http\Controllers\ProfitLossReportController;
 use App\Domains\Reporting\Http\Controllers\PurchasesReportController;
 use App\Domains\Reporting\Http\Controllers\TaxSummaryReportController;
 use Illuminate\Support\Facades\Route;
+use Modules\LrReceipts\Http\Controllers\LrSalesReportController;
 
 Route::get('/customers/{customer}/statement', CustomerStatementReportController::class);
 

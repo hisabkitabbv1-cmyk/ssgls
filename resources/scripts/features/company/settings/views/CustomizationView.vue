@@ -1,11 +1,12 @@
 <script setup lang="ts">
+// HisabKitab feature — the Document Types tab moved to Administration →
+// Companies → edit (the two master switches are a super-admin provisioning
+// decision per company, not a company setting).
 import { provide } from 'vue'
 import InvoicesTab from '@/scripts/features/company/settings/components/InvoicesTab.vue'
 import EstimatesTab from '@/scripts/features/company/settings/components/EstimatesTab.vue'
 import PaymentsTab from '@/scripts/features/company/settings/components/PaymentsTab.vue'
 import ItemsTab from '@/scripts/features/company/settings/components/ItemsTab.vue'
-// [Hisabkitabb feature v1] the document-type switches live in their own tab.
-import DocumentTypesTab from '@/scripts/features/company/settings/components/DocumentTypesTab.vue'
 
 provide('utils', {
   mergeSettings(target: Record<string, unknown>, source: Record<string, unknown>): void {
@@ -48,14 +49,6 @@ provide('utils', {
           :title="$t('settings.customization.items.title')"
         >
           <ItemsTab />
-        </BaseTab>
-
-        <!-- [Hisabkitabb feature v1] the document-type switches. -->
-        <BaseTab
-          tab-panel-container="py-4 mt-px"
-          :title="$t('settings.customization.document_types.title')"
-        >
-          <DocumentTypesTab />
         </BaseTab>
       </BaseTabGroup>
     </BaseCard>

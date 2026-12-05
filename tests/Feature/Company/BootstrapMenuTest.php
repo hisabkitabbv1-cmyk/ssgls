@@ -9,8 +9,11 @@ use Laravel\Sanctum\Sanctum;
 use Silber\Bouncer\BouncerFacade;
 
 use function Pest\Laravel\getJson;
+use function Tests\enableLrReceiptsModule;
 
 beforeEach(function () {
+    // HisabKitab feature — the dispatch board entry is module-owned.
+    enableLrReceiptsModule();
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 
@@ -44,17 +47,22 @@ test('owner-only navigation survives the first bootstrap after login', function 
     expect($withoutHeader->json('setting_menu'))->toEqual($withHeader->json('setting_menu'));
 });
 
-test('sales and purchases each expose four primary destinations', function () {
+test('sales and purchases each expose their primary destinations', function () {
     Sanctum::actingAs(User::findOrFail(1), ['*']);
     $menu = collect(getJson('/api/v1/bootstrap')->assertOk()->json('main_menu'));
 
-    // [Hisabkitabb feature v1] Estimates and Invoices are hidden from the
-    // sidebar, Dispatch Board sits in main below Items, and Invoice Receipts
-    // sits directly below Quotations.
+    // HisabKitab feature — with the Transport switch on, the sidebar carries
+    // only the receipt kinds and the rate-card quotations; upstream's Invoices
+    // and Estimates entries leave the menu (a company with the switch off runs
+    // plain invoicing and gets them instead). The Dispatch Board entry is
+    // module-owned: the LrReceipts module registers it as
+    // `module-lr-receipts.dispatch-board`, right below Items.
     expect($menu->where('group', 'main')->sortBy('priority')->pluck('name')->values()->all())
-        ->toBe(['Dashboard', 'Items', 'LR Dispatch']);
+        ->toBe(['Dashboard', 'Items', 'module-lr-receipts.dispatch-board']);
     expect($menu->where('group', 'documents')->sortBy('priority')->pluck('name')->values()->all())
         ->toBe(['Customers', 'Quotations', 'Invoice Receipts', 'LR Receipts', 'Lorry Receipts', 'Payments']);
+    expect(collect($menu->pluck('name')))->not->toContain('Invoices');
+    expect(collect($menu->pluck('name')))->not->toContain('Estimates');
     expect($menu->where('group', 'purchases')->sortBy('priority')->pluck('name')->values()->all())
         ->toBe(['Supplier', 'Bill', 'Expenses', 'SupplierPayment']);
 });

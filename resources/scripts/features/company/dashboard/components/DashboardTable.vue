@@ -3,8 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDashboardStore } from '../store'
 import { useUserStore } from '../../../../stores/user.store'
-// [Hisabkitabb feature v1] the company's document-type switches.
-import { useDocumentTypes } from '@/scripts/composables/use-document-types'
+import { lrReceiptsEnabled } from '@/scripts/utils/modules'
 import InvoiceDropdown from '@/scripts/features/company/invoices/components/InvoiceDropdown.vue'
 import EstimateDropdown from '@/scripts/features/company/estimates/components/EstimateDropdown.vue'
 
@@ -29,9 +28,6 @@ const ABILITIES = {
 const dashboardStore = useDashboardStore()
 const { t } = useI18n()
 const userStore = useUserStore()
-
-// [Hisabkitabb feature v1] the company's document-type switches.
-const { showEstimates, showInvoiceReceipts } = useDocumentTypes()
 
 const invoiceTableComponent = ref<InstanceType<typeof Object> | null>(null)
 const estimateTableComponent = ref<InstanceType<typeof Object> | null>(null)
@@ -115,9 +111,12 @@ const recentEstimateColumns = computed<TableColumn[]>(() => [
 ])
 
 // [Hisabkitabb feature v1] the card's rows are LR receipts, so the links
-// follow their routes.
+// follow their routes. With the module off the card falls back to the
+// vanilla invoice links.
 function invoiceLink(row: { id?: number | string }): string {
-  return `/admin/lr-receipts/${row.id}/view`
+  return lrReceiptsEnabled()
+    ? `/admin/lr-receipts/${row.id}/view`
+    : `/admin/invoices/${row.id}/view`
 }
 
 function invoiceReceiptLink(row: { id?: number | string }): string {
@@ -176,12 +175,12 @@ const canCreateInvoiceFromEstimate = computed(() => userStore.hasAbilities(ABILI
             <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-50 text-primary-600" aria-hidden="true">
               <BaseIcon name="DocumentTextIcon" class="w-4.5 h-4.5" />
             </span>
-            {{ $t('dashboard.recent_invoices_card.lr_title') }}
+            {{ lrReceiptsEnabled() ? $t('dashboard.recent_invoices_card.lr_title') : $t('dashboard.recent_invoices_card.title') }}
           </h2>
 
-          <!-- [Hisabkitabb feature v1] the card follows the LR receipts. -->
+          <!-- [Hisabkitabb feature v1] the card follows the LR receipts; vanilla view-all with the module off. -->
           <router-link
-            to="/admin/lr-receipts"
+            :to="lrReceiptsEnabled() ? '/admin/lr-receipts' : '/admin/invoices'"
             class="text-sm font-medium rounded-md text-primary-600 hover:text-primary-700 focus-visible:outline-2"
           >
             {{ $t('dashboard.recent_invoices_card.view_all') }}
@@ -231,15 +230,19 @@ const canCreateInvoiceFromEstimate = computed(() => userStore.hasAbilities(ABILI
               compact
               art="due"
               :ghost="3"
-              :title="$t('dashboard.recent_invoices_card.lr_empty_title')"
-              :description="$t('dashboard.recent_invoices_card.lr_empty_description')"
+              :title="lrReceiptsEnabled() ? $t('dashboard.recent_invoices_card.lr_empty_title') : $t('dashboard.recent_invoices_card.empty_title')"
+              :description="lrReceiptsEnabled() ? $t('dashboard.recent_invoices_card.lr_empty_description') : $t('dashboard.recent_invoices_card.empty_description')"
             >
               <template v-if="userStore.hasAbilities(ABILITIES.CREATE_INVOICE)" #actions>
-                <BaseButton size="sm" variant="primary-outline" @click="$router.push('/admin/lr-receipts/create')">
+                <BaseButton
+                  size="sm"
+                  variant="primary-outline"
+                  @click="$router.push(lrReceiptsEnabled() ? '/admin/lr-receipts/create' : '/admin/invoices/create')"
+                >
                   <template #left="slotProps">
                     <BaseIcon name="PlusIcon" :class="slotProps.class" />
                   </template>
-                  {{ $t('lr_receipts.new_receipt') }}
+                  {{ lrReceiptsEnabled() ? $t('lr_receipts.new_receipt') : $t('invoices.new_invoice') }}
                 </BaseButton>
               </template>
             </BaseEmptyPlaceholder>
@@ -248,8 +251,9 @@ const canCreateInvoiceFromEstimate = computed(() => userStore.hasAbilities(ABILI
       </div>
 
       <!-- Recent Invoice Receipts -->
+      <!-- HisabKitab feature — a transport-suite card; follows the module switch. -->
       <div
-        v-if="userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && showInvoiceReceipts"
+        v-if="userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && lrReceiptsEnabled()"
         class="recent-invoice-receipts"
       >
         <div class="flex items-center justify-between mb-3">
@@ -328,8 +332,10 @@ const canCreateInvoiceFromEstimate = computed(() => userStore.hasAbilities(ABILI
       </div>
 
       <!-- Recent Estimates -->
+      <!-- HisabKitab feature — a vanilla-side card: the Transport dashboard
+           runs the receipt cards instead, so this one follows the switch off. -->
       <div
-        v-if="userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE) && showEstimates"
+        v-if="userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE) && !lrReceiptsEnabled()"
         class="recent-estimates"
       >
         <div class="flex items-center justify-between mb-3">

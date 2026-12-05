@@ -1,4 +1,6 @@
 <?php
+// HisabKitab feature — this file carries HisabKitab changes.
+
 
 namespace App\Domains\Reporting\Http\Controllers;
 
@@ -11,6 +13,7 @@ use App\Platform\Http\Controller;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\PdfPageSetup;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
+use App\Support\Modules\ModuleSwitch;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -40,11 +43,13 @@ class ItemSalesReportController extends Controller
 
         $opened = Carbon::createFromFormat('Y-m-d', $request->from_date)->format('Y-m-d');
         $closed = Carbon::createFromFormat('Y-m-d', $request->to_date)->format('Y-m-d');
-        $salesTypes = [
-            Invoice::TYPE_INVOICE,
-            Invoice::TYPE_INVOICE_RECEIPT,
-            Invoice::TYPE_CREDIT_NOTE,
-        ];
+        $salesTypes = ModuleSwitch::lrReceipts()
+            ? [
+                Invoice::TYPE_INVOICE,
+                Invoice::TYPE_INVOICE_RECEIPT,
+                Invoice::TYPE_CREDIT_NOTE,
+            ]
+            : [Invoice::TYPE_INVOICE, Invoice::TYPE_CREDIT_NOTE];
 
         $items = InvoiceItem::query()
             ->whereCompany($company->id)
