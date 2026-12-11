@@ -111,10 +111,10 @@
 
           <BaseInputGroup :label="$t(rt('rate'))" :content-loading="isLoading">
             <BaseInput
-              v-model="item.tr_rate"
+              :model-value="rateDisplay(item.tr_rate)"
               :placeholder="$t(rt('rate_placeholder'))"
               :content-loading="isLoading"
-              @update:model-value="recomputeAmount(item)"
+              @update:model-value="(value: string | number) => setRate(item, value)"
             />
           </BaseInputGroup>
 
@@ -214,12 +214,29 @@ const formData = computed<DocumentFormData>(
 // document totals follow without any special casing.
 // ----------------------------------------------------------------
 
-// Rate and LR/DD/Other charges live directly in rupees (matching the DB
-// columns and Invoice Receipt PDF); only `price` and `total` use minor units.
+// Rate and LR/DD/Other charges are stored as integer minor units. Inputs
+// display major units; descriptive legacy rates such as "Rs. 12/kg" remain text.
+function rateDisplay(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return ''
+  const amount = Number(value)
+  return Number.isFinite(amount) ? String(amount / 100) : String(value)
+}
+
+function setRate(item: DocumentItem, value: string | number): void {
+  const raw = String(value).trim()
+  const amount = Number(raw.replace(/,/g, ''))
+  item.tr_rate = raw === ''
+    ? null
+    : Number.isFinite(amount)
+      ? Math.round(amount * 100)
+      : raw
+  recomputeAmount(item)
+}
+
 function chargeDisplay(value: number | null | undefined): string {
   return value === null || value === undefined || value === 0
     ? ''
-    : String(value)
+    : String(value / 100)
 }
 
 function setCharge(
@@ -227,20 +244,19 @@ function setCharge(
   field: 'tr_lr_charge' | 'tr_dd_charge' | 'tr_other_charge',
   value: string | number,
 ): void {
-  item[field] = value === '' || value === null ? null : Math.round(Number(value))
+  item[field] = value === '' || value === null ? null : Math.round(Number(value) * 100)
   recomputeAmount(item)
 }
 
 function recomputeAmount(item: DocumentItem): void {
-  const rateRaw = String(item.tr_rate ?? '').replace(/,/g, '').trim()
-  const rateParsed = rateRaw === '' ? 0 : Number(rateRaw)
-  const rateRupees = Number.isFinite(rateParsed) ? rateParsed : 0
-  const totalRupees =
-    rateRupees +
+  const rate = Number(item.tr_rate)
+  const rateMinor = Number.isFinite(rate) ? rate : 0
+  const minorUnits = Math.round(
+    rateMinor +
     Number(item.tr_lr_charge ?? 0) +
     Number(item.tr_dd_charge ?? 0) +
-    Number(item.tr_other_charge ?? 0)
-  const minorUnits = Math.round(totalRupees * 100)
+    Number(item.tr_other_charge ?? 0),
+  )
   item.price = minorUnits
   item.total = Math.round(minorUnits * (item.quantity || 1))
 }
@@ -291,7 +307,7 @@ interface ConsignmentMatch {
   tr_truck_no?: string | null
   tr_pkg?: string | null
   tr_pkg_weight?: string | null
-  tr_rate?: string | null
+  tr_rate?: string | number | null
   tr_lr_charge?: number | null
   tr_dd_charge?: number | null
   tr_other_charge?: number | null

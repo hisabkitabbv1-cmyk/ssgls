@@ -1,6 +1,6 @@
 <?php
-// HisabKitab feature — this file carries HisabKitab changes.
 
+// HisabKitab feature — this file carries HisabKitab changes.
 
 namespace App\Domains\Accounts\Http\Requests;
 

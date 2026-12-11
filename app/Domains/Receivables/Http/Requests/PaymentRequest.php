@@ -1,6 +1,6 @@
 <?php
-// HisabKitab feature — this file carries HisabKitab changes.
 
+// HisabKitab feature — this file carries HisabKitab changes.
 
 namespace App\Domains\Receivables\Http\Requests;
 
@@ -8,6 +8,7 @@ use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use App\Domains\Receivables\Application\Composition\PaymentAttributes;
+use App\Rules\BelongsToCompany;
 use App\Support\Modules\ModuleSwitch;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -67,7 +68,7 @@ class PaymentRequest extends FormRequest
             ...(ModuleSwitch::lrReceipts() ? [
                 'allocations.*.tds_amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
             ] : []),
-            'payment_method_id' => ['nullable'],
+            'payment_method_id' => ['nullable', new BelongsToCompany('payment_methods', $this->header('company'))],
             'notes' => ['nullable'],
             ...$this->customFieldRules(),
         ];

@@ -34,8 +34,19 @@ class DashboardController extends Controller
     public function __invoke(DashboardRequest $request, ReceivablesAgingQuery $receivables, CashflowQuery $cashflowQuery)
     {
         $companyId = $request->header('company');
+        $company = $companyId ? Company::find($companyId) : null;
 
-        $this->authorize('view dashboard', Company::find($companyId));
+        if ($company === null && $request->user()?->isSuperAdmin()) {
+            $company = $request->user()->companies()->first();
+
+            if ($company !== null) {
+                $companyId = (string) $company->id;
+                $request->headers->set('company', $companyId);
+                request()->headers->set('company', $companyId);
+            }
+        }
+
+        $this->authorize('view dashboard', $company);
 
         // The money chart: the fiscal year by default, or the range asked for
         $period = $request->reportingPeriod(CompanySetting::getSetting('fiscal_year', $companyId));

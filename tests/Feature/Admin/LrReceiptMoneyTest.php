@@ -57,6 +57,7 @@ test('a new LR receipt owes nothing and is not marked paid', function () {
 
     expect((int) $lr->due_amount)->toBe(0)
         ->and((int) $lr->base_due_amount)->toBe(0)
+        ->and((int) $lr->tr_docket_charge)->toBe(10000)
         ->and($lr->status)->not->toBe(Invoice::STATUS_COMPLETED)
         ->and($lr->paid_status)->not->toBe(Invoice::STATUS_PAID);
 });

@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useModalStore } from '../../../../stores/modal.store'
+import type { OpenModalPayload } from '../../../../stores/modal.store'
 import { useCompanyStore } from '../../../../stores/company.store'
 import { useUserStore } from '../../../../stores/user.store'
 import { useItemStore } from '../store'
@@ -129,7 +130,7 @@ const getTaxTypes = computed<TaxOption[]>(() => {
     const currencyCode = companyStore.selectedCompanyCurrency?.code ?? 'USD'
     const amount =
       tax.calculation_type === 'fixed'
-        ? new Intl.NumberFormat(undefined, {
+        ? new Intl.NumberFormat(currencyCode === 'INR' ? 'en-IN' : undefined, {
             style: 'currency',
             currency: currencyCode,
           }).format(tax.fixed_amount / 100)
@@ -217,7 +218,22 @@ async function submitItemData(): Promise<void> {
   }
 }
 
+// HisabKitab feature — the modal store holds a single active modal, so
+// opening ItemUnitModal used to flip componentName and close this Add Item
+// sheet, unmounting the nested unit modal along with it. Keep the unit modal
+// as a sibling (see the template), remember this sheet's open configuration,
+// and swap back to it — form intact — once the unit sheet closes.
+const unitModalFlow = ref<boolean>(false)
+const parentModalConfig = ref<OpenModalPayload | null>(null)
+
 function addItemUnit(): void {
+  unitModalFlow.value = true
+  parentModalConfig.value = {
+    componentName: 'ItemModal',
+    title: modalStore.title,
+    size: modalStore.size,
+    refreshData: modalStore.refreshData,
+  }
   modalStore.openModal({
     title: t('settings.customization.items.add_item_unit'),
     componentName: 'ItemUnitModal',
@@ -227,6 +243,22 @@ function addItemUnit(): void {
     },
   })
 }
+
+// closeModal resets componentName after its 300ms closing animation; that is
+// the moment to bring the Add Item sheet back.
+watch(
+  () => modalStore.componentName,
+  (name, previous) => {
+    if (unitModalFlow.value && previous === 'ItemUnitModal' && name === '') {
+      unitModalFlow.value = false
+      const config = parentModalConfig.value
+      parentModalConfig.value = null
+      if (config) {
+        modalStore.openModal(config)
+      }
+    }
+  },
+)
 
 function closeItemModal(): void {
   modalStore.closeModal()
@@ -292,7 +324,6 @@ function closeItemModal(): void {
                   </BaseSelectAction>
                 </template>
               </BaseMultiselect>
-              <ItemUnitModal />
             </BaseInputGroup>
 
             <BaseInputGroup
@@ -353,4 +384,8 @@ function closeItemModal(): void {
       </form>
     </div>
   </BaseModal>
+
+  <!-- HisabKitab feature — outside BaseModal: a nested portal would unmount
+       this modal the moment the parent sheet closes. -->
+  <ItemUnitModal />
 </template>

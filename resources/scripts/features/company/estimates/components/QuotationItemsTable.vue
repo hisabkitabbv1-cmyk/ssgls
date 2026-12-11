@@ -45,12 +45,13 @@
           :label="capacity.label"
         >
           <BaseInput
-            v-model.number="item[capacity.key]"
+            :model-value="rateDisplay(item[capacity.key])"
             type="number"
             min="0"
             step="0.01"
             :content-loading="isLoading"
             placeholder="0.00"
+            @update:model-value="(value: string | number) => setRate(item, capacity.key, value)"
           />
         </BaseInputGroup>
       </div>
@@ -104,6 +105,17 @@ const capacities = [
 const items = computed<QuotationItem[]>(
   () => estimateStore.newEstimate.items as QuotationItem[],
 )
+
+// The rate card displays rupees but stores integer paise like all other money.
+function rateDisplay(value: unknown): string {
+  if (value === null || value === undefined || value === '') return ''
+  const amount = Number(value)
+  return Number.isFinite(amount) ? String(amount / 100) : ''
+}
+
+function setRate(item: QuotationItem, key: string, value: string | number): void {
+  item[key] = value === '' || value === null ? null : Math.round(Number(value) * 100)
+}
 
 function syncStationIntoName(list: QuotationItem[]): void {
   list.forEach((item) => {

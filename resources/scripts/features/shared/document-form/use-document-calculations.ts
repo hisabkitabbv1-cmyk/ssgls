@@ -27,7 +27,7 @@ export interface DocumentItem {
   tr_consignment_date?: string | null
   tr_pkg_weight?: string | null
   tr_pkg?: string | null
-  tr_rate?: string | null
+  tr_rate?: string | number | null
   tr_lr_charge?: number | null
   tr_dd_charge?: number | null
   tr_other_charge?: number | null

@@ -2,6 +2,7 @@
 import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useCompanyStore } from '../../../../stores/company.store'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDashboardStore } from '../store'
 import { lrReceiptsEnabled } from '@/scripts/utils/modules'
@@ -24,6 +25,7 @@ interface Count {
 
 const route = useRoute()
 const router = useRouter()
+const companyStore = useCompanyStore()
 const userStore = useUserStore()
 const dashboardStore = useDashboardStore()
 
@@ -77,12 +79,18 @@ const counts = computed<Count[]>(() => {
 })
 
 function load(): void {
-  if (userStore.hasAbilities('dashboard')) {
+  if (
+    companyStore.selectedCompany &&
+    !companyStore.isAdminMode &&
+    userStore.hasAbilities('dashboard')
+  ) {
     void dashboardStore.loadData(periodParams(dashboardStore.period))
   }
 }
 
-watch(() => dashboardStore.period, load, { immediate: true })
+watch([() => dashboardStore.period, () => companyStore.selectedCompany?.id], load, {
+  immediate: true,
+})
 
 onMounted(() => {
   const meta = route.meta as { ability?: string; isOwner?: boolean }

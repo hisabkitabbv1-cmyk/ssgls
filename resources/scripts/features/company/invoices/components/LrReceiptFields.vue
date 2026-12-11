@@ -470,18 +470,19 @@ const podRequiredValue = computed<string>({
 })
 
 // ----------------------------------------------------------------
-// Goods value & freight fields: stored directly in whole rupees (matching
-// legacy LR receipt rows and the PDF template) without * 100 scaling.
+// Goods value & freight fields: shown in rupees, stored as integer
+// minor units (paise) like every other monetary value.
 // ----------------------------------------------------------------
 
 function rupeeField(key: string) {
-  return computed<number | ''>({
+  return computed<number | string>({
     get: () => {
       const value = (invoiceStore.newInvoice as unknown as Record<string, number | null>)[key]
-      return value === null || value === undefined || value === 0 ? '' : value
+      if (value === null || value === undefined || value === 0) return ''
+      return typeof value === 'number' ? value / 100 : value
     },
     set: (value) => {
-      const parsed = value === '' || value === null ? null : Math.round(Number(value))
+      const parsed = value === '' || value === null ? null : Math.round(Number(value) * 100)
       ;(invoiceStore.newInvoice as unknown as Record<string, number | null>)[key] = parsed
     },
   })
@@ -512,15 +513,14 @@ const chargeKeys = [
   'tr_other_charge',
 ] as const
 
-// Only an LR Receipt hides its line items: the freight sum (converted to
-// minor units/paise for the invoice ledger) is mirrored into a single "Freight"
-// item so the document's Sub Total and Total equal the Net Amount.
+// Only an LR Receipt hides its line items: the freight sum, already in
+// minor units/paise, is mirrored into a single "Freight" item so the
+// document's Sub Total and Total equal the Net Amount.
 const isLrReceiptKind = computed<boolean>(() => route.meta.documentType === 'LR_RECEIPT')
 
-function syncNetAmountToItems(netRupees: number): void {
+function syncNetAmountToItems(netMinor: number): void {
   if (!isLrReceiptKind.value) return
 
-  const netMinor = Math.round(netRupees * 100)
   const items = invoiceStore.newInvoice.items
   if (!Array.isArray(items)) return
 
@@ -569,9 +569,9 @@ watch(
   },
 )
 
-// A new receipt starts with a docket charge of ₹100 (stored directly in
-// rupees) — never re-applied to an existing receipt being edited, and never
-// while the settings or the receipt content are still loading.
+// A new receipt starts with a docket charge of ₹100 (10,000 paise) — never
+// re-applied to an existing receipt being edited, and never while the settings
+// or the receipt content are still loading.
 const initializedInvoices = new WeakSet<object>()
 
 function initDefaultCharges(): void {
@@ -588,7 +588,7 @@ function initDefaultCharges(): void {
     const charges = invoiceStore.newInvoice as unknown as Record<string, number | null>
 
     if (charges.tr_docket_charge === null || charges.tr_docket_charge === undefined) {
-      charges.tr_docket_charge = 100
+      charges.tr_docket_charge = 10000
     }
   }
 

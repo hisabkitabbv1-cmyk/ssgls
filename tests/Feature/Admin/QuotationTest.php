@@ -7,6 +7,7 @@
 
 use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Customer;
+use App\Domains\Money\Models\Currency;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\EstimateItem;
 use Illuminate\Support\Arr;
@@ -41,13 +42,13 @@ function quotationPayload(array $overrides = []): array
         'total' => 0,
         'tax' => 0,
         'tr_station_name' => 'Delhi',
-        'tr_rate_9mt' => 9000,
-        'tr_rate_10mt' => 9500,
-        'tr_rate_12mt' => 11000,
-        'tr_rate_15mt' => 13000,
-        'tr_rate_18mt' => 15000,
-        'tr_rate_24mt' => 19000,
-        'tr_rate_30mt' => 23000,
+        'tr_rate_9mt' => 900000,
+        'tr_rate_10mt' => 950000,
+        'tr_rate_12mt' => 1100000,
+        'tr_rate_15mt' => 1300000,
+        'tr_rate_18mt' => 1500000,
+        'tr_rate_24mt' => 1900000,
+        'tr_rate_30mt' => 2300000,
     ]);
 
     // The SPA never sends the sequence fields; they are the server's to give.
@@ -80,8 +81,8 @@ test('a quotation persists its rate card and terms', function () {
     $line = $quotation->items()->first();
 
     expect($line->tr_station_name)->toBe('Delhi')
-        ->and((float) $line->tr_rate_9mt)->toBe(9000.0)
-        ->and((float) $line->tr_rate_30mt)->toBe(23000.0)
+        ->and((float) $line->tr_rate_9mt)->toBe(900000.0)
+        ->and((float) $line->tr_rate_30mt)->toBe(2300000.0)
         // The rate card is reference prices, never billable amounts.
         ->and($line->price)->toBe(0)
         ->and($line->total)->toBe(0);
@@ -131,13 +132,37 @@ test('the estimates index answers one document kind at a time', function () {
         ->and(collect($quotations)->every(fn ($estimate) => $estimate['template_name'] === 'quotation'))->toBeTrue();
 });
 
-test('a quotation renders its own pdf template', function () {
-    postJson('api/v1/estimates', quotationPayload())->assertStatus(201);
+test('a quotation renders its own pdf template with paise converted to Indian-format rupees', function () {
+    $inr = Currency::query()->firstOrCreate(['code' => 'INR'], [
+        'name' => 'Indian Rupee',
+        'symbol' => '₹',
+        'precision' => 2,
+        'thousand_separator' => ',',
+        'decimal_separator' => '.',
+        'swap_currency_symbol' => false,
+    ]);
+    $inr->forceFill([
+        'symbol' => '₹',
+        'precision' => 2,
+        'thousand_separator' => ',',
+        'decimal_separator' => '.',
+        'swap_currency_symbol' => false,
+    ])->save();
+
+    $payload = quotationPayload();
+    $payload['items'][0]['tr_rate_9mt'] = 45750922;
+
+    postJson('api/v1/estimates', $payload)->assertStatus(201);
 
     $quotation = Estimate::query()->where('template_name', 'quotation')->first();
+    $quotation->customer->forceFill(['currency_id' => $inr->id])->save();
+    $quotation->load('customer.currency');
 
-    getJson('/estimates/pdf/'.$quotation->unique_hash)
-        ->assertOk();
+    getJson('/estimates/pdf/'.$quotation->unique_hash.'?preview=true')
+        ->assertOk()
+        ->assertSee('4,57,509.22', false)
+        ->assertDontSee('457,509.22', false)
+        ->assertDontSee('45,750,922.00', false);
 });
 
 test('a quotation carries its fields through the resource', function () {
@@ -152,7 +177,7 @@ test('a quotation carries its fields through the resource', function () {
     expect($response['template_name'])->toBe('quotation')
         ->and($response['tr_quotation_subject'])->toBe('Freight rates for April')
         ->and($response['items'][0]['tr_station_name'])->toBe('Delhi')
-        ->and($response['items'][0]['tr_rate_15mt'])->toBe(13000);
+        ->and($response['items'][0]['tr_rate_15mt'])->toBe(1300000);
 });
 
 test('a quotation updates its rate card', function () {
@@ -170,7 +195,7 @@ test('a quotation updates its rate card', function () {
             'total' => 0,
             'tax' => 0,
             'tr_station_name' => 'Mumbai',
-            'tr_rate_9mt' => 12000,
+            'tr_rate_9mt' => 1200000,
         ])],
     ]))->assertOk();
 

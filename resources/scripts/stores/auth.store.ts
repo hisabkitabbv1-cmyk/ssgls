@@ -2,7 +2,10 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { authService } from '@/scripts/api/services/auth.service'
 import type { LoginPayload, ForgotPasswordPayload, ResetPasswordPayload, SsoHandoff } from '@/scripts/api/services/auth.service'
+import { useCompanyStore } from './company.store'
+import { useGlobalStore } from './global.store'
 import { useNotificationStore } from './notification.store'
+import { useUserStore } from './user.store'
 import { handleApiError } from '../utils/error-handling'
 import * as localStore from '../utils/local-storage'
 import { platform } from '../platform'
@@ -141,6 +144,26 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  function resetSessionState(): void {
+    const companyStore = useCompanyStore()
+    const globalStore = useGlobalStore()
+    const userStore = useUserStore()
+
+    globalStore.isAppLoaded = false
+    companyStore.setAdminMode(false)
+    companyStore.setSelectedCompany(null)
+    companyStore.companies = []
+    companyStore.selectedCompanySettings = {}
+    companyStore.selectedCompanyCurrency = null
+    userStore.currentUser = null
+    userStore.currentAbilities = []
+    userStore.currentUserSettings = {}
+
+    localStore.remove(LS_KEYS.AUTH_TOKEN)
+    localStore.remove(LS_KEYS.SELECTED_COMPANY)
+    localStore.remove(LS_KEYS.IS_ADMIN_MODE)
+  }
+
   async function logout(): Promise<void> {
     const notificationStore = useNotificationStore()
 
@@ -156,8 +179,7 @@ export const useAuthStore = defineStore('auth', () => {
         message: 'Logged out successfully.',
       })
 
-      localStore.remove('auth.token')
-      localStore.remove('selectedCompany')
+      resetSessionState()
 
       // There is no session to re-arm a CSRF token for in a client.
       if (!__INVOICESHELF_CLIENT__) {
@@ -165,8 +187,7 @@ export const useAuthStore = defineStore('auth', () => {
       }
     } catch (err: unknown) {
       handleApiError(err)
-      localStore.remove('auth.token')
-      localStore.remove('selectedCompany')
+      resetSessionState()
 
       if (!__INVOICESHELF_CLIENT__) {
         await authService.refreshCsrfCookie().catch(() => {})

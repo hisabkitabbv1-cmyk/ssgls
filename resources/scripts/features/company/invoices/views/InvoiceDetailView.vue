@@ -170,7 +170,7 @@
               <!-- An invoice receipt's net amount is its total; LR receipts keep their own figure. -->
               <BaseFormatMoney
                 v-if="isInvoiceReceipt ? invoiceData.total !== null : invoiceData.tr_net_amount !== null && invoiceData.tr_net_amount !== undefined"
-                :amount="isInvoiceReceipt ? invoiceData.total : invoiceData.tr_net_amount * 100"
+                :amount="isInvoiceReceipt ? invoiceData.total : invoiceData.tr_net_amount"
                 :currency="documentCurrency"
               />
               <span v-else>-</span>

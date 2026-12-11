@@ -77,7 +77,7 @@ const taxes = computed({
           tax_type_id: tax.id,
           tax_name: `${tax.name} (${
             tax.calculation_type === 'fixed'
-              ? new Intl.NumberFormat(undefined, {
+              ? new Intl.NumberFormat(currencyCode === 'INR' ? 'en-IN' : undefined, {
                   style: 'currency',
                   currency: currencyCode,
                 }).format(tax.fixed_amount / 100)
@@ -104,7 +104,7 @@ const getTaxTypes = computed<TaxOption[]>(() => {
       tax_type_id: tax.id,
       tax_name: `${tax.name} (${
         tax.calculation_type === 'fixed'
-          ? new Intl.NumberFormat(undefined, {
+          ? new Intl.NumberFormat(currencyCode === 'INR' ? 'en-IN' : undefined, {
               style: 'currency',
               currency: currencyCode,
             }).format(tax.fixed_amount / 100)

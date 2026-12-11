@@ -67,12 +67,12 @@ import type { MenuItem } from '@/scripts/api/services/bootstrap.service'
 import MoreSheet from './MoreSheet.vue'
 
 // Hisabkitab feature — mobile tab shortcuts, per mode: the Invoice side shows
-// Dashboard, Invoice, Estimate, Payments; the Transport side shows Dashboard,
+// Dashboard, Invoice, Bills, Payments; the Transport side shows Dashboard,
 // Invoice (Invoice Receipts), LR (LR Receipts), and Lorry (Lorry Receipts).
 const INVOICE_PREFERRED_LINKS = [
   '/admin/dashboard',
   '/admin/invoices',
-  '/admin/estimates',
+  '/admin/bills',
   '/admin/payments',
 ]
 const TRANSPORT_PREFERRED_LINKS = [

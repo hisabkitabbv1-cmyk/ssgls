@@ -9,6 +9,7 @@ use App\Domains\Sales\Application\Composition\InvoiceAttributes;
 use App\Domains\Sales\Application\InvoicePaymentLinks;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Pdf\Rules\PdfTemplateExists;
+use App\Rules\BelongsToCompany;
 use App\Rules\PaymentLink;
 use App\Support\Modules\ModuleSwitch;
 use Illuminate\Foundation\Http\FormRequest;
@@ -41,7 +42,7 @@ class InvoicesRequest extends FormRequest
         return [
             'invoice_date' => 'required',
             'due_date' => 'nullable',
-            'customer_id' => 'required',
+            'customer_id' => ['required', new BelongsToCompany('customers', $this->header('company'))],
             'invoice_number' => ['required', $this->uniqueNumber()],
             // Hisabkitabb feature v1 changes — the document kind this
             // write creates; credit notes stay acceptable here because the
@@ -66,6 +67,11 @@ class InvoicesRequest extends FormRequest
             'items.*.name' => 'required',
             'items.*.quantity' => 'numeric|required',
             'items.*.price' => 'numeric|required',
+            'items.*.item_id' => ['nullable', new BelongsToCompany('items', $this->header('company'))],
+            'items.*.taxes' => ['sometimes', 'array'],
+            'items.*.taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
+            'taxes' => ['sometimes', 'array'],
+            'taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
             ...(ModuleSwitch::lrReceipts() ? $this->receiptFieldRules() : []),
 
             ...$this->customFieldRules(),

@@ -1029,6 +1029,20 @@
             <tbody>
                 @php
                     $slNo = 0;
+                    $minorToMajor = function ($value) use ($numericField) {
+                        if ($value === null || trim((string) $value) === '') {
+                            return '';
+                        }
+
+                        $normalized = str_replace(',', '', trim((string) $value));
+                        if (! is_numeric($normalized)) {
+                            return $value;
+                        }
+
+                        $major = $numericField($value) / 100;
+
+                        return (string) ((float) (int) $major === $major ? (int) $major : round($major, 2));
+                    };
                 @endphp
                 @foreach ($invoice->items as $item)
                     @php
@@ -1060,15 +1074,15 @@
                         $calculatedAmount = null;
 
                         if ($rate !== '' || $otherCharge !== '' || $lrCharge !== '' || $ddCharge !== '') {
-                            $calculatedAmount = (int) round((
+                            $calculatedAmount = (int) round(
                                 $numericField($rate)
                                 + $numericField($otherCharge)
                                 + $numericField($lrCharge)
                                 + $numericField($ddCharge)
-                            ) * 100);
+                            );
                         }
 
-                        $officeLineTotal = $calculatedAmount ?? ($amount !== '' ? (int) round($numericField($amount) * 100) : $item->total);
+                        $officeLineTotal = $calculatedAmount ?? ($amount !== '' ? (int) round($numericField($amount)) : $item->total);
                         $officeGrandTotal += $officeLineTotal;
                         $slNo++;
                     @endphp
@@ -1082,10 +1096,10 @@
                         <td style="{{ $vehicleNoStyle }}">{{ $vehicleNo }}</td>
                         <td>{{ $pkg }}</td>
                         <td>{{ $weight }}</td>
-                        <td class="text-right">{{ $rate }}</td>
-                        <td class="text-right">{{ $otherCharge }}</td>
-                        <td class="text-right">{{ $lrCharge }}</td>
-                        <td class="text-right">{{ $ddCharge }}</td>
+                        <td class="text-right">{{ $minorToMajor($rate) }}</td>
+                        <td class="text-right">{{ $minorToMajor($otherCharge) }}</td>
+                        <td class="text-right">{{ $minorToMajor($lrCharge) }}</td>
+                        <td class="text-right">{{ $minorToMajor($ddCharge) }}</td>
                         <td class="text-right">{!! format_money_pdf($officeLineTotal, $invoice->customer?->currency ?: $invoice->company?->currency) !!}</td>
                     </tr>
                 @endforeach

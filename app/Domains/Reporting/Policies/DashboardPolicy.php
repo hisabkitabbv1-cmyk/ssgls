@@ -19,9 +19,10 @@ class DashboardPolicy
      * company it is asking about, so a granted role in one tenancy cannot be
      * turned on another.
      */
-    public function view(User $user, Company $company): bool
+    public function view(User $user, ?Company $company = null): bool
     {
-        return BouncerFacade::can('dashboard')
+        return $company !== null
+            && BouncerFacade::can('dashboard')
             && $user->isActingIn($company->id);
     }
 }

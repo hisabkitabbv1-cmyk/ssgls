@@ -251,6 +251,7 @@
         .goods {
             border-top: 2px solid #000;
             table-layout: fixed;
+            width: 100%;
         }
 
         .goods td {
@@ -259,8 +260,16 @@
             line-height: 15px;
             padding: 4px 6px;
             text-transform: uppercase;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
             word-break: break-word;
-            overflow-wrap: anywhere;
+        }
+
+        .goods td.goods-val-cell,
+        .goods td.goods-val-cell .value {
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            word-break: break-all;
         }
 
         .goods .large {
@@ -817,7 +826,9 @@
             return $value;
         }
 
-        return (string) (int) round($numericField($value) / 100);
+        $rupees = $numericField($value) / 100;
+
+        return (string) ((float) (int) $rupees === $rupees ? (int) $rupees : round($rupees, 2));
     };
 
     $basicFreight = $toRupees($invoiceField(['basic_freight']));
@@ -947,11 +958,11 @@
     $hsnCode = $toUpper($invoiceField(['hsn_code']));
     $hsnCodeStyle = $getFontForWidth($hsnCode, 480, 12, 7);
     $partyInvoiceNo = $toUpper($invoiceField(['party_invoice_no', 'invoice_no']) ?: $itemField(['party_inv_no', 'invoice_no']));
-    $partyInvoiceNoStyle = $getFontForWidth($partyInvoiceNo, 200, 12, 7);
+    $partyInvoiceNoStyle = $getFontForWidth($partyInvoiceNo, 115, 12, 6.5);
     $invoiceNo = $partyInvoiceNo;
     $invoiceNoStyle = $partyInvoiceNoStyle;
     $goodsValue = $toUpper($toRupees($invoiceField(['goods_value'])));
-    $goodsValueStyle = $getFontForWidth($goodsValue, 200, 12, 7);
+    $goodsValueStyle = $getFontForWidth($goodsValue, 115, 12, 6.5);
     $ewayBillNo = $toUpper($invoiceField(['e_way_bill_no']));
     $ewayBillStyle = $getFontForWidth($ewayBillNo, 480, 12, 7);
     $actualWeight = $toUpper($invoiceField(['actual_weight']));
@@ -1100,15 +1111,20 @@
                     </table>
 
                     <table class="goods">
+                        <colgroup>
+                            <col style="width: 48%;">
+                            <col style="width: 24%;">
+                            <col style="width: 28%;">
+                        </colgroup>
                         <tr>
-                            <td width="50%" class="large"><span class="label">Description of Goods</span><br><span class="value" style="{{ $descriptionOfGoodsStyle }}">{{ $descriptionOfGoods }}</span></td>
+                            <td width="48%" class="large"><span class="label">Description of Goods</span><br><span class="value" style="{{ $descriptionOfGoodsStyle }}">{{ $descriptionOfGoods }}</span></td>
                             <td width="24%"><span class="label">No. of Articles</span><br><span class="value">{{ $noOfArticles }}</span></td>
-                            <td><span class="label">Packing</span><br><span class="value">{{ $packing }}</span></td>
+                            <td width="28%" class="goods-val-cell"><span class="label">Packing</span><br><span class="value">{{ $packing }}</span></td>
                         </tr>
                         <tr>
                             <td><span class="label">HSN CODE</span><br><span class="value" style="{{ $hsnCodeStyle }}">{{ $hsnCode }}</span></td>
                             <td><span class="label">Actual Weight</span></td>
-                            <td><span class="value">{{ $actualWeight }}</span></td>
+                            <td class="goods-val-cell"><span class="value">{{ $actualWeight }}</span></td>
                         </tr>
                         <tr>
                             <td rowspan="4" class="delivery-cell">
@@ -1120,19 +1136,19 @@
                                 </div>
                             </td>
                             <td><span class="label">Charged Weight</span></td>
-                            <td><span class="value">{{ $chargedWeight }}</span></td>
+                            <td class="goods-val-cell"><span class="value">{{ $chargedWeight }}</span></td>
                         </tr>
                         <tr>
                             <td><span class="label">Party Invoice No.</span></td>
-                            <td><span class="value" style="{{ $partyInvoiceNoStyle }}">{{ $partyInvoiceNo }}</span></td>
+                            <td class="goods-val-cell"><span class="value" style="{{ $partyInvoiceNoStyle }}">{{ $partyInvoiceNo }}</span></td>
                         </tr>
                         <tr>
                             <td><span class="label">Goods Value</span></td>
-                            <td><span class="value" style="{{ $goodsValueStyle }}">{{ $goodsValue }}</span></td>
+                            <td class="goods-val-cell"><span class="value" style="{{ $goodsValueStyle }}">{{ $goodsValue }}</span></td>
                         </tr>
                         <tr>
                             <td class="goods-fill"><span class="label">POD Required</span></td>
-                            <td><span class="value">{{ $podRequired }}</span></td>
+                            <td class="goods-val-cell"><span class="value">{{ $podRequired }}</span></td>
                         </tr>
                         <tr>
                             <td>&nbsp;</td>

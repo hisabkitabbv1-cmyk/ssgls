@@ -98,7 +98,7 @@ const isEmpty = computed<boolean>(() => (
 ))
 
 function compact(amountInCents: number): string {
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(currencyConfig.value?.code?.toUpperCase() === 'INR' ? 'en-IN' : undefined, {
     notation: 'compact',
     maximumFractionDigits: 1,
   }).format(amountInCents / 100)

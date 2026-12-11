@@ -79,10 +79,12 @@ class InvoiceService implements InvoicePdfDataProvider
             $attributes['type'] = $type;
         }
 
-
         // Hisabkitabb v1 — every LR receipt requires a proof of delivery.
         if ($receipts && $type === Invoice::TYPE_LR_RECEIPT) {
             $attributes['tr_pod_required'] = true;
+            $attributes['tr_docket_charge'] = empty($attributes['tr_docket_charge'])
+                ? 10000
+                : $attributes['tr_docket_charge'];
 
             // HisabKitab feature — an LR receipt is not a receivable: it owes
             // nothing on the sales side (the lorry hire sits on the purchases
@@ -165,6 +167,9 @@ class InvoiceService implements InvoicePdfDataProvider
 
         if ($lrReceipt) {
             $attributes['tr_pod_required'] = true;
+            $attributes['tr_docket_charge'] = empty($attributes['tr_docket_charge'])
+                ? 10000
+                : $attributes['tr_docket_charge'];
             $attributes['due_amount'] = 0;
             $attributes['base_due_amount'] = 0;
         }

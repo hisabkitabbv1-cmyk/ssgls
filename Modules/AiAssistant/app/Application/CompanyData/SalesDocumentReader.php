@@ -483,7 +483,9 @@ final class SalesDocumentReader
             'charged_weight' => $lr->tr_charged_weight,
             'eway_bill_no' => $lr->tr_eway_bill_no,
             'party_invoice_no' => $lr->tr_party_invoice_no,
-            'goods_value' => $lr->tr_goods_value,
+            'goods_value' => is_numeric($lr->tr_goods_value)
+                ? $this->money->ofCompany($companyId, $lr->tr_goods_value)
+                : $lr->tr_goods_value,
             'mode_of_payment' => $lr->tr_mode_of_payment,
             'gst_payable_by' => $lr->tr_gst_payable_by,
             'total' => $this->money->ofCompany($companyId, $lr->total),

@@ -116,3 +116,16 @@ test('the symbol keeps its DejaVu Sans span so it renders in any font', function
         // The sign sits outside the span, in the document font.
         ->toStartWith('-<span');
 });
+
+test('INR uses Indian digit grouping for lakhs and crores', function () {
+    $inr = pdfCurrency([
+        'name' => 'Indian Rupee',
+        'code' => 'INR',
+        'symbol' => '₹',
+    ]);
+
+    expect(format_money_pdf(10000000, $inr))->toBe(pdfSymbol('₹').'1,00,000.00')
+        ->and(format_money_pdf(45750922, $inr))->toBe(pdfSymbol('₹').'4,57,509.22')
+        ->and(format_money_pdf(1000000000, $inr))->toBe(pdfSymbol('₹').'1,00,00,000.00')
+        ->and(format_money_pdf(-45750922, $inr))->toBe('-'.pdfSymbol('₹').'4,57,509.22');
+});

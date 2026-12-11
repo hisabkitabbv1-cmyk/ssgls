@@ -43,11 +43,12 @@ final class Money
 
     private static function format(int $minor, Currency $currency): string
     {
-        $digits = number_format(
+        $digits = format_currency_digits(
             abs($minor) / 100,
             (int) $currency->precision,
             (string) $currency->decimal_separator,
             (string) $currency->thousand_separator,
+            $currency->code,
         );
 
         $rendered = $currency->swap_currency_symbol ? $digits.$currency->symbol : $currency->symbol.$digits;

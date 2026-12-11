@@ -970,11 +970,20 @@
     "password_reset_successfully": "Parola Sıfırlama Başarılı",
     "enter_email": "E-posta girin",
     "enter_password": "Parola Girin",
-    "retype_password": "Parolanızı Yeniden Girin"
+    "retype_password": "Parolanızı Yeniden Girin",
+    "sign_in_with_sso": "Sign in with SSO",
+    "sso_failed": "Signing in with SSO did not work. Please try again.",
+    "sso_no_account": "Your SSO account does not match a user here. Ask an administrator to add a user with your email address.",
+    "sso_cancelled": "Signing in with SSO was cancelled.",
+    "sso_email_unverified": "Your identity provider has not confirmed your email address, so it cannot be matched to a user here. Ask your administrator to verify it there, then try again.",
+    "sso_app_title": "Sign in to the InvoiceShelf app on {device}?",
+    "sso_app_notice": "Continue only if you just started this sign-in in the InvoiceShelf app yourself. If someone sent you this link, cancel: continuing would sign their device in to your account.",
+    "sso_app_continue": "Continue",
+    "sso_app_cancel": "Cancel"
   },
   "client": {
     "connect_heading": "Connect to your server",
-    "connect_description": "Enter the address of the HisabKitabb server you want to use.",
+    "connect_description": "Enter the address of the InvoiceShelf server you want to use.",
     "server_address": "Server address",
     "connect": "Connect",
     "connect_anyway": "Connect anyway",
@@ -997,8 +1006,8 @@
     "app_lock_toggle": "Require Face ID or fingerprint to open the app",
     "app_lock_toggle_description": "The app locks when you open it, and when you come back to it after a while.",
     "app_lock_enable_failed": "The app lock was not turned on: this device did not confirm it is you.",
-    "app_lock_reason": "Unlock HisabKitabb",
-    "app_lock_locked_heading": "HisabKitabb is locked",
+    "app_lock_reason": "Unlock InvoiceShelf",
+    "app_lock_locked_heading": "InvoiceShelf is locked",
     "app_lock_locked_description": "Confirm it is you to get back to your account.",
     "app_lock_unlock": "Unlock",
     "app_lock_sign_out": "Sign out instead"
@@ -1090,7 +1099,7 @@
     "consent": {
       "page_title": "Connect an app",
       "title": "Connect {client}",
-      "subtitle": "{client} is asking to use your HisabKitabb account.",
+      "subtitle": "{client} is asking to use your InvoiceShelf account.",
       "redirect_notice": "After you decide, you will be sent back to {host}. Only continue if you started this from there.",
       "signed_in_as": "Signed in as {email}",
       "company": "Company",
@@ -1107,9 +1116,9 @@
     },
     "connected_apps": {
       "title": "Connected apps",
-      "description": "AI assistants you have connected to HisabKitabb. Each works in one of your companies, with the access you gave it.",
+      "description": "AI assistants you have connected to InvoiceShelf. Each works in one of your companies, with the access you gave it.",
       "connect_title": "Connect an assistant",
-      "connect_description": "Add this server to an assistant that supports MCP. It opens HisabKitabb in your browser, where you sign in and choose the company and what the assistant may do.",
+      "connect_description": "Add this server to an assistant that supports MCP. It opens InvoiceShelf in your browser, where you sign in and choose the company and what the assistant may do.",
       "server_url": "Server address",
       "unavailable_title": "Not switched on",
       "unavailable_description": "An administrator has to allow AI assistants first, under Administration, Settings, AI connections.",
@@ -1141,12 +1150,12 @@
     "admin": {
       "menu_title": "AI connections",
       "title": "AI connections",
-      "description": "Let AI assistants such as Claude or ChatGPT work with HisabKitabb through the Model Context Protocol (MCP). Each user connects their own assistant and chooses the company and what it may do.",
+      "description": "Let AI assistants such as Claude or ChatGPT work with InvoiceShelf through the Model Context Protocol (MCP). Each user connects their own assistant and chooses the company and what it may do.",
       "enable": "Allow AI assistants to connect",
       "enable_description": "When off, the server and its sign-in pages are closed and connected apps stop working. Turning it on again restores them.",
       "server_url": "Server address",
       "insecure_title": "This site is not served over HTTPS",
-      "insecure_description": "Assistants refuse servers without HTTPS, and sign-in tokens would travel unencrypted. Serve HisabKitabb over HTTPS before allowing assistants.",
+      "insecure_description": "Assistants refuse servers without HTTPS, and sign-in tokens would travel unencrypted. Serve InvoiceShelf over HTTPS before allowing assistants.",
       "connections": "No connected apps yet | One connected app | {count} connected apps",
       "keys_title": "Signing keys",
       "keys_description": "The keys that sign every connected app's access.",
@@ -1433,7 +1442,7 @@
       "tax_id": "Vergi Kimlik Numarası",
       "vat_id": "KDV Kimlik Numarası",
       "company_logo": "Şirket Logosu",
-      "section_description": "HisabKitabb tarafından oluşturulacak faturaların, proformaların ve diğer evrakların üzerinde görünecek şirket bilgileriniz.",
+      "section_description": "InvoiceShelf tarafından oluşturulacak faturaların, proformaların ve diğer evrakların üzerinde görünecek şirket bilgileriniz.",
       "phone": "Telefon",
       "country": "Ülke",
       "state": "Eyalet",
@@ -1730,9 +1739,9 @@
       "email": "Bildirimleri şuna gönder:",
       "description": "Bir değişiklik olduğunda hangi e-posta bildirimlerini almak istersiniz?",
       "invoice_viewed": "Fatura görüntülendi",
-      "invoice_viewed_desc": "Müşteriniz hisabkitabb panosu aracılığıyla gönderilen faturayı görüntülediğinde.",
+      "invoice_viewed_desc": "Müşteriniz invoiceshelf panosu aracılığıyla gönderilen faturayı görüntülediğinde.",
       "estimate_viewed": "Proforma görüntülendi",
-      "estimate_viewed_desc": "Müşteriniz hisabkitabb panosu aracılığıyla gönderilen proformayı görüntülediğinde.",
+      "estimate_viewed_desc": "Müşteriniz invoiceshelf panosu aracılığıyla gönderilen proformayı görüntülediğinde.",
       "save": "Kaydet",
       "email_save_message": "E-posta başarıyla kaydedildi",
       "please_enter_email": "Lütfen E-posta Adresi Girin",
@@ -1789,7 +1798,7 @@
     "exchange_rate": {
       "exchange_rate": "Döviz Kuru",
       "title": "Döviz Kuru Sorunlarını Düzelt",
-      "description": "HisabKitabb'in {currency} cinsinden tutarları doğru hesaplayabilmesi için aşağıda belirtilen tüm para birimlerinin döviz kurunu girin.",
+      "description": "InvoiceShelf'in {currency} cinsinden tutarları doğru hesaplayabilmesi için aşağıda belirtilen tüm para birimlerinin döviz kurunu girin.",
       "drivers": "Sürücüler",
       "new_driver": "Yeni Sağlayıcı Ekle",
       "edit_driver": "Sağlayıcıyı Düzenle",
@@ -1825,7 +1834,7 @@
       "title": "Vergi Türleri",
       "add_tax": "Vergi Ekle",
       "edit_tax": "Vergi Düzenle",
-      "description": "Vergileri istediğiniz gibi ekleyebilir veya kaldırabilirsiniz. HisabKitabb, Faturanın yanı sıra Bireysel Öğelerdeki Vergileri de destekler.",
+      "description": "Vergileri istediğiniz gibi ekleyebilir veya kaldırabilirsiniz. InvoiceShelf, Faturanın yanı sıra Bireysel Öğelerdeki Vergileri de destekler.",
       "add_new_tax": "Yeni Vergi Ekle",
       "tax_settings": "Vergi Ayarları",
       "tax_per_item": "Öğe Başı Vergi",
@@ -1942,9 +1951,9 @@
     },
     "update_app": {
       "title": "Uygulamayı Güncelle",
-      "description": "Aşağıdaki butona tıklayarak yeni bir güncelleme olup olmadığını kontrol ederek HisabKitabb'ı kolayca güncelleyebilirsiniz",
+      "description": "Aşağıdaki butona tıklayarak yeni bir güncelleme olup olmadığını kontrol ederek InvoiceShelf'ı kolayca güncelleyebilirsiniz",
       "client_title": "Server Update",
-      "client_description": "Check the server this app is connected to for a new HisabKitabb release and install it. The app itself is updated through your device's app store.",
+      "client_description": "Check the server this app is connected to for a new InvoiceShelf release and install it. The app itself is updated through your device's app store.",
       "client_versions": "Connected to {server}, server {serverVersion}, app {appVersion}",
       "check_update": "Güncellemeleri kontrol et",
       "insider_consent": "Opt-in for Insider releases. Recommended for testing purposes only.",
@@ -1991,13 +2000,14 @@
       "select_disk": "Diski Seçin",
       "action": "Eylem",
       "deleted_message": "Yedekleme, başarılı bir şekilde kaldırıldı",
+      "started_message": "Backup started. It will appear in the list once it finishes.",
       "invalid_disk_credentials": "Seçili diskin kimlik bilgisi geçersiz",
       "empty_title": "No backups yet",
       "empty_description": "Create a backup to keep a copy of your data and files."
     },
     "disk": {
       "title": "Dosya Diski | Dosya Diskleri",
-      "description": "Varsayılan olarak, HisabKitabb yedekleri, avatar ve diğer görüntü dosyalarını kaydetmek için yerel diskinizi kullanır. Tercihinize göre DigitalOcean, S3 ve Dropbox gibi birden fazla disk sürücüsünü yapılandırabilirsiniz.",
+      "description": "Varsayılan olarak, InvoiceShelf yedekleri, avatar ve diğer görüntü dosyalarını kaydetmek için yerel diskinizi kullanır. Tercihinize göre DigitalOcean, S3 ve Dropbox gibi birden fazla disk sürücüsünü yapılandırabilirsiniz.",
       "created_at": "oluşturulma tarihi",
       "dropbox": "dropbox",
       "name": "Ad",
@@ -2048,7 +2058,7 @@
       "disk_setting_description": "Her Fatura, Teklif & Ödeme Makbuzu PDF'sinin bir kopyasını varsayılan diskinize otomatik olarak kaydetmek istiyorsanız bunu etkinleştirin. Bu seçeneğin aktif edilmesi, PDF'leri görüntülerken yükleme süresini azaltacaktır.",
       "select_disk": "Diski Seçin",
       "disk_settings": "Disk Ayarları",
-      "confirm_delete": "Belirtilen diskteki mevcut dosya ve klasörleriniz etkilenmeyecek ancak disk yapılandırmanız HisabKitabb'den silinecek",
+      "confirm_delete": "Belirtilen diskteki mevcut dosya ve klasörleriniz etkilenmeyecek ancak disk yapılandırmanız InvoiceShelf'den silinecek",
       "action": "Eylem",
       "edit_file_disk": "Dosya Diskini Düzenle",
       "success_create": "Disk başarıyla eklendi",
@@ -2120,7 +2130,7 @@
     "skip": "Atla",
     "install_language": {
       "title": "Choose your language",
-      "description": "Select language wizard to install HisabKitabb"
+      "description": "Select language wizard to install InvoiceShelf"
     },
     "database": {
       "database": "Site URL ve Veritabanı",
@@ -2145,7 +2155,7 @@
     },
     "verify_domain": {
       "title": "Alan Adı Doğrulaması",
-      "desc": "HisabKitabb, güvenlik amacıyla alan adı doğrulaması gerektiren oturum tabanlı kimlik doğrulama kullanır. Lütfen web uygulamanıza erişeceğiniz alan adını girin.",
+      "desc": "InvoiceShelf, güvenlik amacıyla alan adı doğrulaması gerektiren oturum tabanlı kimlik doğrulama kullanır. Lütfen web uygulamanıza erişeceğiniz alan adını girin.",
       "app_domain": "Uygulama Alan Adı",
       "verify_now": "Şimdi Doğrula",
       "success": "Alan Adı Doğrulaması Başarılı.",
@@ -2204,7 +2214,7 @@
       "system_req": "Sistem Gereksinimleri",
       "php_req_version": "Php (gerekli sürüm {version})",
       "check_req": "Gereksinimleri Kontrol Et",
-      "system_req_desc": "HisabKitabb'in bazı sunucu gereksinimleri vardır. Sunucunuzun gerekli php sürümüne ve aşağıda belirtilen tüm uzantılara sahip olduğundan emin olun."
+      "system_req_desc": "InvoiceShelf'in bazı sunucu gereksinimleri vardır. Sunucunuzun gerekli php sürümüne ve aşağıda belirtilen tüm uzantılara sahip olduğundan emin olun."
     },
     "errors": {
       "migrate_failed": "Geçiş Başarısız",
@@ -2220,8 +2230,8 @@
   },
   "validation": {
     "invalid_phone": "Geçersiz Telefon Numarası",
-    "invalid_url": "Geçersiz url (örn: http://www.hisabkitabb.com)",
-    "invalid_domain_url": "Geçersiz url (örn: hisabkitabb.com)",
+    "invalid_url": "Geçersiz url (örn: http://www.invoiceshelf.com)",
+    "invalid_domain_url": "Geçersiz url (örn: invoiceshelf.com)",
     "required": "Bu alan zorunludur",
     "email_incorrect": "Yanlış E-posta.",
     "email_already_taken": "Bu e-posta zaten alınmış.",
@@ -2362,7 +2372,7 @@
     "invoice_reminder_not_due": "Reminders are only sent for invoices that were sent and are not paid yet.",
     "invoice_reminder_no_email": "This customer has no email address to send a reminder to.",
     "invoice_reminder_failed": "The reminder could not be sent. Check the company's mail settings and try again.",
-    "announcement_from_feed": "Announcements from the HisabKitabb project can only be hidden."
+    "announcement_from_feed": "Announcements from the InvoiceShelf project can only be hidden."
   },
   "pdf_estimate_label": "Teklif",
   "pdf_estimate_number": "Teklif Numarası",
@@ -2396,6 +2406,8 @@
   "pdf_payment_number": "Ödeme Numarası",
   "pdf_payment_mode": "Ödeme Yöntemi",
   "pdf_payment_amount_received_label": "Alınan Tutar",
+  "pdf_payment_applied_label": "Applied",
+  "pdf_payment_unapplied_credit_label": "Unapplied Credit",
   "pdf_expense_report_label": "GİDER RAPORU",
   "pdf_total_expenses_label": "TOPLAM GİDER",
   "pdf_profit_loss_label": "KAR & ZARAR RAPORU",
@@ -2496,7 +2508,7 @@
     "info": "Note"
   },
   "demo": {
-    "banner": "This is the HisabKitabb demo. Everyone shares it, and changes are wiped at every reset.",
+    "banner": "This is the InvoiceShelf demo. Everyone shares it, and changes are wiped at every reset.",
     "resets_in_hours": "Next reset in {hours} h {minutes} min.",
     "resets_in_minutes": "Next reset in {minutes} min.",
     "short": "Shared demo",
@@ -2799,7 +2811,7 @@
     "empty_title": "You're all caught up",
     "empty_description": "Notices about your invoices, estimates and schedules show up here.",
     "empty_unread_description": "There is nothing you have not read yet.",
-    "open": "Open in HisabKitabb",
+    "open": "Open in InvoiceShelf",
     "mail_footer": "Choose which notifications you get by email",
     "deleted": "Notification deleted",
     "just_now": "Just now",
@@ -2933,7 +2945,7 @@
         "label": "Module switched off",
         "description": "A module is switched off after an upgrade because it does not fit this version.",
         "title": "Module {module} was switched off",
-        "body": "{module} does not fit this version of HisabKitabb and was switched off after the upgrade. {problems}"
+        "body": "{module} does not fit this version of InvoiceShelf and was switched off after the upgrade. {problems}"
       },
       "backup_failed": {
         "label": "Backup failed",
@@ -2989,15 +3001,15 @@
   },
   "announcements": {
     "title": "Announcements",
-    "description": "Tell everyone on this installation something at once. Warning and critical announcements also show as a banner at the top of the app. Announcements from the HisabKitabb project appear here too; you can hide them.",
+    "description": "Tell everyone on this installation something at once. Warning and critical announcements also show as a banner at the top of the app. Announcements from the InvoiceShelf project appear here too; you can hide them.",
     "add": "Add announcement",
     "edit": "Edit announcement",
     "saved": "Announcement saved",
     "deleted": "Announcement deleted",
     "confirm_delete": "The announcement disappears for everyone.",
     "empty_title": "No announcements",
-    "empty_description": "Announcements you add, and those from the HisabKitabb project, show up here.",
-    "from_feed": "From HisabKitabb",
+    "empty_description": "Announcements you add, and those from the InvoiceShelf project, show up here.",
+    "from_feed": "From InvoiceShelf",
     "shown": "Shown",
     "open": "Open",
     "dismiss": "Dismiss",
