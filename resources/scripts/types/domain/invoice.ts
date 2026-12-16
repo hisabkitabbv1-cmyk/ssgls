@@ -156,7 +156,7 @@ export interface Invoice {
   tr_delivery_at?: string | null
   tr_actual_weight?: string | null
   tr_charged_weight?: string | null
-  tr_goods_value?: number | null
+  tr_goods_value?: number | string | null
   tr_pod_required?: boolean | null
   tr_basic_freight?: number | null
   tr_hamali?: number | null

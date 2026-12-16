@@ -48,7 +48,7 @@ test('consignment lookup returns the LR receipt line booked with the number', fu
                 'tr_truck_no' => 'KA25AB1234',
                 'tr_pkg' => 'Boxes',
                 'tr_pkg_weight' => '500 kg',
-                'tr_rate' => 'Rs. 12/kg',
+                'tr_rate' => 1200,
                 'tr_lr_charge' => 30000,
                 'tr_dd_charge' => 10000,
                 'tr_other_charge' => 10000,
@@ -68,6 +68,7 @@ test('consignment lookup returns the LR receipt line booked with the number', fu
         ->and($match['tr_to_name'])->toBe('Bangalore')
         ->and($match['tr_truck_no'])->toBe('KA25AB1234')
         ->and($match['tr_pkg'])->toBe('Boxes')
+        ->and($match['tr_rate'])->toBe(1200)
         ->and($match['tr_lr_charge'])->toBe(30000);
 });
 
@@ -196,4 +197,57 @@ test('the invoice list leaves out receipts, and a receipt list still shows them'
 
     getJson('api/v1/invoices')->assertOk()->assertJsonCount(0, 'data');
     getJson('api/v1/invoices?type=LR_RECEIPT')->assertOk()->assertJsonCount(1, 'data');
+});
+
+test('lr receipt accepts integer or string tr_goods_value and requires integer tr_rate', function () {
+    postJson('api/v1/invoices', Invoice::factory()->raw([
+        'type' => Invoice::TYPE_LR_RECEIPT,
+        'template_name' => 'lr_receipt',
+        'invoice_number' => 'CN-5005',
+        'tr_goods_value' => 5000000,
+        'items' => [
+            InvoiceItem::factory()->raw([
+                'name' => 'CN-5005',
+                'quantity' => 1,
+                'price' => 10000,
+                'total' => 10000,
+                'tr_rate' => 1500,
+            ]),
+        ],
+    ]))->assertOk()
+        ->assertJsonPath('data.tr_goods_value', 5000000)
+        ->assertJsonPath('data.items.0.tr_rate', 1500);
+
+    postJson('api/v1/invoices', Invoice::factory()->raw([
+        'type' => Invoice::TYPE_LR_RECEIPT,
+        'template_name' => 'lr_receipt',
+        'invoice_number' => 'CN-5006',
+        'tr_goods_value' => 'Copper wire',
+        'items' => [
+            InvoiceItem::factory()->raw([
+                'name' => 'CN-5006',
+                'quantity' => 1,
+                'price' => 10000,
+                'total' => 10000,
+                'tr_rate' => 2500,
+            ]),
+        ],
+    ]))->assertOk()
+        ->assertJsonPath('data.tr_goods_value', 'Copper wire');
+
+    postJson('api/v1/invoices', Invoice::factory()->raw([
+        'type' => Invoice::TYPE_LR_RECEIPT,
+        'template_name' => 'lr_receipt',
+        'invoice_number' => 'CN-5007',
+        'items' => [
+            InvoiceItem::factory()->raw([
+                'name' => 'CN-5007',
+                'quantity' => 1,
+                'price' => 10000,
+                'total' => 10000,
+                'tr_rate' => 'Rs. 12/kg',
+            ]),
+        ],
+    ]))->assertStatus(422)
+        ->assertJsonValidationErrors(['items.0.tr_rate']);
 });

@@ -64,7 +64,12 @@
               <BaseInput v-model="item.tr_pkg_weight" :content-loading="isLoading" />
             </td>
             <td class="px-2 py-1.5 min-w-[90px]">
-              <BaseInput v-model="item.tr_rate" :content-loading="isLoading" />
+              <BaseInput
+                :model-value="toRupees(item.tr_rate)"
+                type="number"
+                :content-loading="isLoading"
+                @update:model-value="(value: string | number) => setRate(item, value)"
+              />
             </td>
             <td class="px-2 py-1.5 min-w-[120px]">
               <BaseInput
@@ -169,11 +174,15 @@ const moneyCurrency = computed<CurrencyConfig | null>(() => {
     : null
 })
 
-// Charges are stored as integer minor units (paise) and shown in rupees.
+// Charges and rates are stored as integer minor units (paise) and shown in rupees.
 function toRupees(value: number | null | undefined): string {
   return value === null || value === undefined || value === 0
     ? ''
     : String(value / 100)
+}
+
+function setRate(item: DocumentItem, value: string | number): void {
+  item.tr_rate = value === '' || value === null ? null : Math.round(Number(value) * 100)
 }
 
 function setCharge(

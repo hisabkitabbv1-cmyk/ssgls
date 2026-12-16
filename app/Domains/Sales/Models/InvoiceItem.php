@@ -56,6 +56,12 @@ class InvoiceItem extends Model
             'quantity' => 'float',
             'discount_val' => 'integer',
             'tax' => 'integer',
+            // Hisabkitabb feature v1 changes — transport line figures stored in integer minor units.
+            'tr_rate' => 'integer',
+            'tr_lr_charge' => 'integer',
+            'tr_dd_charge' => 'integer',
+            'tr_other_charge' => 'integer',
+            'source_lr_invoice_id' => 'integer',
         ];
     }
 

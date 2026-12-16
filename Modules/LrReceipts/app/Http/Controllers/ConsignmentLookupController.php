@@ -85,7 +85,7 @@ class ConsignmentLookupController extends Controller
                 'tr_truck_no' => $line?->tr_truck_no ?: ($lr->tr_truck_no ?: null),
                 'tr_pkg' => $line?->tr_pkg ?: ($pkgSummary !== '' ? $pkgSummary : null),
                 'tr_pkg_weight' => $line?->tr_pkg_weight ?: ($lr->tr_charged_weight ?: ($lr->tr_actual_weight ?: null)),
-                'tr_rate' => $line?->tr_rate ?? ($lr->tr_basic_freight !== null ? (string) $lr->tr_basic_freight : null),
+                'tr_rate' => $line?->tr_rate ?? ($lr->tr_basic_freight !== null ? (int) $lr->tr_basic_freight : null),
                 'tr_lr_charge' => $line?->tr_lr_charge ?? ($lr->tr_docket_charge !== null ? (int) $lr->tr_docket_charge : null),
                 'tr_dd_charge' => $line?->tr_dd_charge ?? ($lr->tr_door_delivery !== null ? (int) $lr->tr_door_delivery : null),
                 'tr_other_charge' => $line?->tr_other_charge ?? $headerOtherCharge,

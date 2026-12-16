@@ -108,6 +108,8 @@ class Estimate extends Model implements HasMedia
             'discount' => 'float',
             'discount_val' => 'integer',
             'exchange_rate' => 'float',
+            // Hisabkitabb feature v1 changes
+            'tr_validity_days' => 'integer',
         ];
     }
 

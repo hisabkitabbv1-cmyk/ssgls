@@ -3,6 +3,7 @@
 namespace App\Domains\Contacts\Http\Requests;
 
 use App\Domains\Contacts\Models\Address;
+use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use App\Rules\IdnEmail;
 use Illuminate\Foundation\Http\FormRequest;
@@ -112,6 +113,10 @@ class CustomerRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $this->validateCustomFieldAnswers($validator);
+
+        $validator->after(function (Validator $validator): void {
+            $this->validateUniqueCustomerInCompany($validator);
+        });
     }
 
     /**
@@ -203,5 +208,71 @@ class CustomerRequest extends FormRequest
         }
 
         return array_merge($block, ['type' => $type]);
+    }
+
+    /**
+     * Prevent creating duplicate customer records with the same GSTIN or name
+     * within a company while allowing edits to existing legacy records.
+     */
+    private function validateUniqueCustomerInCompany(Validator $validator): void
+    {
+        $companyId = $this->header('company');
+
+        if (! $companyId) {
+            return;
+        }
+
+        $routeCustomer = $this->route('customer');
+        $editing = $routeCustomer instanceof Customer
+            ? $routeCustomer
+            : ($routeCustomer ? Customer::query()->where('company_id', $companyId)->find($routeCustomer) : null);
+
+        $incomingGst = $this->normalizeTaxId($this->input('tax_id'));
+        $existingGst = $editing ? $this->normalizeTaxId($editing->tax_id) : '';
+
+        if ($incomingGst !== '' && ($editing === null || $incomingGst !== $existingGst)) {
+            $gstMatch = Customer::query()
+                ->where('company_id', $companyId)
+                ->when($editing !== null, fn ($query) => $query->where('id', '!=', $editing->id))
+                ->whereNotNull('tax_id')
+                ->where('tax_id', '!=', '')
+                ->get(['id', 'name', 'tax_id'])
+                ->first(fn (Customer $candidate): bool => $this->normalizeTaxId($candidate->tax_id) === $incomingGst);
+
+            if ($gstMatch !== null) {
+                $validator->errors()->add(
+                    'tax_id',
+                    "A customer with this GSTIN already exists ({$gstMatch->name})."
+                );
+            }
+        }
+
+        $incomingName = $this->normalizeName($this->input('name'));
+        $existingName = $editing ? $this->normalizeName($editing->name) : '';
+
+        if ($incomingName !== '' && ($editing === null || $incomingName !== $existingName)) {
+            $nameMatch = Customer::query()
+                ->where('company_id', $companyId)
+                ->when($editing !== null, fn ($query) => $query->where('id', '!=', $editing->id))
+                ->get(['id', 'name'])
+                ->first(fn (Customer $candidate): bool => $this->normalizeName($candidate->name) === $incomingName);
+
+            if ($nameMatch !== null) {
+                $validator->errors()->add(
+                    'name',
+                    "A customer with this name already exists ({$nameMatch->name})."
+                );
+            }
+        }
+    }
+
+    private function normalizeTaxId(mixed $value): string
+    {
+        return strtoupper((string) preg_replace('/\s+/', '', (string) ($value ?? '')));
+    }
+
+    private function normalizeName(mixed $value): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/', ' ', (string) ($value ?? ''))));
     }
 }

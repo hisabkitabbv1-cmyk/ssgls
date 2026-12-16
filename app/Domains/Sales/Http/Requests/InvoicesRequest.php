@@ -157,7 +157,28 @@ class InvoicesRequest extends FormRequest
             'tr_delivery_at' => 'nullable|string|max:255',
             'tr_actual_weight' => 'nullable|string|max:255',
             'tr_charged_weight' => 'nullable|string|max:255',
-            'tr_goods_value' => 'nullable|integer|min:0',
+            'tr_goods_value' => [
+                'nullable',
+                static function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (is_int($value)) {
+                        if ($value < 0) {
+                            $fail('The :attribute field must be at least 0.');
+                        }
+
+                        return;
+                    }
+
+                    if (is_string($value)) {
+                        if (mb_strlen($value) > 255) {
+                            $fail('The :attribute field must not be greater than 255 characters.');
+                        }
+
+                        return;
+                    }
+
+                    $fail('The :attribute field must be an integer or a string.');
+                },
+            ],
             'tr_pod_required' => 'nullable|boolean',
             'tr_basic_freight' => 'nullable|integer|min:0',
             'tr_hamali' => 'nullable|integer|min:0',
@@ -238,7 +259,7 @@ class InvoicesRequest extends FormRequest
             'items.*.tr_consignment_date' => 'nullable|string|max:255',
             'items.*.tr_pkg_weight' => 'nullable|string|max:255',
             'items.*.tr_pkg' => 'nullable|string|max:255',
-            'items.*.tr_rate' => 'nullable|string|max:255',
+            'items.*.tr_rate' => 'nullable|integer|min:0',
             'items.*.tr_lr_charge' => 'nullable|integer|min:0',
             'items.*.tr_dd_charge' => 'nullable|integer|min:0',
             'items.*.tr_other_charge' => 'nullable|integer|min:0',

@@ -49,6 +49,14 @@ class EstimateItem extends Model
             'quantity' => 'float',
             'discount_val' => 'integer',
             'tax' => 'integer',
+            // Hisabkitabb feature v1 changes — quotation capacity rates stored in integer minor units.
+            'tr_rate_9mt' => 'integer',
+            'tr_rate_10mt' => 'integer',
+            'tr_rate_12mt' => 'integer',
+            'tr_rate_15mt' => 'integer',
+            'tr_rate_18mt' => 'integer',
+            'tr_rate_24mt' => 'integer',
+            'tr_rate_30mt' => 'integer',
         ];
     }
 

@@ -309,7 +309,9 @@ class InvoiceResource extends JsonResource
             'tr_delivery_at' => $invoice->tr_delivery_at,
             'tr_actual_weight' => $invoice->tr_actual_weight,
             'tr_charged_weight' => $invoice->tr_charged_weight,
-            'tr_goods_value' => $invoice->tr_goods_value,
+            'tr_goods_value' => is_string($invoice->tr_goods_value) && preg_match('/^\d+$/', trim($invoice->tr_goods_value)) === 1
+                ? (int) trim($invoice->tr_goods_value)
+                : $invoice->tr_goods_value,
             'tr_pod_required' => $invoice->tr_pod_required,
             'tr_basic_freight' => $invoice->tr_basic_freight,
             'tr_hamali' => $invoice->tr_hamali,

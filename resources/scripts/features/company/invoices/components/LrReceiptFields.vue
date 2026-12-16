@@ -203,7 +203,7 @@
           <BaseInput v-model="invoiceStore.newInvoice.tr_delivery_at" :content-loading="isLoading" />
         </BaseInputGroup>
         <BaseInputGroup :label="$t(rt('goods_value'))" :content-loading="isLoading">
-          <BaseInput v-model="goodsValueRupees" type="number" :content-loading="isLoading" />
+          <BaseInput v-model="goodsValueInput" :content-loading="isLoading" />
         </BaseInputGroup>
         <BaseInputGroup :label="$t(rt('pod_required'))" :content-loading="isLoading">
           <BaseSelectInput
@@ -488,7 +488,30 @@ function rupeeField(key: string) {
   })
 }
 
-const goodsValueRupees = rupeeField('tr_goods_value')
+// Goods value accepts either an integer (minor units, edited in rupees)
+// or a descriptive string (e.g. "Copper wire", "As per invoice").
+const goodsValueInput = computed<string>({
+  get: () => {
+    const value = (invoiceStore.newInvoice as unknown as Record<string, string | number | null>).tr_goods_value
+    if (value === null || value === undefined || value === '' || value === 0 || value === '0') return ''
+    if (typeof value === 'number') return String(value / 100)
+    const trimmed = String(value).trim()
+    return /^-?\d+$/.test(trimmed) ? String(Number(trimmed) / 100) : String(value)
+  },
+  set: (value) => {
+    const raw = String(value ?? '').trim()
+    const target = invoiceStore.newInvoice as unknown as Record<string, string | number | null>
+    if (raw === '') {
+      target.tr_goods_value = null
+      return
+    }
+    const normalized = raw.replace(/,/g, '')
+    target.tr_goods_value = /^-?\d+(?:\.\d+)?$/.test(normalized)
+      ? Math.round(Number(normalized) * 100)
+      : raw
+  },
+})
+
 const basicFreightRupees = rupeeField('tr_basic_freight')
 const hamaliRupees = rupeeField('tr_hamali')
 const fovRupees = rupeeField('tr_fov')

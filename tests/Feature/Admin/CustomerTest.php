@@ -260,3 +260,45 @@ test('cannot bulk delete customer from another company', function () {
         'id' => $otherCustomer->id,
     ]);
 });
+
+test('creating or updating a customer with a duplicate GSTIN or name in the same company is rejected', function () {
+    $first = Customer::factory()->create([
+        'company_id' => $this->companyId,
+        'name' => 'Alpha Logistics Pvt Ltd',
+        'tax_id' => '24AABCK0359C1Z3',
+    ]);
+
+    // Exact or whitespace/case variant of the same GSTIN is blocked.
+    postJson('api/v1/customers', Customer::factory()->raw([
+        'name' => 'Alpha Logistics Unit 2',
+        'tax_id' => ' 24aabck0359c1z3 ',
+    ]))->assertStatus(422)
+        ->assertJsonValidationErrors(['tax_id']);
+
+    // Same normalized name without GSTIN is also blocked.
+    postJson('api/v1/customers', Customer::factory()->raw([
+        'name' => '  alpha   logistics pvt ltd ',
+        'tax_id' => null,
+    ]))->assertStatus(422)
+        ->assertJsonValidationErrors(['name']);
+
+    // Editing the customer itself with the same GSTIN and name succeeds.
+    putJson("api/v1/customers/{$first->id}", [
+        'name' => 'Alpha Logistics Pvt Ltd',
+        'tax_id' => '24AABCK0359C1Z3',
+        'phone' => '9999999999',
+    ])->assertOk();
+
+    // Switching another customer to an already-used GSTIN is rejected.
+    $second = Customer::factory()->create([
+        'company_id' => $this->companyId,
+        'name' => 'Beta Carriers',
+        'tax_id' => '27AAACF2634A1Z9',
+    ]);
+
+    putJson("api/v1/customers/{$second->id}", [
+        'name' => 'Beta Carriers',
+        'tax_id' => '24AABCK0359C1Z3',
+    ])->assertStatus(422)
+        ->assertJsonValidationErrors(['tax_id']);
+});

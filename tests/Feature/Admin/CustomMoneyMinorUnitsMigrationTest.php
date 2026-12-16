@@ -33,7 +33,7 @@ test('legacy custom money converts to minor units without rescaling lorry money'
 
     $line = InvoiceItem::factory()->create([
         'invoice_id' => $invoiceReceipt->id,
-        'tr_rate' => '120.50',
+        'tr_rate' => 120,
         'tr_lr_charge' => 100,
         'tr_dd_charge' => 25,
         'tr_other_charge' => 10,
@@ -60,7 +60,7 @@ test('legacy custom money converts to minor units without rescaling lorry money'
         ->and((int) $lr->fresh()->tr_net_amount)->toBe(4558700)
         ->and((int) $lr->fresh()->total)->toBe(4558700)
         ->and($descriptiveGoods->fresh()->tr_goods_value)->toBe('Copper wire')
-        ->and((int) $line->fresh()->tr_rate)->toBe(12050)
+        ->and((int) $line->fresh()->tr_rate)->toBe(12000)
         ->and((int) $line->fresh()->tr_lr_charge)->toBe(10000)
         ->and((int) $line->fresh()->tr_dd_charge)->toBe(2500)
         ->and((int) $line->fresh()->tr_other_charge)->toBe(1000)

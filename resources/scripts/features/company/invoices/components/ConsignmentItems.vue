@@ -112,6 +112,7 @@
           <BaseInputGroup :label="$t(rt('rate'))" :content-loading="isLoading">
             <BaseInput
               :model-value="rateDisplay(item.tr_rate)"
+              type="number"
               :placeholder="$t(rt('rate_placeholder'))"
               :content-loading="isLoading"
               @update:model-value="(value: string | number) => setRate(item, value)"
@@ -214,22 +215,21 @@ const formData = computed<DocumentFormData>(
 // document totals follow without any special casing.
 // ----------------------------------------------------------------
 
-// Rate and LR/DD/Other charges are stored as integer minor units. Inputs
-// display major units; descriptive legacy rates such as "Rs. 12/kg" remain text.
-function rateDisplay(value: string | number | null | undefined): string {
-  if (value === null || value === undefined || value === '') return ''
-  const amount = Number(value)
-  return Number.isFinite(amount) ? String(amount / 100) : String(value)
+// Rate and LR/DD/Other charges are stored as integer minor units; inputs display major units.
+function rateDisplay(value: number | null | undefined): string {
+  if (value === null || value === undefined || value === 0) return ''
+  return String(value / 100)
 }
 
 function setRate(item: DocumentItem, value: string | number): void {
-  const raw = String(value).trim()
-  const amount = Number(raw.replace(/,/g, ''))
-  item.tr_rate = raw === ''
-    ? null
-    : Number.isFinite(amount)
-      ? Math.round(amount * 100)
-      : raw
+  if (value === '' || value === null) {
+    item.tr_rate = null
+    recomputeAmount(item)
+    return
+  }
+
+  const numeric = Number(String(value).replace(/,/g, ''))
+  item.tr_rate = Number.isFinite(numeric) ? Math.round(numeric * 100) : null
   recomputeAmount(item)
 }
 
@@ -307,7 +307,7 @@ interface ConsignmentMatch {
   tr_truck_no?: string | null
   tr_pkg?: string | null
   tr_pkg_weight?: string | null
-  tr_rate?: string | number | null
+  tr_rate?: number | null
   tr_lr_charge?: number | null
   tr_dd_charge?: number | null
   tr_other_charge?: number | null
