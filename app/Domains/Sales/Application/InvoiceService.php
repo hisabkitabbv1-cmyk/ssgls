@@ -17,6 +17,7 @@ use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 // HisabKitab feature — LR link services live in the LrReceipts module.
 use App\Platform\Mail\Contracts\MailConfigurator;
+use App\Platform\Pdf\Application\PdfFilenameService;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\PdfMetadata;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
@@ -50,6 +51,7 @@ class InvoiceService implements InvoicePdfDataProvider
         private readonly InvoicePaymentLinks $paymentLinks,
         private readonly ChallanSettlementService $challanSettlements,
         private readonly LrLinkService $lrLinks,
+        private readonly PdfFilenameService $pdfFilenames,
     ) {}
 
     /**
@@ -366,10 +368,23 @@ class InvoiceService implements InvoicePdfDataProvider
         $data['company'] = Company::find($invoice->company_id);
         $data['subject'] = $invoice->getEmailString($data['subject']);
         $data['body'] = $invoice->getEmailString($data['body']);
-        $data['attach']['data'] = ($invoice->getEmailAttachmentSetting()) ? $this->getPdfData($invoice) : null;
+        $data['attach'] = $this->attachment($invoice, $invoice->getEmailAttachmentSetting());
         $data['payment_link'] = $this->paymentLinks->forInvoice($invoice);
 
         return $data;
+    }
+
+    /**
+     * The PDF an email carries, or none, under the company's filename format.
+     *
+     * @return array{data: mixed, filename: string}
+     */
+    public function attachment(Invoice $invoice, bool $attach): array
+    {
+        return [
+            'data' => $attach ? $this->getPdfData($invoice) : null,
+            'filename' => $this->pdfFilenames->filename($invoice, 'invoice'),
+        ];
     }
 
     public function preview(Invoice $invoice, array $data): array

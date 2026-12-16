@@ -49,6 +49,7 @@ class UpdateSettingsRequest extends FormRequest
                     }
                 },
             ],
+            'settings.pdf_filename_format' => ['nullable', 'string', 'max:255'],
             'settings.'.InvoicePaymentLinks::SETTING => ['nullable', 'string', 'max:'.InvoicePaymentLinks::MAX_LENGTH, new PaymentLink],
             'settings.'.InvoicePaymentLinks::QR_SETTING => ['sometimes', Rule::in(['YES', 'NO'])],
         ];
@@ -89,8 +90,9 @@ class UpdateSettingsRequest extends FormRequest
 
     /**
      * An emptied setting arrives as null (ConvertEmptyStringsToNull),
-     * and `company_settings.value` cannot hold null, so normalize null
-     * values back to an empty string before saving.
+     * and `company_settings.value` cannot hold null (including payment link
+     * and PDF filename format), so normalize null values back to an empty
+     * string before saving.
      */
     protected function passedValidation(): void
     {

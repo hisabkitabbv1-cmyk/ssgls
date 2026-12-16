@@ -365,7 +365,7 @@
                             </tr>
                             @if (($allocation->tds_amount ?? 0) > 0)
                                 <tr>
-                                    <td class="attribute-label">@lang('customers.applied') (Bank)</td>
+                                    <td class="attribute-label">@lang('pdf_payment_applied_label') (Bank)</td>
                                     <td class="attribute-value"> &nbsp;{!! format_money_pdf($allocation->amount, $allocation->invoice->currency) !!}</td>
                                 </tr>
                                 <tr>
