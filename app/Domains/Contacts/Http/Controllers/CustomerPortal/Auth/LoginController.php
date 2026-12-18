@@ -29,11 +29,11 @@ class LoginController extends Controller
     private const PORTAL_CLOSED = 'Customer portal not available for this user.';
 
     /**
-     * Trade a valid email/password pair for a portal session.
+     * Trade a valid email or mobile number/password pair for a portal session.
      */
     public function __invoke(CustomerLoginRequest $request, Company $company)
     {
-        $customer = $this->contactFor($request->email, $company);
+        $customer = $this->contactFor($request->login, $company);
 
         // Credentials are weighed before the portal switch on purpose, so a
         // caller who gets both wrong is told only that the pair was wrong.
@@ -53,25 +53,28 @@ class LoginController extends Controller
     }
 
     /**
-     * Find the contact holding this address inside the given company.
-     *
-     * The comparison is made on the lower-cased column so that capitalising
-     * an address differently from how it was stored still gets the contact
-     * in, on every database engine the app supports.
+     * Find the contact by email or by the mobile number stored on their profile.
+     * Email matching remains case-insensitive; phone matching uses the saved
+     * value exactly so no phone-length or country-code rules are imposed.
      */
-    private function contactFor(string $email, Company $company): ?Customer
+    private function contactFor(string $login, Company $company): ?Customer
     {
-        return Customer::query()
-            ->whereRaw('LOWER(email) = ?', [strtolower($email)])
-            ->where('company_id', $company->getKey())
-            ->first();
+        $query = Customer::query()->where('company_id', $company->getKey());
+
+        if (str_contains($login, '@')) {
+            $query->whereRaw('LOWER(email) = ?', [strtolower($login)]);
+        } else {
+            $query->where('phone', $login);
+        }
+
+        return $query->first();
     }
 
     /**
-     * Abort the attempt, pinning the reason to the email field.
+     * Abort the attempt, pinning the reason to the login field.
      */
     private function refuse(string $message): never
     {
-        throw ValidationException::withMessages(['email' => [$message]]);
+        throw ValidationException::withMessages(['login' => [$message]]);
     }
 }

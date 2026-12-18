@@ -9,7 +9,7 @@
       <BasePageHeader :title="pageTitle">
         <BaseBreadcrumb>
           <BaseBreadcrumbItem
-            :title="$t('estimates.estimate', 2)"
+            :title="$t(isQuotation ? 'quotations.quotation' : 'estimates.estimate', 2)"
             :to="`/${store.companySlug}/customer/estimates`"
           />
         </BaseBreadcrumb>

@@ -51,15 +51,19 @@ test('update customer profile', function () {
     postJson("api/v1/{$customer->company->slug}/customer/profile", $newCustomer)->assertOk();
 
     $this->assertDatabaseHas('customers', [
-        'name' => $customer['name'],
-        'email' => $customer['email'],
+        'id' => $customer->id,
+        'name' => $newCustomer['name'],
+        'email' => $newCustomer['email'],
+        'phone' => $newCustomer['phone'],
     ]);
 });
 
 test('get customer', function () {
     $customer = Auth::guard('customer')->user();
 
-    getJson("api/v1/{$customer->company->slug}/customer/me")->assertOk();
+    getJson("api/v1/{$customer->company->slug}/customer/me")
+        ->assertOk()
+        ->assertJsonPath('data.phone', $customer->phone);
 });
 
 test('updating one address does not replace the other address', function () {

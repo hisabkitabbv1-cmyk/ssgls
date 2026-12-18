@@ -414,7 +414,7 @@ async function onSubmit(): Promise<void> {
   try {
     await authStore.login(authStore.loginData)
 
-    continueSignedIn()
+    await continueSignedIn()
   } catch (err: unknown) {
     const { handleApiError } = await import('@/scripts/utils/error-handling')
     const normalized = handleApiError(err)
@@ -436,7 +436,7 @@ async function onSignInWithSso(): Promise<void> {
   try {
     await authStore.loginWithSso()
 
-    continueSignedIn()
+    await continueSignedIn()
   } catch (err: unknown) {
     const reason: SsoSignInFailure = err instanceof SsoSignInError ? err.reason : 'failed'
 
@@ -457,14 +457,15 @@ async function onSignInWithSso(): Promise<void> {
  * Sanitize to in-app paths only: reject protocol-relative (`//evil.com`) and
  * absolute URLs so a crafted link can never open-redirect.
  */
-function continueSignedIn(): void {
+async function continueSignedIn(): Promise<void> {
   const nextRaw = typeof route.query.next === 'string' ? route.query.next : ''
   const safeNext =
     nextRaw.startsWith('/') && !nextRaw.startsWith('//')
       ? nextRaw
       : '/admin/dashboard'
 
-  router.push(safeNext)
+  await router.push(safeNext)
+  authStore.clearLoginData()
 
   notificationStore.showNotification({
     type: 'success',

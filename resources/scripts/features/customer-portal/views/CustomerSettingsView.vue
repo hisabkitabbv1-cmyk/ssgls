@@ -64,6 +64,10 @@
             />
           </BaseInputGroup>
 
+          <BaseInputGroup :label="$t('customers.phone_number')">
+            <CustomerPhoneInput v-model="formData.phone" />
+          </BaseInputGroup>
+
           <BaseInputGroup
             :error="v$.password.$error ? String(v$.password.$errors[0]?.$message) : undefined"
             :label="$t('settings.account_settings.password')"
@@ -116,6 +120,7 @@ import {
 } from '@vuelidate/validators'
 import { useVuelidate } from '@vuelidate/core'
 import { useCustomerPortalStore } from '../store'
+import CustomerPhoneInput from '../components/CustomerPhoneInput.vue'
 
 interface AvatarFile {
   image: string
@@ -132,11 +137,13 @@ const isCustomerAvatarRemoved = ref<boolean>(false)
 const formData = reactive<{
   name: string
   email: string
+  phone: string
   password: string
   confirm_password: string
 }>({
   name: store.userForm.name,
   email: store.userForm.email,
+  phone: store.userForm.phone || '',
   password: '',
   confirm_password: '',
 })
@@ -191,6 +198,7 @@ async function updateCustomerData(): Promise<void> {
   const data = new FormData()
   data.append('name', formData.name)
   data.append('email', formData.email)
+  data.append('phone', formData.phone)
 
   if (formData.password) {
     data.append('password', formData.password)

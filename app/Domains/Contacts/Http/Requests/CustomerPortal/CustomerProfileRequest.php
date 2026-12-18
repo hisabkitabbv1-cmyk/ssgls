@@ -53,6 +53,7 @@ class CustomerProfileRequest extends FormRequest
             'name' => ['nullable'],
             'password' => ['nullable', 'min:8'],
             'email' => ['nullable', new IdnEmail, $this->emailIsFree()],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9\s\-\(\)]+$/'],
         ];
 
         foreach (['billing', 'shipping'] as $block) {
@@ -77,6 +78,7 @@ class CustomerProfileRequest extends FormRequest
         return $this->safe()->only([
             'name',
             'email',
+            'phone',
             'password',
         ]);
     }

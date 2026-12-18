@@ -1,18 +1,18 @@
 <template>
   <form class="space-y-6" @submit.prevent="onSubmit">
     <BaseInputGroup
-      :error="v$.email.$error ? String(v$.email.$errors[0]?.$message) : undefined"
-      :label="$t('login.email')"
+      :error="v$.login.$error ? String(v$.login.$errors[0]?.$message) : undefined"
+      :label="$t('login.email_or_mobile')"
       required
     >
       <BaseInput
-        v-model="formData.email"
+        v-model="formData.login"
         autocomplete="username"
-        :invalid="v$.email.$error"
+        :invalid="v$.login.$error"
         focus
-        name="email"
-        type="email"
-        @input="v$.email.$touch()"
+        name="login"
+        type="text"
+        @input="v$.login.$touch()"
       />
     </BaseInputGroup>
 
@@ -71,7 +71,7 @@ import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useVuelidate } from '@vuelidate/core'
-import { email, helpers, required } from '@vuelidate/validators'
+import { helpers, required } from '@vuelidate/validators'
 import { useNotificationStore } from '@/scripts/stores/notification.store'
 import { getErrorTranslationKey, handleApiError } from '@/scripts/utils/error-handling'
 import { useCustomerPortalStore } from '../../store'
@@ -79,7 +79,7 @@ import { resolveCompanySlug } from '../../utils/routes'
 import { demoState } from '@/scripts/utils/demo'
 
 interface CustomerPortalLoginForm {
-  email: string
+  login: string
   password: string
 }
 
@@ -93,7 +93,7 @@ const { t } = useI18n()
 const demo = demoState()
 
 const formData = reactive<CustomerPortalLoginForm>({
-  email: demo?.portal_email ?? '',
+  login: demo?.portal_email ?? '',
   password: demo?.portal_password ?? '',
 })
 
@@ -104,9 +104,8 @@ const companySlug = computed<string>(() => {
 })
 
 const rules = computed(() => ({
-  email: {
+  login: {
     required: helpers.withMessage(t('validation.required'), required),
-    email: helpers.withMessage(t('validation.email_incorrect'), email),
   },
   password: {
     required: helpers.withMessage(t('validation.required'), required),

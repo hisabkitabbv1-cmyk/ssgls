@@ -104,6 +104,16 @@
       {{ $t('lr_receipts.related_documents') }}
     </BaseDropdownItem>
 
+    <!-- Hisabkitabb — upload the proof of delivery of an LR receipt: the
+         related-documents page owns the upload. -->
+    <BaseDropdownItem v-if="isLrReceipt && !isDetailView" :to="relatedDocumentsPath">
+      <BaseIcon
+        name="ArrowUpTrayIcon"
+        class="w-5 h-5 me-3 text-subtle group-hover:text-muted"
+      />
+      {{ $t('lr_receipts.upload_pod') }}
+    </BaseDropdownItem>
+
     <!-- Clone Invoice -->
     <!-- Hisabkitabb v1 — receipts are not cloned from this menu. -->
     <BaseDropdownItem v-if="canCreate && !isReceipt" @click="cloneInvoiceData">

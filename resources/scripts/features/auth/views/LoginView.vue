@@ -185,7 +185,8 @@ async function onSubmit(): Promise<void> {
       return
     }
 
-    router.push(safeNext)
+    await router.push(safeNext)
+    authStore.clearLoginData()
 
     notificationStore.showNotification({
       type: 'success',

@@ -9,7 +9,7 @@
       <BasePageHeader :title="pageTitle">
         <BaseBreadcrumb>
           <BaseBreadcrumbItem
-            :title="$t('invoices.invoice', 2)"
+            :title="$t(store.transportMode ? 'invoice_receipts.receipt' : 'invoices.invoice', 2)"
             :to="`/${store.companySlug}/customer/invoices`"
           />
         </BaseBreadcrumb>
@@ -37,7 +37,7 @@
             <template #left="slotProps">
               <BaseIcon name="ArrowDownTrayIcon" :class="slotProps.class" />
             </template>
-            {{ $t('invoices.download') }}
+            {{ $t(store.transportMode ? 'invoice_receipts.download_receipt' : 'invoices.download') }}
           </BaseButton>
 
           <BaseButton
@@ -94,7 +94,7 @@
       :sort-field="searchData.orderByField"
       :ascending="isAscending"
       :empty="!store.invoices.length"
-      :empty-text="$t('invoices.no_matching_invoices')"
+      :empty-text="$t(store.transportMode ? 'invoice_receipts.no_matching_receipts' : 'invoices.no_matching_invoices')"
       @update:search="onSearchText"
       @update:sort-field="setSortField"
       @toggle-order="sortData"

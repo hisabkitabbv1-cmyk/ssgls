@@ -50,7 +50,12 @@
     @endforeach
 
     <script type="module">
-        @if(isset($customer_logo))
+        @if(isset($customer_logo_url))
+
+        window.customer_logo = @json($customer_logo_url);
+        window.customer_company_name = @json($customer_company_name ?? null);
+
+        @elseif(isset($customer_logo))
 
         window.customer_logo = "/storage/{{$customer_logo}}"
 

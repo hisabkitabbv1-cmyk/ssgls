@@ -53,8 +53,14 @@ Route::get('/admin/{vue?}', function () {
 })->where('vue', '[\/\w\.-]*')->name('admin.dashboard')->middleware(['install', 'redirect-if-unauthenticated']);
 
 Route::get('{company:slug}/customer/{vue?}', function (Company $company) {
+    $portalLogo = get_company_setting('customer_portal_logo', $company->id);
+
     return view('app')->with([
-        'customer_logo' => get_company_setting('customer_portal_logo', $company->id),
+        // Prefer the portal-specific override, otherwise brand the portal
+        // with the company the customer belongs to — never another tenant's
+        // logo and not the HisabKitabb product mark when a company logo exists.
+        'customer_logo_url' => $portalLogo ? '/storage/'.$portalLogo : $company->logo,
+        'customer_company_name' => $company->name,
         'current_theme' => get_company_setting('customer_portal_theme', $company->id),
         'customer_page_title' => get_company_setting('customer_portal_page_title', $company->id),
     ]);

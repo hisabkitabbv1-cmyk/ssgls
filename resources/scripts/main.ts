@@ -3,11 +3,16 @@ import 'v-tooltip/dist/v-tooltip.css'
 
 import * as Vue from 'vue'
 import InvoiceShelf from './InvoiceShelf'
+import router from './router'
+import { installStaleChunkRecovery } from './router/stale-chunk-recovery'
 import { reassertHostStylesAfterShellModules } from './utils/host-styles'
 import { focusInvalidAfterSubmit } from './composables/use-form-field'
 import type { DemoState } from './utils/demo'
 import type { ManagedState } from './utils/managed'
 import type { PoweredBy } from './utils/branding'
+
+// Recover tabs whose lazy-loaded chunks belong to a previous deployment.
+installStaleChunkRecovery(router)
 
 // The shell's module stylesheets must not outrank the app's own utilities
 reassertHostStylesAfterShellModules()

@@ -7,6 +7,7 @@ use App\Domains\Contacts\Http\Resources\CustomerPortal\CustomerResource;
 use App\Domains\Money\Models\Currency;
 use App\Platform\Http\Controller;
 use App\Platform\Modules\Models\Module;
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -34,28 +35,47 @@ class BootstrapController extends Controller
         // means $menu is never assigned - and therefore reads as undefined - if
         // the menu happens to carry no items at all. Left as is on purpose.
         $companyId = $customer->company_id;
+        $transportMode = ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, $companyId);
 
-        // HisabKitab feature — the portal menu is exactly upstream's: every
-        // registered entry is shown. The HisabKitab transport suite adds its
-        // own portal entries through its module registration and those follow
-        // the per-company module switch; nothing of the vanilla portal is
-        // ever hidden.
+        // HisabKitab feature — the vanilla portal belongs to Invoice-mode
+        // companies. Transport companies see their customer-facing documents:
+        // invoice receipts, LR receipts and quotations, in that order.
         $portalMenu = \Menu::get('customer_portal_menu');
+        $menu = [];
 
         foreach ($portalMenu->items->toArray() as $entry) {
             if (! $customer) {
                 continue;
             }
 
-            $menu[] = [
-                'title' => $entry->title,
-                'link' => $entry->link->path['url'],
-            ];
+            $title = $entry->title;
+            $link = $entry->link->path['url'];
+
+            if ($transportMode) {
+                if ($link === '/customer/invoices') {
+                    $title = 'invoice_receipts.title';
+                } elseif ($link === '/customer/estimates') {
+                    $title = 'quotations.title';
+                }
+
+                $menu[] = ['title' => $title, 'link' => $link];
+
+                if ($link === '/customer/invoices') {
+                    $menu[] = ['title' => 'lr_receipts.title', 'link' => '/customer/lr-receipts'];
+                }
+
+                continue;
+            }
+
+            $menu[] = ['title' => $title, 'link' => $link];
         }
 
         $bookkeepingCurrency = CompanySetting::getSetting('currency', $companyId);
         $contactCurrency = Currency::find($customer->currency_id);
-        $enabledModules = Module::query()->where('enabled', true)->pluck('name');
+        $enabledModules = Module::query()->where('enabled', true)->get()
+            ->filter(fn ($module) => ModuleSwitch::on($module->name, $companyId))
+            ->pluck('name')
+            ->values();
 
         return CustomerResource::make($customer)->additional([
             'meta' => [
@@ -63,6 +83,7 @@ class BootstrapController extends Controller
                 'current_customer_currency' => $contactCurrency,
                 'current_company_currency' => $bookkeepingCurrency ? Currency::find($bookkeepingCurrency) : null,
                 'modules' => $enabledModules,
+                'transport_mode' => $transportMode,
                 'current_company_language' => CompanySetting::getSetting('language', $companyId),
             ],
         ]);

@@ -105,9 +105,10 @@ test('the sales domain preserves customer and pdf routes', function () {
     $customerRoutes = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route): bool => str_starts_with($route->uri(), 'api/v1/{company}/customer/invoices')
             || str_starts_with($route->uri(), 'api/v1/{company}/customer/estimates')
+            || str_starts_with($route->uri(), 'api/v1/{company}/customer/lr-receipts')
             || $route->uri() === 'api/v1/{company}/customer/estimate/{estimate}/status');
 
-    expect($customerRoutes)->toHaveCount(5);
+    expect($customerRoutes)->toHaveCount(9);
 
     foreach ($customerRoutes as $route) {
         expect($route->getActionName())

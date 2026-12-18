@@ -21,7 +21,7 @@ import { useCustomerStore } from '../store'
 import { useGlobalStore } from '../../../../stores/global.store'
 import { useCompanyStore } from '../../../../stores/company.store'
 import CustomFieldsSection from '@/scripts/features/shared/custom-fields/CustomFieldsSection.vue'
-import CopyInputField from '@/scripts/features/company/customers/components/CopyInputField.vue'
+import CustomerPortalAccessSection from '@/scripts/features/company/customers/components/CustomerPortalAccessSection.vue'
 import PhoneContactButton from '@/scripts/features/company/customers/components/PhoneContactButton.vue'
 import { customerBaseUrl } from '@/scripts/utils/documents'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
@@ -388,76 +388,19 @@ async function submitCustomerData(): Promise<void> {
           </BaseInputGrid>
         </div>
 
-        <BaseDivider v-if="!lrReceiptsEnabled()" class="mb-5 md:mb-8" />
-
-        <!-- Portal Access -->
-        <div v-if="!lrReceiptsEnabled()" class="grid grid-cols-5 gap-4 mb-8">
-          <h2 class="col-span-5 font-semibold text-start text-section text-heading lg:col-span-1">
-            {{ $t('customers.portal_access') }}
-          </h2>
-
-          <BaseInputGrid class="col-span-5 lg:col-span-4">
-            <div class="md:col-span-2">
-              <p class="text-sm text-muted">
-                {{ $t('customers.portal_access_text') }}
-              </p>
-              <BaseSwitch
-                v-model="customerStore.currentCustomer.enable_portal"
-                class="mt-1 flex"
-              />
-            </div>
-
-            <BaseInputGroup
-              v-if="customerStore.currentCustomer.enable_portal"
-              :content-loading="isFetchingInitialData"
-              :label="$t('customers.portal_access_url')"
-              class="md:col-span-2"
-              :help-text="$t('customers.portal_access_url_help')"
-            >
-              <CopyInputField :token="getCustomerPortalUrl" />
-            </BaseInputGroup>
-
-            <BaseInputGroup
-              v-if="customerStore.currentCustomer.enable_portal"
-              :content-loading="isFetchingInitialData"
-              :error="
-                v$.currentCustomer.password.$error &&
-                v$.currentCustomer.password.$errors[0].$message
-              "
-              :label="$t('customers.password')"
-            >
-              <BaseInput
-                v-model.trim="customerStore.currentCustomer.password"
-                :content-loading="isFetchingInitialData"
-                type="password"
-                revealable
-                name="password"
-                :invalid="v$.currentCustomer.password.$error"
-                @input="v$.currentCustomer.password.$touch()"
-              />
-            </BaseInputGroup>
-
-            <BaseInputGroup
-              v-if="customerStore.currentCustomer.enable_portal"
-              :error="
-                v$.currentCustomer.confirm_password.$error &&
-                v$.currentCustomer.confirm_password.$errors[0].$message
-              "
-              :content-loading="isFetchingInitialData"
-              :label="$t('customers.confirm_password')"
-            >
-              <BaseInput
-                v-model.trim="customerStore.currentCustomer.confirm_password"
-                :content-loading="isFetchingInitialData"
-                type="password"
-                revealable
-                name="confirm_password"
-                :invalid="v$.currentCustomer.confirm_password.$error"
-                @input="v$.currentCustomer.confirm_password.$touch()"
-              />
-            </BaseInputGroup>
-          </BaseInputGrid>
-        </div>
+        <template v-if="!lrReceiptsEnabled()">
+          <BaseDivider class="mb-5 md:mb-8" />
+          <CustomerPortalAccessSection
+            :portal-url="getCustomerPortalUrl"
+            :content-loading="isFetchingInitialData"
+            :password-error="v$.currentCustomer.password.$error ? String(v$.currentCustomer.password.$errors[0]?.$message) : undefined"
+            :confirm-password-error="v$.currentCustomer.confirm_password.$error ? String(v$.currentCustomer.confirm_password.$errors[0]?.$message) : undefined"
+            :password-invalid="v$.currentCustomer.password.$error"
+            :confirm-password-invalid="v$.currentCustomer.confirm_password.$error"
+            @touch-password="v$.currentCustomer.password.$touch()"
+            @touch-confirm-password="v$.currentCustomer.confirm_password.$touch()"
+          />
+        </template>
 
         <BaseDivider v-if="!lrReceiptsEnabled()" class="mb-5 md:mb-8" />
 
@@ -792,6 +735,21 @@ async function submitCustomerData(): Promise<void> {
             </template>
           </BaseInputGrid>
         </div>
+
+        <!-- Transport keeps Portal Access below Customer Details. -->
+        <template v-if="lrReceiptsEnabled()">
+          <BaseDivider class="mb-5 md:mb-8" />
+          <CustomerPortalAccessSection
+            :portal-url="getCustomerPortalUrl"
+            :content-loading="isFetchingInitialData"
+            :password-error="v$.currentCustomer.password.$error ? String(v$.currentCustomer.password.$errors[0]?.$message) : undefined"
+            :confirm-password-error="v$.currentCustomer.confirm_password.$error ? String(v$.currentCustomer.confirm_password.$errors[0]?.$message) : undefined"
+            :password-invalid="v$.currentCustomer.password.$error"
+            :confirm-password-invalid="v$.currentCustomer.confirm_password.$error"
+            @touch-password="v$.currentCustomer.password.$touch()"
+            @touch-confirm-password="v$.currentCustomer.confirm_password.$touch()"
+          />
+        </template>
 
         <!-- Shipping Address -->
         <!-- HisabKitab feature — follows the master switch: upstream keeps it,

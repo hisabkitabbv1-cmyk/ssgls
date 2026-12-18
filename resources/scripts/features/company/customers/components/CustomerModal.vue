@@ -371,7 +371,7 @@ function closeCustomerModal(): void {
             </BaseInputGrid>
           </BaseTab>
 
-          <BaseTab v-if="!lrReceiptsEnabled()" :title="$t('customers.portal_access')">
+          <BaseTab :title="$t('customers.portal_access')">
             <BaseInputGrid class="col-span-5 lg:col-span-4">
               <div class="md:col-span-2">
                 <p class="text-sm text-muted">

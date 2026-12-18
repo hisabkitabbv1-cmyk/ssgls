@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Sales\Http\Resources\CustomerPortal\InvoiceResource;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -29,11 +30,17 @@ class InvoicesController extends Controller
         }
 
         $contact = Auth::guard('customer')->id();
+        $companyId = Auth::guard('customer')->user()->company_id;
+        $transportMode = ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, $companyId);
+        $documentType = $transportMode ? Invoice::TYPE_INVOICE_RECEIPT : Invoice::TYPE_INVOICE;
         $filters = $request->all();
 
         $page = Invoice::with(['items', 'customer', 'creator', 'taxes'])
             ->where('status', '<>', Invoice::STATUS_DRAFT)
             ->applyFilters($filters)
+            // Pin the type after user filters too, so a crafted `type` query
+            // parameter cannot reopen LR/lorry documents on this endpoint.
+            ->when($transportMode, fn ($query) => $query->where('type', Invoice::TYPE_INVOICE_RECEIPT))
             ->whereCustomer($contact)
             ->latest()
             ->paginateData($perPage);
@@ -42,7 +49,7 @@ class InvoicesController extends Controller
         // an invoice rather than adding one, so it is left out of the total
         // even though it is listed among the rows above.
         $received = Invoice::query()
-            ->where('type', Invoice::TYPE_INVOICE)
+            ->where('type', $documentType)
             ->where('status', '<>', Invoice::STATUS_DRAFT)
             ->whereCustomer($contact)
             ->count();
@@ -63,8 +70,11 @@ class InvoicesController extends Controller
     public function show(Company $company, $id)
     {
         $contact = Auth::guard('customer')->id();
+        $transportMode = ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, $company->id);
 
-        $invoice = $company->invoices()->whereCustomer($contact)->where('id', $id)->first();
+        $invoice = $company->invoices()->whereCustomer($contact)
+            ->when($transportMode, fn ($query) => $query->where('type', Invoice::TYPE_INVOICE_RECEIPT))
+            ->where('id', $id)->first();
 
         if ($invoice === null) {
             return response()->json(['error' => 'invoice_not_found'], Response::HTTP_NOT_FOUND);

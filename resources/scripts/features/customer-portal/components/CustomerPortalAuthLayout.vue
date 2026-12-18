@@ -10,16 +10,20 @@
     <div class="w-full max-w-md">
       <div class="mb-10 flex justify-center">
         <MainLogo
-          v-if="!customerLogo"
+          v-if="!customerLogo && !logoLoadFailed"
           class="block w-auto max-w-full h-11 text-heading"
         />
 
         <img
-          v-else
+          v-else-if="customerLogo && !logoLoadFailed"
           :src="customerLogo"
-          alt=""
+          :alt="companyName"
           class="block h-auto w-44 max-w-full"
+          @error="logoLoadFailed = true"
         />
+        <span v-else class="text-xl font-semibold text-heading">
+          {{ companyName }}
+        </span>
       </div>
 
       <div class="rounded-2xl border border-line-default bg-surface px-6 py-8 shadow-sm sm:px-8">
@@ -39,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import NotificationRoot from '@/scripts/components/notifications/NotificationRoot.vue'
@@ -48,6 +52,7 @@ import MainLogo from '@/scripts/components/icons/MainLogo.vue'
 declare global {
   interface Window {
     customer_logo?: string
+    customer_company_name?: string
     customer_page_title?: string
   }
 }
@@ -58,6 +63,8 @@ const { t } = useI18n()
 const customerLogo = computed<string | false>(() => {
   return window.customer_logo || false
 })
+const logoLoadFailed = ref(false)
+const companyName = window.customer_company_name || ''
 
 const pageTitle = computed<string>(() => {
   if (route.name === 'customer-portal.forgot-password') {
@@ -66,6 +73,10 @@ const pageTitle = computed<string>(() => {
 
   if (route.name === 'customer-portal.reset-password') {
     return t('login.reset_password')
+  }
+
+  if (route.name === 'customer-portal.login' && companyName) {
+    return t('login.welcome_to_company', { company: companyName })
   }
 
   return window.customer_page_title || t('customers.portal_access')
@@ -78,6 +89,10 @@ const pageDescription = computed<string>(() => {
 
   if (route.name === 'customer-portal.reset-password') {
     return t('customers.portal_access_text')
+  }
+
+  if (route.name === 'customer-portal.login') {
+    return t('login.sign_in_to_continue')
   }
 
   return t('customers.portal_access_text')

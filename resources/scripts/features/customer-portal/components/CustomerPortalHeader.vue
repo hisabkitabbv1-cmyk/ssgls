@@ -12,15 +12,19 @@
         class="shrink-0"
       >
         <MainLogo
-          v-if="!customerLogo"
+          v-if="!customerLogo && !logoLoadFailed"
           class="w-auto h-7 text-heading"
         />
         <img
-          v-else
+          v-else-if="customerLogo && !logoLoadFailed"
           :src="customerLogo"
-          alt=""
+          :alt="companyName"
           class="h-6 w-auto"
+          @error="logoLoadFailed = true"
         />
+        <span v-else class="text-lg font-semibold text-heading">
+          {{ companyName }}
+        </span>
       </router-link>
 
       <nav class="hidden items-center gap-5 md:flex" :aria-label="$t('navigation.menu')">
@@ -101,7 +105,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerPortalStore } from '../store'
 import { buildCustomerPortalPath, prefixCustomerPortalMenuLink } from '../utils/routes'
@@ -110,6 +114,7 @@ import MainLogo from '@/scripts/components/icons/MainLogo.vue'
 declare global {
   interface Window {
     customer_logo?: string
+    customer_company_name?: string
   }
 }
 
@@ -120,6 +125,8 @@ const router = useRouter()
 const customerLogo = computed<string | false>(() => {
   return window.customer_logo || false
 })
+const logoLoadFailed = ref(false)
+const companyName = window.customer_company_name || ''
 
 const dashboardPath = computed<string>(() => {
   return buildCustomerPortalPath(store.companySlug, 'dashboard')

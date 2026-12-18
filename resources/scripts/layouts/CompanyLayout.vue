@@ -71,6 +71,7 @@ import { useGlobalStore } from '@/scripts/stores/global.store'
 import { useUserStore } from '@/scripts/stores/user.store'
 import { useModalStore } from '@/scripts/stores/modal.store'
 import { useCompanyStore } from '@/scripts/stores/company.store'
+import { moduleModeRedirectFor } from '@/scripts/router/module-guard'
 import SiteHeader from './partials/SiteHeader.vue'
 import SiteSidebar from './partials/SiteSidebar.vue'
 import NotificationRoot from '@/scripts/components/notifications/NotificationRoot.vue'
@@ -161,6 +162,21 @@ async function initializeLayout(): Promise<void> {
     if (route.name !== 'no.company') {
       router.push({ name: 'no.company' })
     }
+    return
+  }
+
+  // HisabKitab feature — the router's module guard defers while the bootstrap
+  // loads, so a hard refresh or a stale bookmark could still land on a vanilla
+  // screen the company's mode does not serve (typically /admin/invoices, which
+  // has no records for a Transport company). The company's module state is
+  // loaded now: re-apply the decision to whatever route was opened.
+  const moduleTarget = moduleModeRedirectFor(
+    route.path,
+    (route.meta as { documentType?: string }).documentType,
+  )
+
+  if (moduleTarget !== null) {
+    router.replace({ path: moduleTarget, query: route.query, hash: route.hash })
     return
   }
 

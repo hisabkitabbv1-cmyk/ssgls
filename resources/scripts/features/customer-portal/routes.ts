@@ -8,6 +8,8 @@ const CustomerPortalResetPasswordView = () => import('./views/auth/CustomerPorta
 const CustomerDashboardView = () => import('./views/CustomerDashboardView.vue')
 const CustomerInvoicesView = () => import('./views/CustomerInvoicesView.vue')
 const CustomerInvoiceDetailView = () => import('./views/CustomerInvoiceDetailView.vue')
+const CustomerLrReceiptsView = () => import('./views/CustomerLrReceiptsView.vue')
+const CustomerLrReceiptDetailView = () => import('./views/CustomerLrReceiptDetailView.vue')
 const CustomerEstimatesView = () => import('./views/CustomerEstimatesView.vue')
 const CustomerEstimateDetailView = () => import('./views/CustomerEstimateDetailView.vue')
 const CustomerPaymentsView = () => import('./views/CustomerPaymentsView.vue')
@@ -62,6 +64,16 @@ const portalRoutes: RouteRecordRaw[] = [
         path: 'invoices/:id/view',
         name: 'customer-portal.invoices.view',
         component: CustomerInvoiceDetailView,
+      },
+      {
+        path: 'lr-receipts',
+        name: 'customer-portal.lr-receipts',
+        component: CustomerLrReceiptsView,
+      },
+      {
+        path: 'lr-receipts/:id/view',
+        name: 'customer-portal.lr-receipts.view',
+        component: CustomerLrReceiptDetailView,
       },
       {
         path: 'estimates',

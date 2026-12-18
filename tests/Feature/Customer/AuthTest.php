@@ -38,7 +38,7 @@ test('customer can login to the customer portal', function () {
     ]);
 
     $response = postJson("/{$customer->company->slug}/customer/login", [
-        'email' => $customer->email,
+        'login' => $customer->email,
         'password' => 'secret123',
         'device_name' => 'customer-portal-web',
     ]);
@@ -52,6 +52,22 @@ test('customer can login to the customer portal', function () {
     $this->assertAuthenticatedAs($customer, 'customer');
 });
 
+test('customer can login with the mobile number saved on their profile', function () {
+    $customer = Customer::factory()->create([
+        'phone' => '+919876543210',
+        'password' => 'secret123',
+        'enable_portal' => true,
+    ]);
+
+    postJson("/{$customer->company->slug}/customer/login", [
+        'login' => '+919876543210',
+        'password' => 'secret123',
+        'device_name' => 'customer-portal-web',
+    ])->assertOk()->assertJson(['success' => true]);
+
+    $this->assertAuthenticatedAs($customer, 'customer');
+});
+
 test('customer portal login rejects invalid credentials', function () {
     $customer = Customer::factory()->create([
         'password' => 'secret123',
@@ -59,12 +75,12 @@ test('customer portal login rejects invalid credentials', function () {
     ]);
 
     postJson("/{$customer->company->slug}/customer/login", [
-        'email' => $customer->email,
+        'login' => $customer->email,
         'password' => 'wrong-password',
         'device_name' => 'customer-portal-web',
     ])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['email']);
+        ->assertJsonValidationErrors(['login']);
 });
 
 test('customer portal login rejects portal-disabled customers', function () {
@@ -74,10 +90,10 @@ test('customer portal login rejects portal-disabled customers', function () {
     ]);
 
     postJson("/{$customer->company->slug}/customer/login", [
-        'email' => $customer->email,
+        'login' => $customer->email,
         'password' => 'secret123',
         'device_name' => 'customer-portal-web',
     ])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['email']);
+        ->assertJsonValidationErrors(['login']);
 });

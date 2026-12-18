@@ -1,12 +1,12 @@
 <template>
   <BasePage>
-    <BasePageHeader :title="$t('invoices.title')">
+    <BasePageHeader :title="$t(store.transportMode ? 'invoice_receipts.title' : 'invoices.title')">
       <BaseBreadcrumb>
         <BaseBreadcrumbItem
           :title="$t('general.home')"
           :to="`/${store.companySlug}/customer/dashboard`"
         />
-        <BaseBreadcrumbItem :title="$t('invoices.invoice', 2)" to="#" active />
+        <BaseBreadcrumbItem :title="$t(store.transportMode ? 'invoice_receipts.receipt' : 'invoices.invoice', 2)" to="#" active />
       </BaseBreadcrumb>
 
       <template #actions>
@@ -41,7 +41,7 @@
       </BaseInputGroup>
 
       <BaseInputGroup
-        :label="$t('invoices.invoice_number')"
+        :label="$t(store.transportMode ? 'invoice_receipts.filter_number' : 'invoices.invoice_number')"
         color="black-light"
         class="px-3"
       >
@@ -76,8 +76,8 @@
       v-if="showEmptyScreen"
       art="invoice"
       :ghost="5"
-      :title="$t('invoices.no_invoices')"
-      :description="$t('invoices.portal_empty_description')"
+      :title="$t(store.transportMode ? 'invoice_receipts.no_receipts' : 'invoices.no_invoices')"
+      :description="$t(store.transportMode ? 'invoice_receipts.empty_description' : 'invoices.portal_empty_description')"
     />
 
     <div v-show="!showEmptyScreen" class="relative table-container">

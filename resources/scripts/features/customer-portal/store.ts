@@ -21,6 +21,7 @@ export interface CustomerUserForm {
   avatar: string | number | null
   name: string
   email: string
+  phone: string
   password: string
   confirm_password: string
   company: string
@@ -45,12 +46,30 @@ export interface DashboardData {
   recentEstimates: Estimate[]
   invoiceCount: number
   estimateCount: number
+  lrReceiptCount: number
   paymentCount: number
   totalDueAmount: number
 }
 
+export interface LrPodFile {
+  id: number
+  name: string
+  url: string
+}
+
+export interface LrReceipt extends Invoice {
+  tr_truck_no?: string | null
+  tr_from_name?: string | null
+  tr_to_name?: string | null
+  tr_consignor?: string | null
+  tr_consignee?: string | null
+  tr_delivery_at?: string | null
+  has_pod?: boolean
+  pod_files?: LrPodFile[]
+}
+
 export interface CustomerLoginData {
-  email: string
+  login: string
   password: string
   device_name: string
   company: string
@@ -76,6 +95,7 @@ export interface PaginatedResponse<T> {
 export interface CustomerPortalBootstrapMeta {
   menu: CustomerPortalMenuItem[]
   modules: string[]
+  transport_mode?: boolean
   current_customer_currency?: Currency | null
   current_company_currency?: Currency | null
   current_company_language?: string
@@ -122,6 +142,7 @@ function createUserFormStub(): CustomerUserForm {
     avatar: null,
     name: '',
     email: '',
+    phone: '',
     password: '',
     confirm_password: '',
     company: '',
@@ -132,7 +153,7 @@ function createUserFormStub(): CustomerUserForm {
 
 function createLoginDataStub(company: string = ''): CustomerLoginData {
   return {
-    email: '',
+    login: '',
     password: '',
     device_name: 'customer-portal-web',
     company,
@@ -161,6 +182,7 @@ function hydrateUserForm(customer: Customer): CustomerUserForm {
     avatar: customer.avatar ?? null,
     name: customer.name,
     email: customer.email ?? '',
+    phone: customer.phone ?? '',
     password: '',
     confirm_password: '',
     company: customer.company_name ?? customer.company?.name ?? '',
@@ -195,6 +217,7 @@ export interface CustomerPortalState {
   currentUser: Customer | null
   mainMenu: CustomerPortalMenuItem[]
   enabledModules: string[]
+  transportMode: boolean
   getDashboardDataLoaded: boolean
 
   // User form
@@ -205,6 +228,7 @@ export interface CustomerPortalState {
   recentEstimates: Estimate[]
   invoiceCount: number
   estimateCount: number
+  lrReceiptCount: number
   paymentCount: number
   totalDueAmount: number
 
@@ -212,6 +236,11 @@ export interface CustomerPortalState {
   invoices: Invoice[]
   totalInvoices: number
   selectedViewInvoice: Invoice | null
+
+  // LR Receipts (Transport companies)
+  lrReceipts: LrReceipt[]
+  totalLrReceipts: number
+  selectedViewLrReceipt: LrReceipt | null
 
   // Estimates
   estimates: Estimate[]
@@ -237,6 +266,7 @@ export const useCustomerPortalStore = defineStore('customerPortal', {
     currentUser: null,
     mainMenu: [],
     enabledModules: [],
+    transportMode: false,
     getDashboardDataLoaded: false,
 
     userForm: createUserFormStub(),
@@ -245,12 +275,17 @@ export const useCustomerPortalStore = defineStore('customerPortal', {
     recentEstimates: [],
     invoiceCount: 0,
     estimateCount: 0,
+    lrReceiptCount: 0,
     paymentCount: 0,
     totalDueAmount: 0,
 
     invoices: [],
     totalInvoices: 0,
     selectedViewInvoice: null,
+
+    lrReceipts: [],
+    totalLrReceipts: 0,
+    selectedViewLrReceipt: null,
 
     estimates: [],
     totalEstimates: 0,
@@ -283,6 +318,7 @@ export const useCustomerPortalStore = defineStore('customerPortal', {
       this.mainMenu = data.meta.menu ?? []
       this.currency = data.data.currency ?? data.meta.current_customer_currency ?? data.meta.current_company_currency ?? null
       this.enabledModules = data.meta.modules ?? []
+      this.transportMode = data.meta.transport_mode ?? this.enabledModules.includes('LrReceipts')
       this.currentCompanyLanguage = data.meta.current_company_language ?? 'en'
       this.userForm = hydrateUserForm(data.data)
       this.isAppLoaded = true
@@ -313,6 +349,7 @@ export const useCustomerPortalStore = defineStore('customerPortal', {
       this.totalDueAmount = data.due_amount
       this.estimateCount = data.estimate_count
       this.invoiceCount = data.invoice_count
+      this.lrReceiptCount = data.lr_receipt_count ?? 0
       this.paymentCount = data.payment_count
       this.recentInvoices = data.recentInvoices
       this.recentEstimates = data.recentEstimates
@@ -352,6 +389,50 @@ export const useCustomerPortalStore = defineStore('customerPortal', {
       )
       this.invoices = data.data ?? data
       return this.invoices
+    },
+
+    // ---- LR Receipts ----
+
+    async fetchLrReceipts(
+      params: PaginatedListParams,
+    ): Promise<{ data: PaginatedResponse<LrReceipt> }> {
+      const { data } = await client.get(
+        customerApi(this.companySlug, '/lr-receipts'),
+        { params },
+      )
+      this.lrReceipts = data.data
+      if (data.meta?.lrReceiptTotalCount !== undefined) {
+        this.totalLrReceipts = data.meta.lrReceiptTotalCount
+      }
+      return { data }
+    },
+
+    async fetchViewLrReceipt(id: number | string): Promise<{ data: { data: LrReceipt } }> {
+      const { data } = await client.get(
+        customerApi(this.companySlug, `/lr-receipts/${id}`),
+      )
+      this.selectedViewLrReceipt = data.data
+      return { data }
+    },
+
+    async uploadLrPod(id: number | string, file: File): Promise<void> {
+      const form = new FormData()
+      form.append('file', file)
+      await client.post(
+        customerApi(this.companySlug, `/lr-receipts/${id}/pod`),
+        form,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      )
+      await this.fetchViewLrReceipt(id)
+    },
+
+    async searchLrReceipts(params: PaginatedListParams): Promise<LrReceipt[]> {
+      const { data } = await client.get(
+        customerApi(this.companySlug, '/lr-receipts'),
+        { params },
+      )
+      this.lrReceipts = data.data ?? data
+      return this.lrReceipts
     },
 
     // ---- Estimates ----
@@ -481,7 +562,7 @@ export const useCustomerPortalStore = defineStore('customerPortal', {
         `/${loginData.company}/customer/login`,
         loginData,
       )
-      this.loginData.email = ''
+      this.loginData.login = ''
       this.loginData.password = ''
       this.loginData.company = loginData.company
       return data

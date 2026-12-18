@@ -1,12 +1,12 @@
 <template>
   <BasePage>
-    <BasePageHeader :title="$t('estimates.title')">
+    <BasePageHeader :title="$t(store.transportMode ? 'quotations.title' : 'estimates.title')">
       <BaseBreadcrumb>
         <BaseBreadcrumbItem
           :title="$t('general.home')"
           :to="`/${store.companySlug}/customer/dashboard`"
         />
-        <BaseBreadcrumbItem :title="$t('estimates.estimate', 2)" to="#" active />
+        <BaseBreadcrumbItem :title="$t(store.transportMode ? 'quotations.quotation' : 'estimates.estimate', 2)" to="#" active />
       </BaseBreadcrumb>
 
       <template #actions>
@@ -42,7 +42,7 @@
       </BaseInputGroup>
 
       <BaseInputGroup
-        :label="$t('estimates.estimate_number')"
+        :label="$t(store.transportMode ? 'quotations.quotation_number' : 'estimates.estimate_number')"
         color="black-light"
         class="px-3"
       >
@@ -77,8 +77,8 @@
       v-if="showEmptyScreen"
       art="estimate"
       :ghost="5"
-      :title="$t('estimates.no_estimates')"
-      :description="$t('estimates.portal_empty_description')"
+      :title="$t(store.transportMode ? 'quotations.no_quotations' : 'estimates.no_estimates')"
+      :description="$t(store.transportMode ? 'quotations.empty_description' : 'estimates.portal_empty_description')"
     />
 
     <div v-show="!showEmptyScreen" class="relative table-container">
@@ -180,14 +180,14 @@ type TableColumn = Omit<ColumnDef, 'label'> & { label?: string }
 const estimateColumns = computed<TableColumn[]>(() => [
   {
     key: 'estimate_date',
-    label: t('estimates.date'),
+    label: t(store.transportMode ? 'quotations.quotation_date' : 'estimates.date'),
     thClass: 'extra',
     tdClass: 'font-medium text-heading',
     mobile: 'subtitle',
   },
   {
     key: 'estimate_number',
-    label: t('estimates.number', 2),
+    label: t(store.transportMode ? 'quotations.number' : 'estimates.number', 2),
     mobile: 'title',
   },
   { key: 'status', label: t('estimates.status'), mobile: 'badge' },

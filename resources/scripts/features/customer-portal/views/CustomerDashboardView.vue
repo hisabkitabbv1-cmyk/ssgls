@@ -3,7 +3,7 @@
     <h1 class="sr-only">{{ $t('navigation.dashboard') }}</h1>
 
     <!-- Stats Cards -->
-    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 xl:gap-8">
+    <div class="grid gap-6 sm:grid-cols-2 xl:gap-8" :class="store.transportMode ? 'lg:grid-cols-5' : 'lg:grid-cols-4'">
       <router-link
         :to="{ name: 'customer-portal.invoices' }"
         class="p-6 bg-surface border border-line-default rounded-lg hover:shadow-md transition-shadow"
@@ -30,7 +30,10 @@
         class="p-6 bg-surface border border-line-default rounded-lg hover:shadow-md transition-shadow"
       >
         <p class="text-sm font-medium text-muted">
-          {{ store.invoiceCount <= 1 ? $t('dashboard.cards.invoices', 1) : $t('dashboard.cards.invoices', 2) }}
+          {{ store.transportMode
+            ? $t('invoice_receipts.receipt', store.invoiceCount <= 1 ? 1 : 2)
+            : (store.invoiceCount <= 1 ? $t('dashboard.cards.invoices', 1) : $t('dashboard.cards.invoices', 2))
+          }}
         </p>
         <div class="mt-2 text-2xl font-semibold text-heading">
           <BaseContentPlaceholdersText
@@ -47,7 +50,10 @@
         class="p-6 bg-surface border border-line-default rounded-lg hover:shadow-md transition-shadow"
       >
         <p class="text-sm font-medium text-muted">
-          {{ store.estimateCount <= 1 ? $t('dashboard.cards.estimates', 1) : $t('dashboard.cards.estimates', 2) }}
+          {{ store.transportMode
+            ? $t('quotations.quotation', store.estimateCount <= 1 ? 1 : 2)
+            : (store.estimateCount <= 1 ? $t('dashboard.cards.estimates', 1) : $t('dashboard.cards.estimates', 2))
+          }}
         </p>
         <div class="mt-2 text-2xl font-semibold text-heading">
           <BaseContentPlaceholdersText
@@ -56,6 +62,24 @@
             class="w-16"
           />
           <span v-else>{{ store.estimateCount }}</span>
+        </div>
+      </router-link>
+
+      <router-link
+        v-if="store.transportMode"
+        :to="{ name: 'customer-portal.lr-receipts' }"
+        class="p-6 bg-surface border border-line-default rounded-lg hover:shadow-md transition-shadow"
+      >
+        <p class="text-sm font-medium text-muted">
+          {{ $t('lr_receipts.receipt', store.lrReceiptCount <= 1 ? 1 : 2) }}
+        </p>
+        <div class="mt-2 text-2xl font-semibold text-heading">
+          <BaseContentPlaceholdersText
+            v-if="!store.getDashboardDataLoaded"
+            :lines="1"
+            class="w-16"
+          />
+          <span v-else>{{ store.lrReceiptCount }}</span>
         </div>
       </router-link>
 
@@ -83,7 +107,7 @@
       <div>
         <div class="relative z-10 flex items-center justify-between mb-3">
           <h2 class="mb-0 text-xl font-semibold leading-normal">
-            {{ $t('dashboard.recent_invoices_card.title') }}
+            {{ $t(store.transportMode ? 'customer_portal.due_invoice_receipts' : 'dashboard.recent_invoices_card.title') }}
           </h2>
           <BaseButton
             size="sm"
@@ -136,7 +160,7 @@
       <div>
         <div class="relative z-10 flex items-center justify-between mb-3">
           <h2 class="mb-0 text-xl font-semibold leading-normal">
-            {{ $t('dashboard.recent_estimate_card.title') }}
+            {{ $t(store.transportMode ? 'customer_portal.recent_quotations' : 'dashboard.recent_estimate_card.title') }}
           </h2>
           <BaseButton
             variant="primary-outline"

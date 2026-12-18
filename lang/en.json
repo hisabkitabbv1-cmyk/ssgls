@@ -1325,6 +1325,9 @@
   },
   "login": {
     "email": "Email",
+    "email_or_mobile": "Email or Mobile Number",
+    "welcome_to_company": "Welcome to {company}",
+    "sign_in_to_continue": "Sign in to continue to your account.",
     "password": "Password",
     "forgot_password": "Forgot Password?",
     "or_signIn_with": "or Sign in with",
@@ -3489,5 +3492,9 @@
     "add_station": "Add Station",
     "remove_station": "Remove station",
     "default_notes": "Subject:\nValidity (days):\nPayment Terms:\nDelivery Terms:"
+  },
+  "customer_portal": {
+    "due_invoice_receipts": "Due Invoice Receipts",
+    "recent_quotations": "Recent Quotations"
   }
 }

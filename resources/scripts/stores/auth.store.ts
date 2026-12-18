@@ -65,6 +65,11 @@ export const useAuthStore = defineStore('auth', () => {
   })
 
   // Actions
+  function clearLoginData(): void {
+    loginData.value.email = ''
+    loginData.value.password = ''
+  }
+
   async function login(data: LoginPayload): Promise<void> {
     try {
       if (__INVOICESHELF_CLIENT__) {
@@ -82,11 +87,6 @@ export const useAuthStore = defineStore('auth', () => {
       } else {
         await authService.login(data)
       }
-
-      setTimeout(() => {
-        loginData.value.email = ''
-        loginData.value.password = ''
-      }, 1000)
     } catch (err: unknown) {
       handleApiError(err)
       throw err
@@ -220,6 +220,7 @@ export const useAuthStore = defineStore('auth', () => {
     forgotPasswordData,
     resetPasswordData,
     login,
+    clearLoginData,
     loginWithSso,
     logout,
     forgotPassword,

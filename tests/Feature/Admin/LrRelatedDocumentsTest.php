@@ -89,6 +89,31 @@ test('related documents lists the invoice receipt, lorry receipt and payments of
         ->assertJsonPath('data.pod.files', []);
 });
 
+test('the route of the related documents page falls back to the LR when its first item has none', function () {
+    // HisabKitab — older LRs carry their route on the invoice itself; only
+    // newer consignment lines repeat it on the item.
+    $lr = Invoice::factory()->create([
+        'company_id' => $this->companyId,
+        'type' => Invoice::TYPE_LR_RECEIPT,
+        'template_name' => 'lr_receipt',
+        'invoice_number' => 'LR-2004',
+        'tr_from_name' => 'Tumb',
+        'tr_to_name' => 'Bokaro',
+    ]);
+
+    InvoiceItem::factory()->create([
+        'company_id' => $this->companyId,
+        'invoice_id' => $lr->id,
+        'tr_from_name' => null,
+        'tr_to_name' => null,
+    ]);
+
+    getJson("api/v1/invoices/{$lr->id}/related-documents")
+        ->assertOk()
+        ->assertJsonPath('data.lr.from', 'Tumb')
+        ->assertJsonPath('data.lr.to', 'Bokaro');
+});
+
 test('related documents is only for LR receipts', function () {
     $invoice = Invoice::factory()->create(['company_id' => $this->companyId, 'type' => Invoice::TYPE_INVOICE]);
 

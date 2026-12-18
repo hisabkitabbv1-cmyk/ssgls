@@ -95,17 +95,17 @@ it('logs portal customers in case-insensitively and distinguishes the two failur
         'name' => 'Portal Kate', 'email' => 'kate@portal.test', 'password' => 'secret123', 'enable_portal' => true,
     ])->assertSuccessful();
 
-    postJson("/{$this->companySlug}/customer/login", ['email' => 'KATE@Portal.TEST', 'password' => 'secret123'])
+    postJson("/{$this->companySlug}/customer/login", ['login' => 'KATE@Portal.TEST', 'password' => 'secret123'])
         ->assertOk()->assertJson(['success' => true]);
 
-    postJson("/{$this->companySlug}/customer/login", ['email' => 'kate@portal.test', 'password' => 'wrong'])
-        ->assertStatus(422)->assertJsonPath('errors.email.0', 'The provided credentials are incorrect.');
+    postJson("/{$this->companySlug}/customer/login", ['login' => 'kate@portal.test', 'password' => 'wrong'])
+        ->assertStatus(422)->assertJsonPath('errors.login.0', 'The provided credentials are incorrect.');
 
     postJson('/api/v1/customers', [
         'name' => 'No Portal', 'email' => 'nope@portal.test', 'password' => 'secret123', 'enable_portal' => false,
     ])->assertSuccessful();
-    postJson("/{$this->companySlug}/customer/login", ['email' => 'nope@portal.test', 'password' => 'secret123'])
-        ->assertStatus(422)->assertJsonPath('errors.email.0', 'Customer portal not available for this user.');
+    postJson("/{$this->companySlug}/customer/login", ['login' => 'nope@portal.test', 'password' => 'secret123'])
+        ->assertStatus(422)->assertJsonPath('errors.login.0', 'Customer portal not available for this user.');
 });
 
 it('revokes portal access immediately when the flag is switched off', function () {
@@ -113,7 +113,7 @@ it('revokes portal access immediately when the flag is switched off', function (
         'name' => 'Revoked', 'email' => 'rev@portal.test', 'password' => 'secret123', 'enable_portal' => true,
     ])->json('data.id');
 
-    postJson("/{$this->companySlug}/customer/login", ['email' => 'rev@portal.test', 'password' => 'secret123'])
+    postJson("/{$this->companySlug}/customer/login", ['login' => 'rev@portal.test', 'password' => 'secret123'])
         ->assertOk();
     getJson("/api/v1/{$this->companySlug}/customer/me")->assertOk();
 

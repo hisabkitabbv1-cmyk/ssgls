@@ -6,33 +6,63 @@
 // lands on the same record as a receipt or a rate-card quotation, so the
 // Transport switch never exposes a vanilla screen either.
 import type { NavigationGuardWithThis } from 'vue-router'
+import { useGlobalStore } from '@/scripts/stores/global.store'
 import { RECEIPT_DOCUMENT_TYPES, lrReceiptsEnabled } from '@/scripts/utils/modules'
 
-export const moduleDocumentTypeGuard: NavigationGuardWithThis<undefined> = (to) => {
-  const documentType = to.meta?.documentType as string | undefined
-
+/**
+ * The module-mode redirect for a route, decided against the selected
+ * company's module state (the bootstrap's per-company `modules` payload).
+ * Returns the path to land on instead, or null when the route already fits
+ * the company's mode.
+ */
+export function moduleModeRedirectFor(
+  path: string,
+  documentType: string | undefined,
+): string | null {
   const isReceiptKind = documentType !== undefined
     && RECEIPT_DOCUMENT_TYPES.includes(documentType as (typeof RECEIPT_DOCUMENT_TYPES)[number])
 
   if (isReceiptKind && !lrReceiptsEnabled()) {
-    return { path: '/admin/invoices' }
+    return '/admin/invoices'
   }
 
-  if (to.path.startsWith('/admin/modules/lr-receipts') && !lrReceiptsEnabled()) {
-    return { path: '/admin/dashboard' }
+  if (path.startsWith('/admin/modules/lr-receipts') && !lrReceiptsEnabled()) {
+    return '/admin/dashboard'
   }
 
   if (!documentType && lrReceiptsEnabled()) {
-    const path = to.path
-
     if (path === '/admin/invoices' || path.startsWith('/admin/invoices/')) {
-      return { path: path.replace('/admin/invoices', '/admin/invoice-receipts'), query: to.query, hash: to.hash }
+      return path.replace('/admin/invoices', '/admin/invoice-receipts')
     }
 
     if (path === '/admin/estimates' || path.startsWith('/admin/estimates/')) {
-      return { path: path.replace('/admin/estimates', '/admin/quotations'), query: to.query, hash: to.hash }
+      return path.replace('/admin/estimates', '/admin/quotations')
     }
   }
 
-  return true
+  return null
+}
+
+export const moduleDocumentTypeGuard: NavigationGuardWithThis<undefined> = (to) => {
+  // The decision needs the per-company module state, which the bootstrap
+  // loads from the company layout — after the first navigation has already
+  // run. Earlier (a hard refresh, an opened bookmark) `enabledModules` is
+  // empty and this guard cannot tell the modes apart; deciding then kicked
+  // receipt deep links to /admin/invoices for Transport companies. So the
+  // guard defers, and the layout re-applies `moduleModeRedirectFor` to
+  // whatever route was opened once the bootstrap has landed.
+  if (!useGlobalStore().isAppLoaded) {
+    return true
+  }
+
+  const target = moduleModeRedirectFor(
+    to.path,
+    to.meta?.documentType as string | undefined,
+  )
+
+  if (target === null) {
+    return true
+  }
+
+  return { path: target, query: to.query, hash: to.hash }
 }
