@@ -34,6 +34,8 @@ export interface Payment {
   bank_amount?: number
   tds_amount?: number
   base_tds_amount?: number
+  other_deduction_amount?: number
+  base_other_deduction_amount?: number
   total_settlement_amount?: number
   unique_hash: string
   company_id: number
@@ -55,6 +57,8 @@ export interface Payment {
   allocated_bank_amount?: number
   allocated_tds_amount?: number
   unallocated_tds_amount?: number
+  allocated_other_deduction_amount?: number
+  unallocated_other_deduction_amount?: number
   base_allocated_amount?: number
   base_unallocated_amount?: number
   payment_method?: PaymentMethod
@@ -71,6 +75,8 @@ export interface PaymentAllocation {
   base_amount?: number
   tds_amount?: number
   base_tds_amount?: number
+  other_deduction_amount?: number
+  base_other_deduction_amount?: number
   total_amount?: number
   consignment_numbers?: string[]
   invoice?: Invoice
@@ -82,7 +88,8 @@ export interface CreatePaymentPayload {
   customer_id: number
   amount: number
   tds_amount?: number
-  allocations?: Array<Pick<PaymentAllocation, 'invoice_id' | 'amount' | 'tds_amount'>>
+  other_deduction_amount?: number
+  allocations?: Array<Pick<PaymentAllocation, 'invoice_id' | 'amount' | 'tds_amount' | 'other_deduction_amount'>>
   payment_method_id?: number | null
   notes?: string | null
   exchange_rate?: number

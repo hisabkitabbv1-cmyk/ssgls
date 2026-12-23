@@ -19,6 +19,9 @@
       <BaseInputGroup :label="$t('lr_receipts.filter_number')" class="px-3">
         <BaseInput v-model="filters.invoice_number" />
       </BaseInputGroup>
+      <BaseInputGroup :label="$t('lr_receipts.consignee')" class="px-3">
+        <BaseInput v-model="filters.consignee_name" />
+      </BaseInputGroup>
       <BaseInputGroup :label="$t('general.from')" class="px-3">
         <BaseDatePicker v-model="filters.from_date" :calendar-button="true" />
       </BaseInputGroup>
@@ -42,7 +45,7 @@
             {{ row.data.invoice_number }}
           </router-link>
         </template>
-        <template #cell-tr_consignee="{ row }">{{ row.data.tr_consignee || row.data.tr_to_name || '-' }}</template>
+        <template #cell-tr_consignee="{ row }">{{ row.data.tr_consignee || '-' }}</template>
         <template #cell-tr_truck_no="{ row }">{{ row.data.tr_truck_no || '-' }}</template>
         <template #cell-status="{ row }">
           <BaseInvoiceStatusBadge :status="row.data.status" class="px-3 py-1">
@@ -90,16 +93,16 @@ const statusOptions = [
   { label: t('invoices.viewed'), value: 'VIEWED' },
   { label: t('invoices.completed'), value: 'COMPLETED' },
 ]
-const filters = reactive({ status: '', from_date: '', to_date: '', invoice_number: '' })
+const filters = reactive({ status: '', from_date: '', to_date: '', invoice_number: '', consignee_name: '' })
 const showEmptyScreen = computed(() => !store.totalLrReceipts && !isFetchingInitialData.value)
 
 type TableColumn = Omit<ColumnDef, 'label'> & { label?: string }
 const receiptColumns = computed<TableColumn[]>(() => [
   { key: 'invoice_date', label: t('lr_receipts.lr_date'), mobile: 'subtitle' },
-  { key: 'invoice_number', label: t('lr_receipts.receipt_number'), mobile: 'title' },
-  { key: 'tr_consignee', label: t('lr_receipts.consignee') },
+  { key: 'invoice_number', label: t('lr_receipts.receipt_number'), mobile: 'subtitle' },
+  { key: 'tr_consignee', label: t('lr_receipts.consignee'), mobile: 'title' },
   { key: 'tr_truck_no', label: t('lr_receipts.truck_no') },
-  { key: 'status', label: t('invoices.status') },
+  { key: 'status', label: t('invoices.status'), mobile: 'badge' },
   { key: 'pod', label: t('lr_receipts.pod') },
   { key: 'actions', sortable: false, mobile: 'actions' },
 ])
@@ -114,6 +117,7 @@ async function fetchData({ page, sort }: { page: number; sort: { fieldName?: str
   const response = await store.fetchLrReceipts({
     status: filters.status || undefined,
     invoice_number: filters.invoice_number || undefined,
+    consignee_name: filters.consignee_name || undefined,
     from_date: filters.from_date || undefined,
     to_date: filters.to_date || undefined,
     orderByField: sort.fieldName || 'created_at',
@@ -136,6 +140,7 @@ function clearFilter(): void {
   filters.from_date = ''
   filters.to_date = ''
   filters.invoice_number = ''
+  filters.consignee_name = ''
 }
 function toggleFilter(): void {
   if (showFilters.value) clearFilter()

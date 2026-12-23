@@ -90,6 +90,7 @@
             v-if="invoiceData.customer?.id"
             :to="`/admin/customers/${invoiceData.customer.id}/view`"
             class="hover:text-primary-600"
+            :class="{ uppercase: isReceiptMode }"
           >
             {{ invoiceData.customer.name }}
           </router-link>
@@ -132,7 +133,7 @@
               <router-link
                 v-if="invoiceData.consignee?.id"
                 :to="`/admin/customers/${invoiceData.consignee.id}/view`"
-                class="hover:text-primary-600"
+                class="uppercase hover:text-primary-600"
               >
                 {{ invoiceData.consignee.name }}
               </router-link>
@@ -333,10 +334,11 @@
               <span v-if="allocation.payment?.formatted_payment_date" class="block mt-0.5 text-xs text-muted">{{ allocation.payment.formatted_payment_date }}</span>
             </div>
             <div class="text-end">
-              <BaseFormatMoney :amount="allocation.amount + (allocation.tds_amount ?? 0)" :currency="invoiceData.customer?.currency" class="font-medium text-heading" />
-              <div v-if="allocation.tds_amount" class="text-xs text-muted">
+              <BaseFormatMoney :amount="allocation.amount + (allocation.tds_amount ?? 0) + (allocation.other_deduction_amount ?? 0)" :currency="invoiceData.customer?.currency" class="font-medium text-heading" />
+              <div v-if="allocation.tds_amount || allocation.other_deduction_amount" class="text-xs text-muted">
                 Bank: <BaseFormatMoney :amount="allocation.amount" :currency="invoiceData.customer?.currency" />
-                | TDS: <BaseFormatMoney :amount="allocation.tds_amount" :currency="invoiceData.customer?.currency" />
+                <span v-if="allocation.tds_amount"> | TDS: <BaseFormatMoney :amount="allocation.tds_amount" :currency="invoiceData.customer?.currency" /></span>
+                <span v-if="allocation.other_deduction_amount"> | Other: <BaseFormatMoney :amount="allocation.other_deduction_amount" :currency="invoiceData.customer?.currency" /></span>
               </div>
             </div>
           </div>

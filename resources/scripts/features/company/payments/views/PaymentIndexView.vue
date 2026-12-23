@@ -188,8 +188,10 @@
             :amount="row.data.amount"
             :currency="row.data.customer?.currency"
           />
-          <div v-if="row.data.tds_amount" class="text-xs text-muted">
-            Bank: <BaseFormatMoney :amount="row.data.amount - row.data.tds_amount" :currency="row.data.customer?.currency" /> | TDS: <BaseFormatMoney :amount="row.data.tds_amount" :currency="row.data.customer?.currency" />
+          <div v-if="row.data.tds_amount || row.data.other_deduction_amount" class="text-xs text-muted">
+            Bank: <BaseFormatMoney :amount="row.data.bank_amount" :currency="row.data.customer?.currency" />
+            <span v-if="row.data.tds_amount"> | TDS: <BaseFormatMoney :amount="row.data.tds_amount" :currency="row.data.customer?.currency" /></span>
+            <span v-if="row.data.other_deduction_amount"> | Other: <BaseFormatMoney :amount="row.data.other_deduction_amount" :currency="row.data.customer?.currency" /></span>
           </div>
         </template>
 

@@ -62,13 +62,16 @@ class PaymentResource extends JsonResource
         $baseAmount = $this->baseAmount();
         $tdsAmount = (int) ($payment->tds_amount ?? 0);
         $baseTdsAmount = (int) ($payment->base_tds_amount ?? 0);
+        $otherDeductionAmount = (int) ($payment->other_deduction_amount ?? 0);
+        $baseOtherDeductionAmount = (int) ($payment->base_other_deduction_amount ?? 0);
         $allocatedBank = $allocated;
         $baseAllocatedBank = $baseAllocated;
         $allocatedTds = (int) $allocations->sum('tds_amount');
         $baseAllocatedTds = (int) $allocations->sum('base_tds_amount');
-        $totalSettledAllocated = $allocatedBank + $allocatedTds;
-        $baseTotalSettledAllocated = $baseAllocatedBank + $baseAllocatedTds;
-
+        $allocatedOtherDeduction = (int) $allocations->sum('other_deduction_amount');
+        $baseAllocatedOtherDeduction = (int) $allocations->sum('base_other_deduction_amount');
+        $totalSettledAllocated = $allocatedBank + $allocatedTds + $allocatedOtherDeduction;
+        $baseTotalSettledAllocated = $baseAllocatedBank + $baseAllocatedTds + $baseAllocatedOtherDeduction;
 
         return [
             'id' => $payment->id,
@@ -78,9 +81,11 @@ class PaymentResource extends JsonResource
             'amount' => $payment->amount,
             // Upstream rows first; the TDS keys follow only while Transport is on.
             ...($tdsEnabled ? [
-                'bank_amount' => max(0, (int) $payment->amount - $tdsAmount),
+                'bank_amount' => max(0, (int) $payment->amount - $tdsAmount - $otherDeductionAmount),
                 'tds_amount' => $tdsAmount,
                 'base_tds_amount' => $baseTdsAmount,
+                'other_deduction_amount' => $otherDeductionAmount,
+                'base_other_deduction_amount' => $baseOtherDeductionAmount,
                 'total_settlement_amount' => (int) $payment->amount,
             ] : []),
             'unique_hash' => $payment->unique_hash,
@@ -101,6 +106,8 @@ class PaymentResource extends JsonResource
                 'allocated_bank_amount' => $allocatedBank,
                 'allocated_tds_amount' => $allocatedTds,
                 'unallocated_tds_amount' => max(0, $tdsAmount - $allocatedTds),
+                'allocated_other_deduction_amount' => $allocatedOtherDeduction,
+                'unallocated_other_deduction_amount' => max(0, $otherDeductionAmount - $allocatedOtherDeduction),
             ] : []),
             'base_allocated_amount' => $tdsEnabled ? $baseTotalSettledAllocated : $baseAllocated,
             'base_unallocated_amount' => $tdsEnabled
@@ -196,6 +203,8 @@ class PaymentResource extends JsonResource
 
             $tdsAmount = $tdsEnabled ? (int) ($allocation->tds_amount ?? 0) : 0;
             $baseTdsAmount = $tdsEnabled ? (int) ($allocation->base_tds_amount ?? 0) : 0;
+            $otherDeductionAmount = $tdsEnabled ? (int) ($allocation->other_deduction_amount ?? 0) : 0;
+            $baseOtherDeductionAmount = $tdsEnabled ? (int) ($allocation->base_other_deduction_amount ?? 0) : 0;
 
             return [
                 'id' => $allocation->id,
@@ -205,7 +214,9 @@ class PaymentResource extends JsonResource
                 ...($tdsEnabled ? [
                     'tds_amount' => $tdsAmount,
                     'base_tds_amount' => $baseTdsAmount,
-                    'total_amount' => (int) $allocation->amount + $tdsAmount,
+                    'other_deduction_amount' => $otherDeductionAmount,
+                    'base_other_deduction_amount' => $baseOtherDeductionAmount,
+                    'total_amount' => (int) $allocation->amount + $tdsAmount + $otherDeductionAmount,
                     'consignment_numbers' => $consignmentNumbers,
                 ] : []),
                 'invoice' => $invoice ? new InvoiceResource($invoice) : null,

@@ -58,6 +58,7 @@ class Invoice extends Model implements HasMedia
     use GeneratesPdf;
     use HasCustomFields;
     use HasFactory;
+    use HasUppercaseTransportText;
     use InteractsWithMedia;
 
     /**
@@ -277,7 +278,7 @@ class Invoice extends Model implements HasMedia
     public function payments(): BelongsToMany
     {
         return $this->belongsToMany(Payment::class, 'customer_payment_allocations')
-            ->withPivot(['amount', 'base_amount', 'tds_amount', 'base_tds_amount'])
+            ->withPivot(['amount', 'base_amount', 'tds_amount', 'base_tds_amount', 'other_deduction_amount', 'base_other_deduction_amount'])
             ->withTimestamps();
     }
 
@@ -554,6 +555,22 @@ class Invoice extends Model implements HasMedia
     }
 
     /**
+     * Partial match on the consignee shown by transport documents, whether it
+     * comes from the linked customer or the legacy text field.
+     */
+    public function scopeWhereConsigneeName($query, $consigneeName)
+    {
+        return $query->where(function ($query) use ($consigneeName) {
+            $needle = '%'.$consigneeName.'%';
+
+            $query->where($this->qualifyColumn('tr_consignee'), 'LIKE', $needle)
+                ->orWhereHas('consigneeCustomer', function ($customer) use ($needle) {
+                    $customer->where('name', 'LIKE', $needle);
+                });
+        });
+    }
+
+    /**
      * Restrict to documents issued inside the inclusive range.
      */
     public function scopeInvoicesBetween($query, $start, $end)
@@ -663,6 +680,7 @@ class Invoice extends Model implements HasMedia
             'paid_status' => fn ($value) => $query->wherePaidStatus($value),
             'invoice_id' => fn ($value) => $query->whereInvoice($value),
             'invoice_number' => fn ($value) => $query->whereInvoiceNumber($value),
+            'consignee_name' => fn ($value) => $query->whereConsigneeName($value),
             // HisabKitab feature — the document-kind filter the receipt tabs
             // send (INVOICE / INVOICE_RECEIPT / LR_RECEIPT / LORRY_RECEIPT);
             // it exists only while the module is on.

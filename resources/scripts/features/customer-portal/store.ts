@@ -41,10 +41,30 @@ export interface CustomerAddress {
   type: string
 }
 
+export interface CustomerPortalChartData {
+  months: string[]
+  invoiceTotals: number[]
+  salesTotal: number
+  period: {
+    from: string
+    to: string
+    granularity: 'day' | 'month'
+  }
+}
+
+export interface DashboardPeriodParams {
+  previous_year?: number
+  from_date?: string
+  to_date?: string
+}
+
 export interface DashboardData {
+  chartData: CustomerPortalChartData
   recentInvoices: Invoice[]
+  recentLrReceipts: LrReceipt[]
   recentEstimates: Estimate[]
   invoiceCount: number
+  dueInvoiceCount: number
   estimateCount: number
   lrReceiptCount: number
   paymentCount: number
@@ -63,6 +83,7 @@ export interface LrReceipt extends Invoice {
   tr_to_name?: string | null
   tr_consignor?: string | null
   tr_consignee?: string | null
+  tr_eway_bill_no?: string | null
   tr_delivery_at?: string | null
   has_pod?: boolean
   pod_files?: LrPodFile[]
@@ -224,9 +245,12 @@ export interface CustomerPortalState {
   userForm: CustomerUserForm
 
   // Dashboard
+  chartData: Partial<CustomerPortalChartData>
   recentInvoices: Invoice[]
+  recentLrReceipts: LrReceipt[]
   recentEstimates: Estimate[]
   invoiceCount: number
+  dueInvoiceCount: number
   estimateCount: number
   lrReceiptCount: number
   paymentCount: number
@@ -272,8 +296,11 @@ export const useCustomerPortalStore = defineStore('customerPortal', {
     userForm: createUserFormStub(),
 
     recentInvoices: [],
+    recentLrReceipts: [],
     recentEstimates: [],
+    chartData: {},
     invoiceCount: 0,
+    dueInvoiceCount: 0,
     estimateCount: 0,
     lrReceiptCount: 0,
     paymentCount: 0,
@@ -342,18 +369,25 @@ export const useCustomerPortalStore = defineStore('customerPortal', {
 
     // ---- Dashboard ----
 
-    async loadDashboard(): Promise<void> {
-      const { data } = await client.get(
-        customerApi(this.companySlug, '/dashboard'),
-      )
-      this.totalDueAmount = data.due_amount
-      this.estimateCount = data.estimate_count
-      this.invoiceCount = data.invoice_count
-      this.lrReceiptCount = data.lr_receipt_count ?? 0
-      this.paymentCount = data.payment_count
-      this.recentInvoices = data.recentInvoices
-      this.recentEstimates = data.recentEstimates
-      this.getDashboardDataLoaded = true
+    async loadDashboard(params: DashboardPeriodParams = {}): Promise<void> {
+      try {
+        const { data } = await client.get(
+          customerApi(this.companySlug, '/dashboard'),
+          { params },
+        )
+        this.chartData = data.chartData
+        this.totalDueAmount = data.due_amount
+        this.estimateCount = data.estimate_count
+        this.invoiceCount = data.invoice_count
+        this.dueInvoiceCount = data.due_invoice_count ?? 0
+        this.lrReceiptCount = data.lr_receipt_count ?? 0
+        this.paymentCount = data.payment_count
+        this.recentInvoices = data.recentInvoices
+        this.recentLrReceipts = data.recentLrReceipts ?? []
+        this.recentEstimates = data.recentEstimates
+      } finally {
+        this.getDashboardDataLoaded = true
+      }
     },
 
     // ---- Invoices ----

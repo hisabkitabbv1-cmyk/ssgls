@@ -101,9 +101,16 @@
           </router-link>
         </template>
 
+        <template #cell-consignment_numbers="{ row }">
+          <span v-if="row.data.consignment_numbers?.length" class="block max-w-80 whitespace-normal break-words">
+            {{ row.data.consignment_numbers.join(', ') }}
+          </span>
+          <span v-else>-</span>
+        </template>
+
         <template #cell-due_amount="{ row }">
           <BaseFormatMoney
-            :amount="row.data.total"
+            :amount="row.data.due_amount"
             :currency="row.data.customer?.currency"
           />
         </template>
@@ -193,6 +200,12 @@ const invoiceColumns = computed<TableColumn[]>(() => [
     mobile: 'subtitle',
   },
   { key: 'invoice_number', label: t('invoices.number'), mobile: 'title' },
+  {
+    key: 'consignment_numbers',
+    label: 'LR Numbers',
+    sortable: false,
+    mobile: 'subtitle',
+  },
   { key: 'status', label: t('invoices.status') },
   { key: 'paid_status', label: t('invoices.paid_status'), mobile: 'badge' },
   {

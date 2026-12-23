@@ -3495,6 +3495,10 @@
   },
   "customer_portal": {
     "due_invoice_receipts": "Due Invoice Receipts",
-    "recent_quotations": "Recent Quotations"
+    "recent_quotations": "Recent Quotations",
+    "recent_lr_receipts": "Recent LR Receipts",
+    "cashflow_empty_hint": "Your sales for this period will show up here.",
+    "cashflow_load_failed": "Your sales activity could not be loaded.",
+    "country_code": "Country Code"
   }
 }

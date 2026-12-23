@@ -1,6 +1,6 @@
 <?php
-// HisabKitab feature — this file carries HisabKitab changes.
 
+// HisabKitab feature — this file carries HisabKitab changes.
 
 namespace App\Domains\Receivables\Application\Composition;
 
@@ -30,11 +30,11 @@ final class PaymentAttributes
         $homeCurrency = CompanySetting::getSetting('currency', $companyId);
         $rate = (string) $homeCurrency !== (string) $currencyId ? (float) ($validated['exchange_rate'] ?? null) : 1;
 
-        // HisabKitab feature — TDS exists only on the Transport side of the
-        // master switch; on the vanilla side the field is ignored entirely.
-        $tdsAmount = ModuleSwitch::lrReceipts((int) $companyId)
-            ? (int) ($validated['tds_amount'] ?? 0)
-            : 0;
+        // HisabKitab feature — deductions exist only on the Transport side of
+        // the master switch; on the vanilla side they are ignored entirely.
+        $tdsEnabled = ModuleSwitch::lrReceipts((int) $companyId);
+        $tdsAmount = $tdsEnabled ? (int) ($validated['tds_amount'] ?? 0) : 0;
+        $otherDeductionAmount = $tdsEnabled ? (int) ($validated['other_deduction_amount'] ?? 0) : 0;
 
         return array_merge(Arr::except($validated, ['allocations', 'customFields']), [
             'creator_id' => $creatorId,
@@ -44,6 +44,8 @@ final class PaymentAttributes
             'base_amount' => MoneyConversion::toBaseMinor(($validated['amount'] ?? 0), $rate),
             'tds_amount' => $tdsAmount,
             'base_tds_amount' => $tdsAmount > 0 ? MoneyConversion::toBaseMinor($tdsAmount, $rate) : 0,
+            'other_deduction_amount' => $otherDeductionAmount,
+            'base_other_deduction_amount' => $otherDeductionAmount > 0 ? MoneyConversion::toBaseMinor($otherDeductionAmount, $rate) : 0,
             'currency_id' => $currencyId,
         ]);
     }

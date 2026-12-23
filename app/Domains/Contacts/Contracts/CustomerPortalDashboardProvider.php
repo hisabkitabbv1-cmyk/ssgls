@@ -7,5 +7,10 @@ use App\Domains\Contacts\Models\Customer;
 interface CustomerPortalDashboardProvider
 {
     /** @return array<string, mixed> */
-    public function get(Customer $customer): array;
+    public function get(
+        Customer $customer,
+        bool $previousYear = false,
+        ?string $fromDate = null,
+        ?string $toDate = null,
+    ): array;
 }

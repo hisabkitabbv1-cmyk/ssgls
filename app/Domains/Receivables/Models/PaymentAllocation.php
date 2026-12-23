@@ -1,6 +1,6 @@
 <?php
-// HisabKitab feature — this file carries HisabKitab changes.
 
+// HisabKitab feature — this file carries HisabKitab changes.
 
 namespace App\Domains\Receivables\Models;
 
@@ -24,6 +24,8 @@ class PaymentAllocation extends Model
             'base_amount' => 'integer',
             'tds_amount' => 'integer',
             'base_tds_amount' => 'integer',
+            'other_deduction_amount' => 'integer',
+            'base_other_deduction_amount' => 'integer',
         ];
     }
 

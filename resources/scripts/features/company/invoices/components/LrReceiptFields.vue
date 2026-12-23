@@ -8,6 +8,7 @@
       <!-- Consignor and consignee, stacked -->
       <div class="col-span-12 space-y-4 lg:col-span-6">
         <BaseCustomerSelectPopup
+          class="uppercase"
           :valid="v.customer_id"
           :content-loading="isLoading"
           type="invoice"
@@ -18,6 +19,7 @@
              Gets the same create/edit abilities and address cards as the
              customer pickers. -->
         <BaseContactPicker
+          class="uppercase"
           :selected="selectedConsignee"
           :choices="consigneeChoices"
           :label="$t(rt('consignee'))"
@@ -109,6 +111,7 @@
         <BaseInputGroup :label="$t(rt('from_station'))" :content-loading="isLoading">
           <BaseInput
             v-model="invoiceStore.newInvoice.tr_from_name"
+            class="uppercase"
             :placeholder="$t(rt('origin'))"
             :content-loading="isLoading"
           />
@@ -116,6 +119,7 @@
         <BaseInputGroup :label="$t(rt('to_station'))" :content-loading="isLoading">
           <BaseInput
             v-model="invoiceStore.newInvoice.tr_to_name"
+            class="uppercase"
             :placeholder="$t(rt('destination'))"
             :content-loading="isLoading"
           />
@@ -123,6 +127,7 @@
         <BaseInputGroup :label="$t(rt('truck_no'))" :content-loading="isLoading">
           <BaseInput
             v-model="invoiceStore.newInvoice.tr_truck_no"
+            class="uppercase"
             :placeholder="$t(rt('vehicle_number'))"
             :content-loading="isLoading"
           />
@@ -170,6 +175,7 @@
         >
           <BaseTextarea
             v-model="invoiceStore.newInvoice.tr_description_goods"
+            class="uppercase"
             :rows="2"
             :content-loading="isLoading"
           />
@@ -178,7 +184,7 @@
           <BaseInput v-model="invoiceStore.newInvoice.tr_hsn_code" :content-loading="isLoading" />
         </BaseInputGroup>
         <BaseInputGroup :label="$t(rt('eway_bill_no'))" :content-loading="isLoading">
-          <BaseInput v-model="invoiceStore.newInvoice.tr_eway_bill_no" :content-loading="isLoading" />
+          <BaseInput v-model="invoiceStore.newInvoice.tr_eway_bill_no" class="uppercase" :content-loading="isLoading" />
         </BaseInputGroup>
         <BaseInputGroup :label="$t(rt('actual_weight'))" :content-loading="isLoading">
           <BaseInput v-model="invoiceStore.newInvoice.tr_actual_weight" :content-loading="isLoading" />
@@ -189,6 +195,7 @@
         <BaseInputGroup :label="$t(rt('party_invoice_no'))" :content-loading="isLoading">
           <BaseInput
             v-model="invoiceStore.newInvoice.tr_party_invoice_no"
+            class="uppercase"
             :placeholder="$t(rt('party_invoice_placeholder'))"
             :content-loading="isLoading"
           />
@@ -200,7 +207,7 @@
           <BaseInput v-model="invoiceStore.newInvoice.tr_packing" :content-loading="isLoading" />
         </BaseInputGroup>
         <BaseInputGroup :label="$t(rt('delivery_at'))" :content-loading="isLoading">
-          <BaseInput v-model="invoiceStore.newInvoice.tr_delivery_at" :content-loading="isLoading" />
+          <BaseInput v-model="invoiceStore.newInvoice.tr_delivery_at" class="uppercase" :content-loading="isLoading" />
         </BaseInputGroup>
         <BaseInputGroup :label="$t(rt('goods_value'))" :content-loading="isLoading">
           <BaseInput v-model="goodsValueInput" :content-loading="isLoading" />

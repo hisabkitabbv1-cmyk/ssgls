@@ -23,8 +23,9 @@ class LrReceiptResource extends InvoiceResource
             'tr_truck_no' => $receipt->tr_truck_no,
             'tr_from_name' => $receipt->tr_from_name,
             'tr_to_name' => $receipt->tr_to_name,
-            'tr_consignor' => $receipt->tr_consignor,
-            'tr_consignee' => $receipt->tr_consignee,
+            'tr_consignor' => $this->uppercase($receipt->customer?->name ?: $receipt->tr_consignor),
+            'tr_consignee' => $this->uppercase($receipt->consigneeCustomer?->name ?: $receipt->tr_consignee),
+            'tr_eway_bill_no' => $receipt->tr_eway_bill_no,
             'tr_delivery_at' => $receipt->tr_delivery_at,
             'has_pod' => $podFiles->isNotEmpty(),
             'pod_files' => $podFiles->map(fn ($media): array => [
@@ -33,5 +34,10 @@ class LrReceiptResource extends InvoiceResource
                 'url' => "/api/v1/{$receipt->company->slug}/customer/lr-receipts/{$receipt->id}/pod/{$media->id}",
             ])->values(),
         ]);
+    }
+
+    private function uppercase(?string $value): ?string
+    {
+        return $value === null ? null : mb_strtoupper($value, 'UTF-8');
     }
 }

@@ -1,6 +1,6 @@
 <?php
-// HisabKitab feature — this file carries HisabKitab changes.
 
+// HisabKitab feature — this file carries HisabKitab changes.
 
 namespace App\Domains\Sales\Application;
 
@@ -14,7 +14,7 @@ class InvoiceBalanceService
     public function allocatedTotal(Invoice $invoice): int
     {
         return (int) $invoice->allocations()
-            ->selectRaw('COALESCE(SUM(amount + COALESCE(tds_amount, 0)), 0) as total')
+            ->selectRaw('COALESCE(SUM(amount + COALESCE(tds_amount, 0) + COALESCE(other_deduction_amount, 0)), 0) as total')
             ->value('total');
     }
 

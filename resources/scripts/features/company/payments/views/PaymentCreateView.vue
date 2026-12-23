@@ -41,7 +41,7 @@
             />
           </BaseInputGroup>
 
-          <BaseInputGroup :label="$t('payments.amount')" :content-loading="isLoadingContent" required>
+          <BaseInputGroup :label="tdsEnabled ? 'Total Settled' : $t('payments.amount')" :content-loading="isLoadingContent" required>
             <!-- HisabKitab feature — upstream keeps the amount editable; the
                  Transport side derives it from the settled rows. -->
             <BaseMoney
@@ -154,7 +154,7 @@
               </div>
             </template>
             <template v-else>
-              <div v-for="(allocation, index) in paymentStore.currentPayment.allocations" :key="`${allocation.invoice_id}-${index}`" class="grid items-start gap-3 p-3 rounded-lg bg-surface-secondary md:grid-cols-[minmax(0,1.5fr)_11rem_11rem_9rem_auto]">
+              <div v-for="(allocation, index) in paymentStore.currentPayment.allocations" :key="`${allocation.invoice_id}-${index}`" class="grid items-start gap-3 p-3 rounded-lg bg-surface-secondary md:grid-cols-[minmax(0,1.5fr)_10rem_10rem_10rem_9rem_auto]">
               <BaseInputGroup :label="$t('payments.invoice')">
                 <BaseMultiselect
                   v-model="allocation.invoice_id"
@@ -168,20 +168,23 @@
                   @update:model-value="onInvoiceSelect(index, $event)"
                 />
               </BaseInputGroup>
-              <BaseInputGroup :label="$t('payments.amount') + ' (Bank)'">
+              <BaseInputGroup label="Bank Received">
                 <BaseMoney :model-value="allocation.amount / 100" :currency="paymentStore.currentPayment.currency" @update:model-value="setAllocationAmount(index, $event)" />
               </BaseInputGroup>
               <BaseInputGroup label="TDS Deducted">
                 <BaseMoney :model-value="(allocation.tds_amount ?? 0) / 100" :currency="paymentStore.currentPayment.currency" @update:model-value="setAllocationTds(index, $event)" />
               </BaseInputGroup>
+              <BaseInputGroup label="Other Deduction">
+                <BaseMoney :model-value="(allocation.other_deduction_amount ?? 0) / 100" :currency="paymentStore.currentPayment.currency" @update:model-value="setAllocationOtherDeduction(index, $event)" />
+              </BaseInputGroup>
               <div class="flex flex-col justify-start">
                 <span class="block text-sm font-medium text-heading mb-1">Total Settled</span>
                 <div class="flex flex-col justify-center min-h-[38px]">
                   <span class="text-sm font-semibold text-heading whitespace-nowrap">
-                    <BaseFormatMoney :amount="allocation.amount + (allocation.tds_amount ?? 0)" :currency="paymentStore.currentPayment.currency" />
+                    <BaseFormatMoney :amount="allocationSettlement(allocation)" :currency="paymentStore.currentPayment.currency" />
                   </span>
                   <span class="text-xs text-muted whitespace-nowrap">
-                    Bal: <BaseFormatMoney :amount="Math.max(0, rowInvoiceDue(allocation.invoice_id) - (allocation.amount + (allocation.tds_amount ?? 0)))" :currency="paymentStore.currentPayment.currency" />
+                    Bal: <BaseFormatMoney :amount="Math.max(0, rowInvoiceDue(allocation.invoice_id) - allocationSettlement(allocation))" :currency="paymentStore.currentPayment.currency" />
                   </span>
                 </div>
               </div>
@@ -204,6 +207,7 @@
               <span>Invoices Total: <strong class="text-heading"><BaseFormatMoney :amount="selectedInvoicesTotal" :currency="paymentStore.currentPayment.currency" /></strong></span>
               <span>| Bank: <strong class="text-heading"><BaseFormatMoney :amount="totalAllocatedBank" :currency="paymentStore.currentPayment.currency" /></strong></span>
               <span v-if="totalAllocatedTds">| TDS: <strong class="text-primary-600"><BaseFormatMoney :amount="totalAllocatedTds" :currency="paymentStore.currentPayment.currency" /></strong></span>
+              <span>| Other Deduction: <strong class="text-primary-600"><BaseFormatMoney :amount="totalAllocatedOtherDeduction" :currency="paymentStore.currentPayment.currency" /></strong></span>
               <span>| Total Settled: <strong class="text-emerald-600 dark:text-emerald-400 font-semibold"><BaseFormatMoney :amount="allocatedAmount" :currency="paymentStore.currentPayment.currency" /></strong></span>
             </div>
             <div class="flex items-center gap-6">
@@ -261,6 +265,10 @@ function rowInvoiceDue(invoiceId: number): number {
   const invoice = invoiceList.value.find((inv) => inv.id === invoiceId)
   return invoice ? Number(invoice.due_amount || 0) : 0
 }
+
+function allocationSettlement(allocation: { amount: number; tds_amount?: number; other_deduction_amount?: number }): number {
+  return allocation.amount + (allocation.tds_amount ?? 0) + (allocation.other_deduction_amount ?? 0)
+}
 // HisabKitab feature — TDS and the derived-amount flow are Transport-side
 // only; a company on the vanilla (Invoice) side gets upstream's payments
 // screen byte for byte.
@@ -283,7 +291,11 @@ const totalAllocatedTds = computed(() =>
   paymentStore.currentPayment.allocations.reduce((total, allocation) => total + (allocation.tds_amount || 0), 0),
 )
 
-const allocatedAmount = computed(() => totalAllocatedBank.value + totalAllocatedTds.value)
+const totalAllocatedOtherDeduction = computed(() =>
+  paymentStore.currentPayment.allocations.reduce((total, allocation) => total + (allocation.other_deduction_amount || 0), 0),
+)
+
+const allocatedAmount = computed(() => totalAllocatedBank.value + totalAllocatedTds.value + totalAllocatedOtherDeduction.value)
 
 const selectedInvoicesTotal = computed(() =>
   paymentStore.currentPayment.allocations.reduce(
@@ -296,12 +308,12 @@ const displayTopAmount = computed<number>(() => {
   if (isEdit.value) {
     return paymentStore.currentPayment.amount / 100
   }
-  return selectedInvoicesTotal.value / 100
+  return allocatedAmount.value / 100
 })
 
 function syncPaymentAmountFromAllocations(): void {
   if (!isEdit.value) {
-    paymentStore.currentPayment.amount = selectedInvoicesTotal.value
+    paymentStore.currentPayment.amount = allocatedAmount.value
   }
 }
 
@@ -350,6 +362,7 @@ async function setInvoiceFromUrl(): Promise<void> {
         invoice_id: invoice.id,
         amount: 0,
         tds_amount: 0,
+        other_deduction_amount: 0,
       }]
       syncPaymentAmountFromAllocations()
     } else {
@@ -433,6 +446,7 @@ function onManualCustomerSelect(): void {
   paymentStore.currentPayment.allocations = []
   paymentStore.currentPayment.amount = 0
   paymentStore.currentPayment.tds_amount = 0
+  paymentStore.currentPayment.other_deduction_amount = 0
   const params: Record<string, unknown> = { userId: paymentStore.currentPayment.customer_id }
   if (route.params.id) params.model_id = route.params.id
   void paymentStore.getNextNumber(params, true)
@@ -444,6 +458,7 @@ function onInvoiceSelect(index: number, invoiceId: number | null): void {
 
   allocation.amount = 0
   allocation.tds_amount = 0
+  allocation.other_deduction_amount = 0
   syncPaymentAmountFromAllocations()
 }
 
@@ -453,7 +468,7 @@ function addAllocation(): void {
     paymentStore.currentPayment.allocations.push({
       invoice_id: firstInvoice.id,
       amount: 0,
-      ...(tdsEnabled ? { tds_amount: 0 } : {}),
+      ...(tdsEnabled ? { tds_amount: 0, other_deduction_amount: 0 } : {}),
     })
     if (tdsEnabled) syncPaymentAmountFromAllocations()
   }
@@ -479,12 +494,27 @@ function setAllocationTds(index: number, value: number): void {
   const newTdsPaise = Math.max(0, Math.round(value * 100))
   const maxSettled = rowInvoiceDue(allocation.invoice_id)
 
-  // If Amount (Bank) was filled with full invoice amount, subtract TDS so Total Settled stays capped at due_amount.
-  if (!isEdit.value && maxSettled > 0 && allocation.amount > 0 && allocation.amount + newTdsPaise > maxSettled) {
-    allocation.amount = Math.max(0, maxSettled - newTdsPaise)
+  // If Amount (Bank) was filled with full invoice amount, subtract deductions so Total Settled stays capped at due_amount.
+  if (!isEdit.value && maxSettled > 0 && allocation.amount > 0 && allocation.amount + newTdsPaise + (allocation.other_deduction_amount ?? 0) > maxSettled) {
+    allocation.amount = Math.max(0, maxSettled - newTdsPaise - (allocation.other_deduction_amount ?? 0))
   }
 
   allocation.tds_amount = newTdsPaise
+  syncPaymentAmountFromAllocations()
+}
+
+function setAllocationOtherDeduction(index: number, value: number): void {
+  const allocation = paymentStore.currentPayment.allocations[index]
+  if (!allocation) return
+
+  const newOtherDeductionPaise = Math.max(0, Math.round(value * 100))
+  const maxSettled = rowInvoiceDue(allocation.invoice_id)
+
+  if (!isEdit.value && maxSettled > 0 && allocation.amount > 0 && allocation.amount + (allocation.tds_amount ?? 0) + newOtherDeductionPaise > maxSettled) {
+    allocation.amount = Math.max(0, maxSettled - (allocation.tds_amount ?? 0) - newOtherDeductionPaise)
+  }
+
+  allocation.other_deduction_amount = newOtherDeductionPaise
   syncPaymentAmountFromAllocations()
 }
 // Upstream's "allocate oldest first" — vanilla side only.
@@ -550,7 +580,7 @@ async function submitPaymentData(): Promise<void> {
 
   const exceedsInvoiceDue = !isEdit.value && paymentStore.currentPayment.allocations.some((allocation) => {
     const due = rowInvoiceDue(allocation.invoice_id)
-    return due > 0 && (allocation.amount + (allocation.tds_amount ?? 0)) > due
+    return due > 0 && allocationSettlement(allocation) > due
   })
   if (exceedsInvoiceDue) {
     notificationStore.showNotification({ type: 'error', message: t('payments.allocation_exceeds_amount') })
@@ -565,6 +595,7 @@ async function submitPaymentData(): Promise<void> {
     customer_id: current.customer_id,
     amount: isEdit.value ? Math.max(current.amount, totalSettled) : totalSettled,
     tds_amount: totalAllocatedTds.value,
+    other_deduction_amount: totalAllocatedOtherDeduction.value,
     payment_method_id: current.payment_method_id,
     notes: current.notes,
     currency_id: current.currency_id,
@@ -572,11 +603,12 @@ async function submitPaymentData(): Promise<void> {
     customFields: current.customFields,
     fields: current.fields,
     allocations: current.allocations
-      .filter(({ invoice_id, amount, tds_amount }) => invoice_id && (amount > 0 || (tds_amount ?? 0) > 0))
-      .map(({ invoice_id, amount, tds_amount }) => ({
+      .filter(({ invoice_id, amount, tds_amount, other_deduction_amount }) => invoice_id && (amount > 0 || (tds_amount ?? 0) > 0 || (other_deduction_amount ?? 0) > 0))
+      .map(({ invoice_id, amount, tds_amount, other_deduction_amount }) => ({
         invoice_id,
         amount,
         tds_amount: tds_amount ?? 0,
+        other_deduction_amount: other_deduction_amount ?? 0,
       })),
   }
 

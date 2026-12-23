@@ -1,6 +1,6 @@
 <?php
-// HisabKitab feature — this file carries HisabKitab changes.
 
+// HisabKitab feature — this file carries HisabKitab changes.
 
 namespace App\Domains\Receivables\Application;
 
@@ -49,7 +49,6 @@ class PaymentAllocationService
             // HisabKitab feature — TDS columns are a Transport-side concept.
             $tdsEnabled = ModuleSwitch::lrReceipts($companyId);
 
-
             $paymentIds = collect($allocations)->pluck('payment_id')->map(fn ($id) => (int) $id)->unique()->sort()->values();
             $invoiceIds = collect($allocations)->pluck('invoice_id')->map(fn ($id) => (int) $id)->unique()->sort()->values();
 
@@ -84,11 +83,12 @@ class PaymentAllocationService
 
             foreach ($payments as $payment) {
                 $existing = $payment->allocations()
-                    ->get(['invoice_id', 'amount', 'tds_amount'])
+                    ->get(['invoice_id', 'amount', 'tds_amount', 'other_deduction_amount'])
                     ->map(fn (PaymentAllocation $allocation) => [
                         'invoice_id' => (int) $allocation->invoice_id,
                         'amount' => (int) $allocation->amount,
                         'tds_amount' => $tdsEnabled ? (int) ($allocation->tds_amount ?? 0) : 0,
+                        'other_deduction_amount' => $tdsEnabled ? (int) ($allocation->other_deduction_amount ?? 0) : 0,
                     ]);
                 $extra = collect($allocations)
                     ->where('payment_id', $payment->id)
@@ -96,6 +96,7 @@ class PaymentAllocationService
                         'invoice_id' => (int) $allocation['invoice_id'],
                         'amount' => (int) $allocation['amount'],
                         'tds_amount' => $tdsEnabled ? (int) ($allocation['tds_amount'] ?? 0) : 0,
+                        'other_deduction_amount' => $tdsEnabled ? (int) ($allocation['other_deduction_amount'] ?? 0) : 0,
                     ]);
 
                 $target = $existing->concat($extra)
@@ -104,6 +105,7 @@ class PaymentAllocationService
                         'invoice_id' => (int) $invoiceId,
                         'amount' => $rows->sum('amount'),
                         'tds_amount' => $rows->sum('tds_amount'),
+                        'other_deduction_amount' => $rows->sum('other_deduction_amount'),
                     ])
                     ->values()
                     ->all();
@@ -152,6 +154,7 @@ class PaymentAllocationService
                 $invoice,
                 $allocation['amount'],
                 (int) ($allocation['tds_amount'] ?? 0),
+                (int) ($allocation['other_deduction_amount'] ?? 0),
             );
         }
 
@@ -194,10 +197,15 @@ class PaymentAllocationService
                     ? (int) $allocation['tds_amount']
                     : 0;
 
+                $otherDeductionAmount = $tdsEnabled && isset($allocation['other_deduction_amount']) && $this->isInteger($allocation['other_deduction_amount'])
+                    ? (int) $allocation['other_deduction_amount']
+                    : 0;
+
                 return [
                     'invoice_id' => (int) $allocation['invoice_id'],
                     'amount' => (int) $allocation['amount'],
                     'tds_amount' => $tdsAmount,
+                    'other_deduction_amount' => $otherDeductionAmount,
                 ];
             })
             ->sortBy('invoice_id')
@@ -209,7 +217,8 @@ class PaymentAllocationService
                 ? ($allocation['invoice_id'] < 1
                     || $allocation['amount'] < 0
                     || $allocation['tds_amount'] < 0
-                    || ($allocation['amount'] + $allocation['tds_amount']) < 1)
+                    || $allocation['other_deduction_amount'] < 0
+                    || ($allocation['amount'] + $allocation['tds_amount'] + $allocation['other_deduction_amount']) < 1)
                 // Upstream: every allocation row must carry at least one unit.
                 : ($allocation['invoice_id'] < 1 || $allocation['amount'] < 1)
             ) {
@@ -231,7 +240,9 @@ class PaymentAllocationService
         }
 
         $totalSettledAllocations = (int) collect($allocations)->sum(
-            fn (array $allocation): int => (int) $allocation['amount'] + (int) ($allocation['tds_amount'] ?? 0)
+            fn (array $allocation): int => (int) $allocation['amount']
+                + (int) ($allocation['tds_amount'] ?? 0)
+                + (int) ($allocation['other_deduction_amount'] ?? 0)
         );
 
         if ($totalSettledAllocations > (int) $payment->amount) {
@@ -243,7 +254,6 @@ class PaymentAllocationService
             return;
         }
 
-
         $paymentTds = (int) ($payment->tds_amount ?? 0);
         $totalAllocatedTds = (int) collect($allocations)->sum('tds_amount');
 
@@ -252,9 +262,18 @@ class PaymentAllocationService
                 'allocations' => ['payment_allocation_exceeds_tds_amount'],
             ]);
         }
+
+        $paymentOtherDeduction = (int) ($payment->other_deduction_amount ?? 0);
+        $totalAllocatedOtherDeduction = (int) collect($allocations)->sum('other_deduction_amount');
+
+        if ($paymentOtherDeduction > 0 && $totalAllocatedOtherDeduction > $paymentOtherDeduction) {
+            throw ValidationException::withMessages([
+                'allocations' => ['payment_allocation_exceeds_other_deduction_amount'],
+            ]);
+        }
     }
 
-    private function assertInvoiceCanReceiveAllocation(Payment $payment, Invoice $invoice, int $amount, int $tdsAmount = 0): void
+    private function assertInvoiceCanReceiveAllocation(Payment $payment, Invoice $invoice, int $amount, int $tdsAmount = 0, int $otherDeductionAmount = 0): void
     {
         if (
             (int) $invoice->company_id !== (int) $payment->company_id
@@ -278,17 +297,16 @@ class PaymentAllocationService
         // count toward an invoice's balance; TDS columns are Transport-side.
         $tdsEnabled = ModuleSwitch::lrReceipts((int) $payment->company_id);
 
-
         $allocatedByOtherPayments = (int) PaymentAllocation::query()
             ->where('invoice_id', $invoice->id)
             ->where('payment_id', '!=', $payment->id)
             ->selectRaw($tdsEnabled
-                ? 'COALESCE(SUM(amount + COALESCE(tds_amount, 0)), 0) as total'
+                ? 'COALESCE(SUM(amount + COALESCE(tds_amount, 0) + COALESCE(other_deduction_amount, 0)), 0) as total'
                 : 'COALESCE(SUM(amount), 0) as total')
             ->value('total');
         $available = max(0, (int) $invoice->total - $this->invoiceBalanceUpdater->creditedTotal($invoice) - $allocatedByOtherPayments);
 
-        if (($amount + ($tdsEnabled ? $tdsAmount : 0)) > $available) {
+        if (($amount + ($tdsEnabled ? $tdsAmount + $otherDeductionAmount : 0)) > $available) {
             throw ValidationException::withMessages([
                 'allocations' => ['payment_allocation_exceeds_invoice_balance'],
             ]);
@@ -317,12 +335,19 @@ class PaymentAllocationService
                 ? MoneyConversion::toBaseMinor($tdsAmount, (float) $payment->exchange_rate ?: 1)
                 : 0;
 
+            $otherDeductionAmount = (int) ($allocation['other_deduction_amount'] ?? 0);
+            $baseOtherDeductionAmount = $otherDeductionAmount > 0
+                ? MoneyConversion::toBaseMinor($otherDeductionAmount, (float) $payment->exchange_rate ?: 1)
+                : 0;
+
             return [
                 'invoice_id' => $allocation['invoice_id'],
                 'amount' => $allocation['amount'],
                 'base_amount' => $baseAmount,
                 'tds_amount' => $tdsAmount,
                 'base_tds_amount' => $baseTdsAmount,
+                'other_deduction_amount' => $otherDeductionAmount,
+                'base_other_deduction_amount' => $baseOtherDeductionAmount,
             ];
         })->all();
     }

@@ -1,10 +1,10 @@
 <?php
+
 // HisabKitab feature — this file carries HisabKitab changes.
 
-
 namespace App\Domains\Receivables\Http\Requests;
-use App\Support\Modules\ModuleSwitch;
 
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ReplacePaymentAllocationsRequest extends FormRequest
@@ -37,6 +37,7 @@ class ReplacePaymentAllocationsRequest extends FormRequest
             ],
             ...(ModuleSwitch::lrReceipts() ? [
                 'allocations.*.tds_amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
+                'allocations.*.other_deduction_amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
             ] : []),
         ];
     }

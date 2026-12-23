@@ -7,6 +7,7 @@ use App\Domains\Contacts\Http\Resources\CustomerPortal\CustomerResource;
 use App\Domains\Metadata\Http\Resources\CustomerPortal\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CustomerPortal\CurrencyResource;
 use App\Domains\Sales\Http\Resources\CustomerPortal\InvoiceResource;
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -50,12 +51,34 @@ class PaymentResource extends JsonResource
         $baseAllocated = (int) $allocations->sum('base_amount');
         $baseAmount = $this->baseAmount();
 
+        // Transport settles invoices with bank money and TDS together. Keep
+        // the vanilla portal payload and arithmetic unchanged otherwise.
+        $tdsEnabled = ModuleSwitch::lrReceipts((int) $payment->company_id);
+        $tdsAmount = (int) ($payment->tds_amount ?? 0);
+        $baseTdsAmount = (int) ($payment->base_tds_amount ?? 0);
+        $otherDeductionAmount = (int) ($payment->other_deduction_amount ?? 0);
+        $baseOtherDeductionAmount = (int) ($payment->base_other_deduction_amount ?? 0);
+        $allocatedTds = (int) $allocations->sum('tds_amount');
+        $baseAllocatedTds = (int) $allocations->sum('base_tds_amount');
+        $allocatedOtherDeduction = (int) $allocations->sum('other_deduction_amount');
+        $baseAllocatedOtherDeduction = (int) $allocations->sum('base_other_deduction_amount');
+        $totalSettledAllocated = $allocated + $allocatedTds + $allocatedOtherDeduction;
+        $baseTotalSettledAllocated = $baseAllocated + $baseAllocatedTds + $baseAllocatedOtherDeduction;
+
         return [
             'id' => $payment->id,
             'payment_number' => $payment->payment_number,
             'payment_date' => $payment->payment_date,
             'notes' => $payment->notes,
             'amount' => $payment->amount,
+            ...($tdsEnabled ? [
+                'bank_amount' => max(0, (int) $payment->amount - $tdsAmount - $otherDeductionAmount),
+                'tds_amount' => $tdsAmount,
+                'base_tds_amount' => $baseTdsAmount,
+                'other_deduction_amount' => $otherDeductionAmount,
+                'base_other_deduction_amount' => $baseOtherDeductionAmount,
+                'total_settlement_amount' => (int) $payment->amount,
+            ] : []),
             'unique_hash' => $payment->unique_hash,
             'company_id' => $payment->company_id,
             'payment_method_id' => $payment->payment_method_id,
@@ -63,10 +86,21 @@ class PaymentResource extends JsonResource
             'exchange_rate' => $payment->exchange_rate,
             'base_amount' => $baseAmount,
             'allocations' => $this->allocationRows($allocations),
-            'allocated_amount' => $allocated,
-            'unallocated_amount' => (int) $payment->amount - $allocated,
-            'base_allocated_amount' => $baseAllocated,
-            'base_unallocated_amount' => $baseAmount - $baseAllocated,
+            'allocated_amount' => $tdsEnabled ? $totalSettledAllocated : $allocated,
+            'unallocated_amount' => $tdsEnabled
+                ? max(0, (int) $payment->amount - $totalSettledAllocated)
+                : (int) $payment->amount - $allocated,
+            ...($tdsEnabled ? [
+                'allocated_bank_amount' => $allocated,
+                'allocated_tds_amount' => $allocatedTds,
+                'unallocated_tds_amount' => max(0, $tdsAmount - $allocatedTds),
+                'allocated_other_deduction_amount' => $allocatedOtherDeduction,
+                'unallocated_other_deduction_amount' => max(0, $otherDeductionAmount - $allocatedOtherDeduction),
+            ] : []),
+            'base_allocated_amount' => $tdsEnabled ? $baseTotalSettledAllocated : $baseAllocated,
+            'base_unallocated_amount' => $tdsEnabled
+                ? max(0, $baseAmount - $baseTotalSettledAllocated)
+                : $baseAmount - $baseAllocated,
             'currency_id' => $payment->currency_id,
             'transaction_id' => $payment->transaction_id,
             'formatted_created_at' => $payment->formattedCreatedAt,
@@ -125,12 +159,28 @@ class PaymentResource extends JsonResource
      */
     private function allocationRows(Collection $allocations): Collection
     {
-        return $allocations->map(fn ($allocation) => [
-            'id' => $allocation->id,
-            'invoice_id' => $allocation->invoice_id,
-            'amount' => $allocation->amount,
-            'base_amount' => $allocation->base_amount,
-            'invoice' => $allocation->invoice ? new InvoiceResource($allocation->invoice) : null,
-        ]);
+        $tdsEnabled = ModuleSwitch::lrReceipts((int) $this->resource->company_id);
+
+        return $allocations->map(function ($allocation) use ($tdsEnabled) {
+            $tdsAmount = $tdsEnabled ? (int) ($allocation->tds_amount ?? 0) : 0;
+            $baseTdsAmount = $tdsEnabled ? (int) ($allocation->base_tds_amount ?? 0) : 0;
+            $otherDeductionAmount = $tdsEnabled ? (int) ($allocation->other_deduction_amount ?? 0) : 0;
+            $baseOtherDeductionAmount = $tdsEnabled ? (int) ($allocation->base_other_deduction_amount ?? 0) : 0;
+
+            return [
+                'id' => $allocation->id,
+                'invoice_id' => $allocation->invoice_id,
+                'amount' => $allocation->amount,
+                'base_amount' => $allocation->base_amount,
+                ...($tdsEnabled ? [
+                    'tds_amount' => $tdsAmount,
+                    'base_tds_amount' => $baseTdsAmount,
+                    'other_deduction_amount' => $otherDeductionAmount,
+                    'base_other_deduction_amount' => $baseOtherDeductionAmount,
+                    'total_amount' => (int) $allocation->amount + $tdsAmount + $otherDeductionAmount,
+                ] : []),
+                'invoice' => $allocation->invoice ? new InvoiceResource($allocation->invoice) : null,
+            ];
+        });
     }
 }

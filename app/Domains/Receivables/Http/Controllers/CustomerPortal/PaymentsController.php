@@ -15,10 +15,10 @@ class PaymentsController extends Controller
     /**
      * Page through the receipts recorded against the signed-in contact.
      *
-     * Only four of the admin filters reach the model here — the number, the
-     * method and the two ordering knobs. Everything else in the query string
-     * is dropped before the query is built, so the portal cannot be talked
-     * into widening its own view of the books.
+     * Only the supported filters reach the model here — the receipt and
+     * invoice numbers, the method and the two ordering knobs. Everything else
+     * in the query string is dropped before the query is built, so the portal
+     * cannot be talked into widening its own view of the books.
      *
      * @return Response
      */
@@ -34,6 +34,7 @@ class PaymentsController extends Controller
 
         $narrowing = $request->only([
             'payment_number',
+            'invoice_number',
             'payment_method_id',
             'orderByField',
             'orderBy',

@@ -10,6 +10,26 @@ beforeEach(function () {
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 });
 
+test('invoice item transport text is always uppercase when read', function () {
+    $item = new InvoiceItem;
+    $values = [
+        'tr_truck_no' => 'gj01ab1234',
+        'tr_from_name' => 'hubli',
+        'tr_to_name' => 'bangalore',
+        'tr_party_inv_no' => 'party-inv-42',
+    ];
+
+    foreach ($values as $field => $value) {
+        $item->setAttribute($field, $value);
+
+        expect($item->getAttribute($field))->toBe(mb_strtoupper($value, 'UTF-8'));
+    }
+
+    $item->tr_truck_no = null;
+
+    expect($item->tr_truck_no)->toBeNull();
+});
+
 test('invoice item belongs to invoice', function () {
     $invoiceItem = InvoiceItem::factory()->forInvoice()->create();
 

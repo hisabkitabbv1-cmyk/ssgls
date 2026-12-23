@@ -8,6 +8,7 @@ use App\Domains\Metadata\Http\Resources\CustomerPortal\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CustomerPortal\CurrencyResource;
 use App\Domains\Sales\Application\InvoicePaymentLinks;
 use App\Domains\Taxation\Http\Resources\CustomerPortal\TaxResource;
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -43,6 +44,15 @@ class InvoiceResource extends JsonResource
             'due_date' => $invoice->due_date,
             'invoice_number' => $invoice->invoice_number,
             'reference_number' => $invoice->reference_number,
+            'consignment_numbers' => $this->when(
+                ModuleSwitch::lrReceipts((int) $invoice->company_id),
+                fn (): array => $invoice->items
+                    ->pluck('tr_consignment_number')
+                    ->filter(fn ($number): bool => $number !== null && trim((string) $number) !== '')
+                    ->unique()
+                    ->values()
+                    ->all()
+            ),
             'status' => $invoice->status,
             'paid_status' => $invoice->paid_status,
             'tax_per_item' => $invoice->tax_per_item,

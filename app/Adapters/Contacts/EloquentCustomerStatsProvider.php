@@ -12,11 +12,9 @@ use Carbon\Carbon;
 /**
  * One customer's money in numbers: invoiced, spent and received per bucket of
  * the period, plus the totals for the period as a whole. The period and the
- * buckets are the dashboard's, so the two charts always agree.
- *
- * KNOWN QUIRK: only the fiscal-year lookup uses the $companyId that is passed
- * in. Every figure is scoped by whereCompany(), which reads the company header
- * off the current request instead.
+ * buckets are the dashboard's, so the two charts always agree. The company ID
+ * scopes both the fiscal-year lookup and every figure, including customer
+ * portal requests that do not carry the admin company header.
  */
 class EloquentCustomerStatsProvider implements CustomerStatsProvider
 {
@@ -39,7 +37,7 @@ class EloquentCustomerStatsProvider implements CustomerStatsProvider
             $toDate,
         );
 
-        $cashflow = $this->cashflowQuery->series($period, $customer->id);
+        $cashflow = $this->cashflowQuery->series($period, $customer->id, $companyId);
 
         return [
             'months' => $cashflow['labels'],

@@ -38,9 +38,10 @@
       <BaseStatStrip v-if="currentPayment.id" :columns="allocatedInvoices.length ? 5 : 4">
         <BaseStat :label="$t('payments.amount')" emphasis>
           <BaseFormatMoney :amount="currentPayment.amount" :currency="paymentCurrency" />
-          <div v-if="currentPayment.tds_amount" class="text-xs font-normal text-muted mt-0.5">
-            Bank: <BaseFormatMoney :amount="currentPayment.amount - currentPayment.tds_amount" :currency="paymentCurrency" />
-            | TDS: <BaseFormatMoney :amount="currentPayment.tds_amount" :currency="paymentCurrency" />
+          <div v-if="currentPayment.tds_amount || currentPayment.other_deduction_amount" class="text-xs font-normal text-muted mt-0.5">
+            Bank: <BaseFormatMoney :amount="currentPayment.bank_amount" :currency="paymentCurrency" />
+            <span v-if="currentPayment.tds_amount"> | TDS: <BaseFormatMoney :amount="currentPayment.tds_amount" :currency="paymentCurrency" /></span>
+            <span v-if="currentPayment.other_deduction_amount"> | Other: <BaseFormatMoney :amount="currentPayment.other_deduction_amount" :currency="paymentCurrency" /></span>
           </div>
         </BaseStat>
         <BaseStat :label="$t('payments.date')">
@@ -96,11 +97,12 @@
             </div>
             <div class="text-right">
               <span class="font-medium text-heading">
-                <BaseFormatMoney :amount="allocation.amount + (allocation.tds_amount ?? 0)" :currency="currentPayment.customer?.currency" />
+                <BaseFormatMoney :amount="allocation.amount + (allocation.tds_amount ?? 0) + (allocation.other_deduction_amount ?? 0)" :currency="currentPayment.customer?.currency" />
               </span>
-              <div v-if="allocation.tds_amount" class="text-xs text-muted">
+              <div v-if="allocation.tds_amount || allocation.other_deduction_amount" class="text-xs text-muted">
                 Bank: <BaseFormatMoney :amount="allocation.amount" :currency="currentPayment.customer?.currency" />
-                | TDS: <BaseFormatMoney :amount="allocation.tds_amount" :currency="currentPayment.customer?.currency" />
+                <span v-if="allocation.tds_amount"> | TDS: <BaseFormatMoney :amount="allocation.tds_amount" :currency="currentPayment.customer?.currency" /></span>
+                <span v-if="allocation.other_deduction_amount"> | Other: <BaseFormatMoney :amount="allocation.other_deduction_amount" :currency="currentPayment.customer?.currency" /></span>
               </div>
             </div>
           </div>
@@ -142,8 +144,10 @@
       >
         <template #amount>
           <BaseFormatMoney :amount="payment.amount" :currency="payment.customer?.currency" />
-          <div v-if="payment.tds_amount" class="text-[11px] text-muted">
-            Bank: <BaseFormatMoney :amount="payment.amount - payment.tds_amount" :currency="payment.customer?.currency" /> | TDS: <BaseFormatMoney :amount="payment.tds_amount" :currency="payment.customer?.currency" />
+          <div v-if="payment.tds_amount || payment.other_deduction_amount" class="text-[11px] text-muted">
+            Bank: <BaseFormatMoney :amount="payment.bank_amount" :currency="payment.customer?.currency" />
+            <span v-if="payment.tds_amount"> | TDS: <BaseFormatMoney :amount="payment.tds_amount" :currency="payment.customer?.currency" /></span>
+            <span v-if="payment.other_deduction_amount"> | Other: <BaseFormatMoney :amount="payment.other_deduction_amount" :currency="payment.customer?.currency" /></span>
           </div>
         </template>
       </RecordListItem>

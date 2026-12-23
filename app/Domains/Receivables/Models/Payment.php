@@ -1,6 +1,6 @@
 <?php
-// HisabKitab feature — this file carries HisabKitab changes.
 
+// HisabKitab feature — this file carries HisabKitab changes.
 
 namespace App\Domains\Receivables\Models;
 
@@ -94,6 +94,8 @@ class Payment extends Model implements HasMedia
             'exchange_rate' => 'float',
             'tds_amount' => 'integer',
             'base_tds_amount' => 'integer',
+            'other_deduction_amount' => 'integer',
+            'base_other_deduction_amount' => 'integer',
         ];
     }
 
@@ -287,6 +289,7 @@ class Payment extends Model implements HasMedia
         $clauses = [
             'search' => fn ($wanted) => $query->whereSearch($wanted),
             'payment_number' => fn ($wanted) => $query->paymentNumber($wanted),
+            'invoice_number' => fn ($wanted) => $query->invoiceNumber($wanted),
             'payment_id' => fn ($wanted) => $query->wherePayment($wanted),
             'payment_method_id' => fn ($wanted) => $query->paymentMethod($wanted),
             'customer_id' => fn ($wanted) => $query->whereCustomer($wanted),
@@ -344,6 +347,16 @@ class Payment extends Model implements HasMedia
     public function scopePaymentNumber($query, $paymentNumber)
     {
         return $query->where($this->qualifyColumn('payment_number'), 'LIKE', '%'.$paymentNumber.'%');
+    }
+
+    /**
+     * Partial match on any invoice allocated to the receipt.
+     */
+    public function scopeInvoiceNumber($query, $invoiceNumber)
+    {
+        return $query->whereHas('allocations.invoice', function ($invoice) use ($invoiceNumber) {
+            $invoice->where('invoice_number', 'LIKE', '%'.$invoiceNumber.'%');
+        });
     }
 
     /**

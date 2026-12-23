@@ -261,6 +261,8 @@ class InvoiceResource extends JsonResource
                 'base_amount' => $allocation->base_amount,
                 'tds_amount' => (int) ($allocation->tds_amount ?? 0),
                 'base_tds_amount' => (int) ($allocation->base_tds_amount ?? 0),
+                'other_deduction_amount' => (int) ($allocation->other_deduction_amount ?? 0),
+                'base_other_deduction_amount' => (int) ($allocation->base_other_deduction_amount ?? 0),
                 'payment' => $this->allocatedPayment($allocation),
             ])
             ->values();

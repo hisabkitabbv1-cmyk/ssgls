@@ -58,8 +58,8 @@ class CustomerStatementQuery
 
         $allocationTotals = PaymentAllocation::query()
             ->select('payment_id')
-            ->selectRaw('COALESCE(SUM(amount + COALESCE(tds_amount, 0)), 0) as allocated_amount')
-            ->selectRaw('COALESCE(SUM(base_amount + COALESCE(base_tds_amount, 0)), 0) as base_allocated_amount')
+            ->selectRaw('COALESCE(SUM(amount + COALESCE(tds_amount, 0) + COALESCE(other_deduction_amount, 0)), 0) as allocated_amount')
+            ->selectRaw('COALESCE(SUM(base_amount + COALESCE(base_tds_amount, 0) + COALESCE(base_other_deduction_amount, 0)), 0) as base_allocated_amount')
             ->groupBy('payment_id');
 
         $paymentTotals = Payment::query()
@@ -460,7 +460,6 @@ class CustomerStatementQuery
             $entries = $entries->filter(fn (array $entry) => $entry['entry_type'] !== 'challan_payment')->values();
         }
 
-
         return $entries;
     }
 
@@ -475,7 +474,7 @@ class CustomerStatementQuery
             ->whereIn('customer_payment_allocations.invoice_id', $invoiceIds)
             ->where('customer_payments.payment_date', '<=', $asOf->toDateString())
             ->where('customer_payment_allocations.created_at', '<=', $asOf->copy()->endOfDay())
-            ->selectRaw('customer_payment_allocations.invoice_id, SUM(customer_payment_allocations.amount + COALESCE(customer_payment_allocations.tds_amount, 0)) as amount, SUM(customer_payment_allocations.base_amount + COALESCE(customer_payment_allocations.base_tds_amount, 0)) as base_amount')
+            ->selectRaw('customer_payment_allocations.invoice_id, SUM(customer_payment_allocations.amount + COALESCE(customer_payment_allocations.tds_amount, 0) + COALESCE(customer_payment_allocations.other_deduction_amount, 0)) as amount, SUM(customer_payment_allocations.base_amount + COALESCE(customer_payment_allocations.base_tds_amount, 0) + COALESCE(customer_payment_allocations.base_other_deduction_amount, 0)) as base_amount')
             ->groupBy('customer_payment_allocations.invoice_id')
             ->get()
             ->mapWithKeys(fn (PaymentAllocation $allocation) => [$allocation->invoice_id => [
@@ -492,7 +491,7 @@ class CustomerStatementQuery
 
         $query = PaymentAllocation::query()
             ->whereIn('payment_id', $paymentIds)
-            ->selectRaw('payment_id, SUM(amount + COALESCE(tds_amount, 0)) as amount, SUM(base_amount + COALESCE(base_tds_amount, 0)) as base_amount')
+            ->selectRaw('payment_id, SUM(amount + COALESCE(tds_amount, 0) + COALESCE(other_deduction_amount, 0)) as amount, SUM(base_amount + COALESCE(base_tds_amount, 0) + COALESCE(base_other_deduction_amount, 0)) as base_amount')
             ->groupBy('payment_id');
 
         if ($asOf) {

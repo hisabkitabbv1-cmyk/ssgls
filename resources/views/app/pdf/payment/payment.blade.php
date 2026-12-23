@@ -363,18 +363,26 @@
                                     @endif
                                 </td>
                             </tr>
-                            @if (($allocation->tds_amount ?? 0) > 0)
+                            @if (($allocation->tds_amount ?? 0) > 0 || ($allocation->other_deduction_amount ?? 0) > 0)
                                 <tr>
                                     <td class="attribute-label">@lang('pdf_payment_applied_label') (Bank)</td>
                                     <td class="attribute-value"> &nbsp;{!! format_money_pdf($allocation->amount, $allocation->invoice->currency) !!}</td>
                                 </tr>
-                                <tr>
-                                    <td class="attribute-label">TDS Deducted (Sec 194C)</td>
-                                    <td class="attribute-value" style="color: #4338ca;"> &nbsp;{!! format_money_pdf($allocation->tds_amount, $allocation->invoice->currency) !!}</td>
-                                </tr>
+                                @if (($allocation->tds_amount ?? 0) > 0)
+                                    <tr>
+                                        <td class="attribute-label">TDS Deducted (Sec 194C)</td>
+                                        <td class="attribute-value" style="color: #4338ca;"> &nbsp;{!! format_money_pdf($allocation->tds_amount, $allocation->invoice->currency) !!}</td>
+                                    </tr>
+                                @endif
+                                @if (($allocation->other_deduction_amount ?? 0) > 0)
+                                    <tr>
+                                        <td class="attribute-label">Other Deduction</td>
+                                        <td class="attribute-value" style="color: #4338ca;"> &nbsp;{!! format_money_pdf($allocation->other_deduction_amount, $allocation->invoice->currency) !!}</td>
+                                    </tr>
+                                @endif
                                 <tr>
                                     <td class="attribute-label" style="font-weight: bold;">Total Settled</td>
-                                    <td class="attribute-value" style="font-weight: bold;"> &nbsp;{!! format_money_pdf($allocation->amount + $allocation->tds_amount, $allocation->invoice->currency) !!}</td>
+                                    <td class="attribute-value" style="font-weight: bold;"> &nbsp;{!! format_money_pdf($allocation->amount + $allocation->tds_amount + ($allocation->other_deduction_amount ?? 0), $allocation->invoice->currency) !!}</td>
                                 </tr>
                             @else
                                 <tr>
@@ -384,7 +392,7 @@
                             @endif
                         @endif
                     @endforeach
-                    @php($unallocatedAmount = (int) $payment->amount - (int) $payment->allocations->sum(fn ($a) => (int) $a->amount + (int) ($a->tds_amount ?? 0)))
+                    @php($unallocatedAmount = (int) $payment->amount - (int) $payment->allocations->sum(fn ($a) => (int) $a->amount + (int) ($a->tds_amount ?? 0) + (int) ($a->other_deduction_amount ?? 0)))
                     @if ($unallocatedAmount > 0)
                         <tr>
                             <td class="attribute-label">@lang('pdf_payment_unapplied_credit_label')</td>
@@ -397,16 +405,24 @@
         <div style="clear: both;"></div>
     </div>
     <div class="total-display-box" style="min-width: 330px;">
-        @if (($payment->tds_amount ?? 0) > 0)
+        @if (($payment->tds_amount ?? 0) > 0 || ($payment->other_deduction_amount ?? 0) > 0)
             <table width="100%" style="border-collapse: collapse;">
                 <tr>
                     <td class="total-display-label" style="font-size: 13px; font-weight: normal; color: #595959; padding-bottom: 4px;">@lang('pdf_payment_amount_received_label') (Bank):</td>
-                    <td style="text-align: right; font-size: 13px; font-weight: bold; color: #111827; padding-bottom: 4px;">{!! format_money_pdf($payment->amount - $payment->tds_amount, $payment->customer->currency) !!}</td>
+                    <td style="text-align: right; font-size: 13px; font-weight: bold; color: #111827; padding-bottom: 4px;">{!! format_money_pdf($payment->amount - $payment->tds_amount - ($payment->other_deduction_amount ?? 0), $payment->customer->currency) !!}</td>
                 </tr>
-                <tr>
-                    <td class="total-display-label" style="font-size: 13px; font-weight: normal; color: #4338ca; padding-bottom: 6px;">TDS Deducted (Sec 194C):</td>
-                    <td style="text-align: right; font-size: 13px; font-weight: bold; color: #4338ca; padding-bottom: 6px;">+ {!! format_money_pdf($payment->tds_amount, $payment->customer->currency) !!}</td>
-                </tr>
+                @if (($payment->tds_amount ?? 0) > 0)
+                    <tr>
+                        <td class="total-display-label" style="font-size: 13px; font-weight: normal; color: #4338ca; padding-bottom: 6px;">TDS Deducted (Sec 194C):</td>
+                        <td style="text-align: right; font-size: 13px; font-weight: bold; color: #4338ca; padding-bottom: 6px;">+ {!! format_money_pdf($payment->tds_amount, $payment->customer->currency) !!}</td>
+                    </tr>
+                @endif
+                @if (($payment->other_deduction_amount ?? 0) > 0)
+                    <tr>
+                        <td class="total-display-label" style="font-size: 13px; font-weight: normal; color: #4338ca; padding-bottom: 6px;">Other Deduction:</td>
+                        <td style="text-align: right; font-size: 13px; font-weight: bold; color: #4338ca; padding-bottom: 6px;">+ {!! format_money_pdf($payment->other_deduction_amount, $payment->customer->currency) !!}</td>
+                    </tr>
+                @endif
                 <tr style="border-top: 1px solid #D1D5DB;">
                     <td class="total-display-label" style="font-size: 14px; font-weight: bold; color: #111827; padding-top: 6px;">Total Settled:</td>
                     <td style="text-align: right; font-size: 15px; font-weight: bold; color: #059669; padding-top: 6px;">{!! format_money_pdf($payment->amount, $payment->customer->currency) !!}</td>

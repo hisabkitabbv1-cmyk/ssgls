@@ -10,7 +10,7 @@
       <p class="flex flex-col items-center gap-1 px-5 py-3 text-center rounded-xl bg-surface/85" role="status">
         <EmptyArt name="activity" class="scale-[0.65] -my-5" />
         <span class="text-sm font-semibold text-heading">{{ $t('dashboard.cashflow.no_activity') }}</span>
-        <span class="text-sm text-muted">{{ $t('dashboard.cashflow.no_activity_hint') }}</span>
+        <span class="text-sm text-muted">{{ emptyHint || $t('dashboard.cashflow.no_activity_hint') }}</span>
       </p>
     </div>
   </div>
@@ -42,20 +42,24 @@ export type CashflowChartType = 'area' | 'bars'
 interface Props {
   labels: string[]
   sales: number[]
-  receipts: number[]
-  expenses: number[]
+  receipts?: number[]
+  expenses?: number[]
   seriesLabels: [string, string, string]
   type?: CashflowChartType
   currency?: CurrencyConfig | null
   height?: number
   ariaLabel?: string
+  emptyHint?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  receipts: undefined,
+  expenses: undefined,
   type: 'area',
   currency: null,
   height: 280,
   ariaLabel: '',
+  emptyHint: '',
 })
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -94,7 +98,7 @@ function withAlpha(color: string, alpha: number): string {
 
 // Every month at zero, as for a new company
 const isEmpty = computed<boolean>(() => (
-  [...props.sales, ...props.receipts, ...props.expenses].every((value) => !Number(value))
+  [...props.sales, ...(props.receipts ?? []), ...(props.expenses ?? [])].every((value) => !Number(value))
 ))
 
 function compact(amountInCents: number): string {
@@ -149,9 +153,15 @@ function areaFill(color: string) {
 function datasets(colors: [string, string, string], surface: string): ChartDataset<'line' | 'bar'>[] {
   const series: Array<[string, number[], string]> = [
     [props.seriesLabels[0], props.sales, colors[0]],
-    [props.seriesLabels[1], props.receipts, colors[1]],
-    [props.seriesLabels[2], props.expenses, colors[2]],
   ]
+
+  if (props.receipts) {
+    series.push([props.seriesLabels[1], props.receipts, colors[1]])
+  }
+
+  if (props.expenses) {
+    series.push([props.seriesLabels[2], props.expenses, colors[2]])
+  }
 
   if (props.type === 'bars') {
     return series.map(([label, data, color]) => ({

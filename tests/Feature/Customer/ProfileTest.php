@@ -34,8 +34,9 @@ test('update customer profile using a form request', function () {
     );
 });
 
-test('update customer profile', function () {
+test('update customer profile without allowing phone changes', function () {
     $customer = Auth::guard('customer')->user();
+    $customer->update(['phone' => '+91 98765 43210']);
 
     $newCustomer = Customer::factory()->raw([
         'shipping' => [
@@ -48,13 +49,15 @@ test('update customer profile', function () {
         ],
     ]);
 
-    postJson("api/v1/{$customer->company->slug}/customer/profile", $newCustomer)->assertOk();
+    postJson("api/v1/{$customer->company->slug}/customer/profile", $newCustomer)
+        ->assertOk()
+        ->assertJsonPath('data.phone', '+91 98765 43210');
 
     $this->assertDatabaseHas('customers', [
         'id' => $customer->id,
         'name' => $newCustomer['name'],
         'email' => $newCustomer['email'],
-        'phone' => $newCustomer['phone'],
+        'phone' => '+91 98765 43210',
     ]);
 });
 

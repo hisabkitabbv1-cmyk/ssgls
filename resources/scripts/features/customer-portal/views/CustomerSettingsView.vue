@@ -65,7 +65,7 @@
           </BaseInputGroup>
 
           <BaseInputGroup :label="$t('customers.phone_number')">
-            <CustomerPhoneInput v-model="formData.phone" />
+            <CustomerPhoneInput :model-value="formData.phone" />
           </BaseInputGroup>
 
           <BaseInputGroup
@@ -198,7 +198,6 @@ async function updateCustomerData(): Promise<void> {
   const data = new FormData()
   data.append('name', formData.name)
   data.append('email', formData.email)
-  data.append('phone', formData.phone)
 
   if (formData.password) {
     data.append('password', formData.password)

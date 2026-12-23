@@ -34,6 +34,14 @@
       <BaseStatStrip v-if="currentPayment" :columns="allocatedInvoices.length ? 4 : 3">
         <BaseStat :label="$t('payments.amount')" emphasis>
           <BaseFormatMoney :amount="currentPayment.amount" :currency="currentPayment.currency" />
+          <div v-if="store.transportMode && (currentPayment.tds_amount || currentPayment.other_deduction_amount)" class="text-xs font-normal text-muted mt-0.5">
+            Bank: <BaseFormatMoney
+              :amount="currentPayment.bank_amount"
+              :currency="currentPayment.currency"
+            />
+            <span v-if="currentPayment.tds_amount"> | TDS: <BaseFormatMoney :amount="currentPayment.tds_amount" :currency="currentPayment.currency" /></span>
+            <span v-if="currentPayment.other_deduction_amount"> | Other: <BaseFormatMoney :amount="currentPayment.other_deduction_amount" :currency="currentPayment.currency" /></span>
+          </div>
         </BaseStat>
         <BaseStat :label="$t('payments.date')">
           {{ currentPayment.formatted_payment_date }}
@@ -53,6 +61,62 @@
           </template>
         </BaseStat>
       </BaseStatStrip>
+
+      <BaseCard v-if="store.transportMode && currentPayment">
+        <h2 class="mb-3 font-semibold text-section text-heading">Payment Details</h2>
+        <div v-if="paymentAllocations.length" class="overflow-x-auto">
+          <table class="w-full min-w-[900px] border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-line-light text-left text-xs font-medium uppercase tracking-wide text-muted">
+                <th scope="col" class="px-3 py-2 whitespace-nowrap">Date</th>
+                <th scope="col" class="px-3 py-2 whitespace-nowrap">Invoice No</th>
+                <th scope="col" class="px-3 py-2 text-right whitespace-nowrap">Invoice Amount</th>
+                <th scope="col" class="px-3 py-2 text-right whitespace-nowrap">Amount Received (Bank)</th>
+                <th scope="col" class="px-3 py-2 text-right whitespace-nowrap">TDS Deduction</th>
+                <th scope="col" class="px-3 py-2 text-right whitespace-nowrap">Other Deductions</th>
+                <th scope="col" class="px-3 py-2 text-right whitespace-nowrap">Due Amount</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line-light">
+              <tr v-for="allocation in paymentAllocations" :key="allocation.id ?? allocation.invoice_id">
+                <td class="px-3 py-3 whitespace-nowrap text-body">{{ currentPayment.formatted_payment_date }}</td>
+                <td class="px-3 py-3 whitespace-nowrap">
+                  <router-link
+                    v-if="allocation.invoice"
+                    :to="`/${store.companySlug}/customer/invoices/${allocation.invoice.id}/view`"
+                    class="font-medium text-primary-600 hover:text-primary-700"
+                  >
+                    {{ allocation.invoice.invoice_number }}
+                  </router-link>
+                  <span v-else>-</span>
+                </td>
+                <td class="px-3 py-3 text-right whitespace-nowrap text-heading">
+                  <BaseFormatMoney
+                    :amount="allocation.invoice?.total ?? 0"
+                    :currency="allocation.invoice?.currency ?? currentPayment.currency"
+                  />
+                </td>
+                <td class="px-3 py-3 text-right whitespace-nowrap text-heading">
+                  <BaseFormatMoney :amount="allocation.amount" :currency="currentPayment.currency" />
+                </td>
+                <td class="px-3 py-3 text-right whitespace-nowrap text-heading">
+                  <BaseFormatMoney :amount="allocation.tds_amount ?? 0" :currency="currentPayment.currency" />
+                </td>
+                <td class="px-3 py-3 text-right whitespace-nowrap text-heading">
+                  <BaseFormatMoney :amount="allocation.other_deduction_amount ?? 0" :currency="currentPayment.currency" />
+                </td>
+                <td class="px-3 py-3 text-right whitespace-nowrap font-medium text-heading">
+                  <BaseFormatMoney
+                    :amount="allocation.invoice?.due_amount ?? 0"
+                    :currency="allocation.invoice?.currency ?? currentPayment.currency"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-else class="py-2 text-sm text-muted">{{ $t('payments.no_allocations') }}</p>
+      </BaseCard>
 
       <BasePdfPreview
         :src="shareableLink"
@@ -84,6 +148,14 @@
       >
         <template #amount>
           <BaseFormatMoney :amount="pmt.amount" :currency="pmt.currency" />
+          <div v-if="store.transportMode && (pmt.tds_amount || pmt.other_deduction_amount)" class="text-[11px] text-muted">
+            Bank: <BaseFormatMoney
+              :amount="pmt.bank_amount"
+              :currency="pmt.currency"
+            />
+            <span v-if="pmt.tds_amount"> | TDS: <BaseFormatMoney :amount="pmt.tds_amount" :currency="pmt.currency" /></span>
+            <span v-if="pmt.other_deduction_amount"> | Other: <BaseFormatMoney :amount="pmt.other_deduction_amount" :currency="pmt.currency" /></span>
+          </div>
         </template>
       </RecordListItem>
     </RecordListPane>
@@ -98,7 +170,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { useCustomerPortalStore } from '../store'
 import RecordListPane from '@/scripts/components/layout/RecordListPane.vue'
 import RecordListItem from '@/scripts/components/layout/RecordListItem.vue'
-import type { Payment } from '../../../types/domain/payment'
+import type { Payment, PaymentAllocation } from '../../../types/domain/payment'
 import type { Invoice } from '../../../types/domain/invoice'
 import { scrollBehavior } from '@/scripts/utils/motion'
 
@@ -126,9 +198,11 @@ const pageTitle = computed<string>(() => {
 
 const currentPayment = computed<Payment | null>(() => store.selectedViewPayment)
 
+const paymentAllocations = computed<PaymentAllocation[]>(() => currentPayment.value?.allocations ?? [])
+
 // The invoices this payment settles, if it was allocated to any
 const allocatedInvoices = computed<Invoice[]>(() => {
-  return (currentPayment.value?.allocations ?? [])
+  return paymentAllocations.value
     .map((allocation) => allocation.invoice)
     .filter((inv): inv is Invoice => !!inv)
 })

@@ -23,6 +23,14 @@ use function Pest\Laravel\postJson;
 use function Tests\enableLrReceiptsModule;
 
 beforeEach(function (): void {
+    // RefreshDatabase loads the host schema; this suite also exercises challan
+    // columns owned by LrReceipts, so install that module's real schema too.
+    Artisan::call('migrate', [
+        '--path' => [base_path('Modules/LrReceipts/database/migrations')],
+        '--realpath' => true,
+        '--force' => true,
+    ]);
+
     // HisabKitab feature — the receipt behavior under test needs the module on.
     enableLrReceiptsModule();
 
@@ -130,15 +138,19 @@ test('outstanding statements respect allocation timing for historical as-of date
         ->assertJsonCount(0, 'data.credits');
 });
 
-test('customer account aggregates preserve due amount compatibility and show available credit', function () {
+test('customer account aggregates include deductions and preserve due amount compatibility and available credit', function () {
     $customer = statementCustomer();
     statementInvoice($customer, '2026-01-10', ['due_amount' => 600, 'base_due_amount' => 600]);
     $payment = statementPayment($customer, '2026-01-15', 500);
     PaymentAllocation::create([
         'payment_id' => $payment->id,
         'invoice_id' => statementInvoice($customer, '2026-01-11')->id,
-        'amount' => 200,
-        'base_amount' => 200,
+        'amount' => 100,
+        'base_amount' => 100,
+        'tds_amount' => 50,
+        'base_tds_amount' => 50,
+        'other_deduction_amount' => 50,
+        'base_other_deduction_amount' => 50,
     ]);
 
     getJson("/api/v1/customers/{$customer->id}")

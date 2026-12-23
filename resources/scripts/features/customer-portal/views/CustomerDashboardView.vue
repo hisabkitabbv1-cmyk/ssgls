@@ -101,6 +101,8 @@
       </router-link>
     </div>
 
+    <CustomerPortalChart class="mt-10" />
+
     <!-- Recent Tables -->
     <div class="grid grid-cols-1 gap-6 mt-10 xl:grid-cols-2">
       <!-- Recent Invoices -->
@@ -132,6 +134,10 @@
             </router-link>
           </template>
 
+          <template #cell-customer="{ row }">
+            {{ row.data.customer?.name }}
+          </template>
+
           <template #cell-paid_status="{ row }">
             <BasePaidStatusBadge :status="row.data.paid_status">
               <BaseInvoiceStatusLabel :status="row.data.paid_status" />
@@ -156,26 +162,47 @@
         </BaseTable>
       </div>
 
-      <!-- Recent Estimates -->
+      <!-- Recent Estimates / LR Receipts -->
       <div>
         <div class="relative z-10 flex items-center justify-between mb-3">
           <h2 class="mb-0 text-xl font-semibold leading-normal">
-            {{ $t(store.transportMode ? 'customer_portal.recent_quotations' : 'dashboard.recent_estimate_card.title') }}
+            {{ $t(store.transportMode ? 'customer_portal.recent_lr_receipts' : 'dashboard.recent_estimate_card.title') }}
           </h2>
           <BaseButton
             variant="primary-outline"
             size="sm"
-            @click="$router.push({ name: 'customer-portal.estimates' })"
+            @click="$router.push({ name: store.transportMode ? 'customer-portal.lr-receipts' : 'customer-portal.estimates' })"
           >
             {{ $t('dashboard.recent_estimate_card.view_all') }}
           </BaseButton>
         </div>
 
         <BaseTable
-          :data="store.recentEstimates"
-          :columns="recentEstimateColumns"
+          :data="store.transportMode ? store.recentLrReceipts : store.recentEstimates"
+          :columns="store.transportMode ? recentLrReceiptColumns : recentEstimateColumns"
           :loading="!store.getDashboardDataLoaded"
         >
+          <template #cell-invoice_date="{ row }">
+            {{ row.data.formatted_invoice_date }}
+          </template>
+
+          <template #cell-invoice_number="{ row }">
+            <router-link
+              :to="`/${store.companySlug}/customer/lr-receipts/${row.data.id}/view`"
+              class="font-medium text-primary-500"
+            >
+              {{ row.data.invoice_number }}
+            </router-link>
+          </template>
+
+          <template #cell-tr_consignee="{ row }">
+            {{ row.data.tr_consignee || '-' }}
+          </template>
+
+          <template #cell-tr_truck_no="{ row }">
+            {{ row.data.tr_truck_no || '-' }}
+          </template>
+
           <template #cell-estimate_number="{ row }">
             <router-link
               :to="`/${store.companySlug}/customer/estimates/${row.data.id}/view`"
@@ -186,7 +213,10 @@
           </template>
 
           <template #cell-status="{ row }">
-            <BaseEstimateStatusBadge :status="row.data.status" class="px-3 py-1">
+            <BaseInvoiceStatusBadge v-if="store.transportMode" :status="row.data.status" class="px-3 py-1">
+              <BaseInvoiceStatusLabel :status="row.data.status" />
+            </BaseInvoiceStatusBadge>
+            <BaseEstimateStatusBadge v-else :status="row.data.status" class="px-3 py-1">
               <BaseEstimateStatusLabel :status="row.data.status" />
             </BaseEstimateStatusBadge>
           </template>
@@ -200,10 +230,10 @@
           <template #empty>
             <BaseEmptyPlaceholder
               compact
-              art="estimate"
+              :art="store.transportMode ? 'invoice' : 'estimate'"
               :ghost="3"
-              :title="$t('dashboard.recent_estimate_card.empty_title')"
-              :description="$t('dashboard.recent_estimate_card.portal_empty_description')"
+              :title="$t(store.transportMode ? 'lr_receipts.no_receipts' : 'dashboard.recent_estimate_card.empty_title')"
+              :description="$t(store.transportMode ? 'lr_receipts.empty_description' : 'dashboard.recent_estimate_card.portal_empty_description')"
             />
           </template>
         </BaseTable>
@@ -213,36 +243,54 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CustomerPortalChart from '../components/CustomerPortalChart.vue'
 import { useCustomerPortalStore } from '../store'
 
 const store = useCustomerPortalStore()
 const { t } = useI18n()
 
-onMounted(() => {
-  store.loadDashboard()
-})
-
 interface TableColumn {
   key: string
   label: string
+  mobile?: 'title' | 'subtitle' | 'trailing' | 'badge'
 }
 
 const dueInvoiceColumns = computed<TableColumn[]>(() => [
   {
     key: 'formattedDueDate',
     label: t('dashboard.recent_invoices_card.due_on'),
+    mobile: 'subtitle',
   },
   {
     key: 'invoice_number',
     label: t('invoices.number'),
+    mobile: 'title',
   },
-  { key: 'paid_status', label: t('invoices.status') },
+  {
+    key: 'customer',
+    label: t('dashboard.recent_invoices_card.customer'),
+    mobile: 'subtitle',
+  },
+  {
+    key: 'paid_status',
+    label: t('invoices.status'),
+    mobile: 'badge',
+  },
   {
     key: 'due_amount',
     label: t('dashboard.recent_invoices_card.amount_due'),
+    mobile: 'trailing',
   },
+])
+
+const recentLrReceiptColumns = computed<TableColumn[]>(() => [
+  { key: 'invoice_date', label: t('lr_receipts.lr_date'), mobile: 'subtitle' },
+  { key: 'invoice_number', label: t('lr_receipts.receipt_number'), mobile: 'title' },
+  { key: 'tr_consignee', label: t('lr_receipts.consignee'), mobile: 'subtitle' },
+  { key: 'tr_truck_no', label: t('lr_receipts.truck_no') },
+  { key: 'status', label: t('invoices.status'), mobile: 'badge' },
 ])
 
 const recentEstimateColumns = computed<TableColumn[]>(() => [

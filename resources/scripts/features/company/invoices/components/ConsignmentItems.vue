@@ -64,6 +64,7 @@
           <BaseInputGroup :label="$t(rt('party_invoice_no'))" :content-loading="isLoading">
             <BaseInput
               v-model="item.tr_party_inv_no"
+              class="uppercase"
               :placeholder="$t(rt('party_invoice_placeholder'))"
               :content-loading="isLoading"
             />
@@ -72,6 +73,7 @@
           <BaseInputGroup :label="$t(rt('from_station'))" :content-loading="isLoading">
             <BaseInput
               v-model="item.tr_from_name"
+              class="uppercase"
               :placeholder="$t(rt('origin'))"
               :content-loading="isLoading"
             />
@@ -80,6 +82,7 @@
           <BaseInputGroup :label="$t(rt('destination'))" :content-loading="isLoading">
             <BaseInput
               v-model="item.tr_to_name"
+              class="uppercase"
               :placeholder="$t(rt('destination'))"
               :content-loading="isLoading"
             />
@@ -88,6 +91,7 @@
           <BaseInputGroup :label="$t(rt('vehicle_no'))" :content-loading="isLoading">
             <BaseInput
               v-model="item.tr_truck_no"
+              class="uppercase"
               :placeholder="$t(rt('vehicle_number'))"
               :content-loading="isLoading"
             />

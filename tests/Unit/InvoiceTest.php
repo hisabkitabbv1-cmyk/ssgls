@@ -14,6 +14,29 @@ beforeEach(function () {
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 });
 
+test('invoice transport text is always uppercase when read', function () {
+    $invoice = new Invoice;
+    $values = [
+        'tr_truck_no' => 'gj01ab1234',
+        'tr_consignor' => 'consignor name',
+        'tr_consignee' => 'consignee name',
+        'tr_from_name' => 'hubli',
+        'tr_to_name' => 'bangalore',
+        'tr_delivery_at' => 'warehouse dock',
+        'tr_description_goods' => 'machine parts',
+        'tr_party_invoice_no' => 'party-inv-42',
+        'tr_consignor_gst' => '29abncs1234f1z5',
+        'tr_consignee_gst' => '29abncs5678f1z9',
+        'tr_eway_bill_no' => 'ewb-123456789',
+    ];
+
+    foreach ($values as $field => $value) {
+        $invoice->setAttribute($field, $value);
+
+        expect($invoice->getAttribute($field))->toBe(mb_strtoupper($value, 'UTF-8'));
+    }
+});
+
 test('invoice has many invoice items', function () {
     $invoice = Invoice::factory()->hasItems(5)->create();
 

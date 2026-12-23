@@ -39,6 +39,13 @@
         />
       </BaseInputGroup>
 
+      <BaseInputGroup :label="$t('invoices.invoice_number')" class="px-3">
+        <BaseInput
+          v-model="filters.invoice_number"
+          :placeholder="$t('invoices.invoice_number')"
+        />
+      </BaseInputGroup>
+
       <BaseInputGroup :label="$t('payments.payment_mode')" class="px-3">
         <BaseMultiselect
           v-model="filters.payment_mode"
@@ -97,11 +104,28 @@
           <span v-else>{{ $t('payments.no_invoice') }}</span>
         </template>
 
+        <template #cell-due_amount="{ row }">
+          <BaseFormatMoney
+            v-if="row.data.allocations?.length"
+            :amount="allocatedDueAmount(row.data.allocations)"
+            :currency="store.currency"
+          />
+          <span v-else>-</span>
+        </template>
+
         <template #cell-amount="{ row }">
           <BaseFormatMoney
             :amount="row.data.amount"
             :currency="store.currency"
           />
+          <div v-if="store.transportMode && (row.data.tds_amount || row.data.other_deduction_amount)" class="text-xs text-muted">
+            Bank: <BaseFormatMoney
+              :amount="row.data.bank_amount"
+              :currency="store.currency"
+            />
+            <span v-if="row.data.tds_amount"> | TDS: <BaseFormatMoney :amount="row.data.tds_amount" :currency="store.currency" /></span>
+            <span v-if="row.data.other_deduction_amount"> | Other: <BaseFormatMoney :amount="row.data.other_deduction_amount" :currency="store.currency" /></span>
+          </div>
         </template>
 
         <template #cell-actions="{ row }">
@@ -138,11 +162,13 @@ const showFilters = ref<boolean>(false)
 interface PaymentFilters {
   payment_mode: string | number
   payment_number: string
+  invoice_number: string
 }
 
 const filters = reactive<PaymentFilters>({
   payment_mode: '',
   payment_number: '',
+  invoice_number: '',
 })
 
 const showEmptyScreen = computed<boolean>(
@@ -170,6 +196,12 @@ const paymentColumns = computed<TableColumn[]>(() => [
     mobile: 'subtitle',
   },
   { key: 'allocations', label: t('invoices.invoice_number'), sortable: false },
+  {
+    key: 'due_amount',
+    label: 'Due Amount',
+    align: 'end',
+    sortable: false,
+  },
   {
     key: 'amount',
     label: t('payments.amount'),
@@ -202,6 +234,18 @@ function allocationReferences(allocations: PaymentAllocation[] | undefined): str
     .join(', ') ?? ''
 }
 
+function allocatedDueAmount(allocations: PaymentAllocation[]): number {
+  const invoices = new Map<number, number>()
+
+  allocations.forEach((allocation) => {
+    if (allocation.invoice) {
+      invoices.set(allocation.invoice.id, allocation.invoice.due_amount)
+    }
+  })
+
+  return Array.from(invoices.values()).reduce((total, dueAmount) => total + dueAmount, 0)
+}
+
 interface FetchParams {
   page: number
   filter: Record<string, unknown>
@@ -222,6 +266,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   const data = {
     payment_method_id: filters.payment_mode || undefined,
     payment_number: filters.payment_number || undefined,
+    invoice_number: filters.invoice_number || undefined,
     orderByField: sort.fieldName || 'created_at',
     orderBy: sort.order || 'desc',
     page,
@@ -249,6 +294,7 @@ function refreshTable(): void {
 function clearFilter(): void {
   filters.payment_mode = ''
   filters.payment_number = ''
+  filters.invoice_number = ''
 }
 
 function toggleFilter(): void {

@@ -23,8 +23,8 @@ use Illuminate\Database\Eloquent\Builder;
  * no date function ties it to one database. A document dated with a time on a
  * bucket's last day lands in that bucket.
  *
- * Every figure is scoped by whereCompany(), which reads the company header off
- * the current request.
+ * Every figure is scoped to the company passed by the caller, falling back to
+ * the company header used by admin requests.
  */
 class CashflowQuery
 {
@@ -42,20 +42,21 @@ class CashflowQuery
      *     period: array{from: string, to: string, granularity: string},
      * }
      */
-    public function series(ReportingPeriod $period, ?int $customerId = null): array
+    public function series(ReportingPeriod $period, ?int $customerId = null, ?int $companyId = null): array
     {
+        $companyId ??= (int) request()->header('company');
         $span = [$period->from(), $period->to()];
 
         $invoices = Invoice::query()
             ->whereBetween('invoice_date', $span)
-            ->whereCompany()
+            ->where('company_id', $companyId)
             // HisabKitab feature — sales are the invoices and the invoice
             // receipts only. An LR receipt is a consignment note whose freight
             // is billed on an invoice receipt, so counting it too would count
             // the same money twice; a lorry receipt is lorry hire owed to the
             // owner, whose cash reaches the expense series through the supplier
             // payments. Credit notes stay, as the reversals of those sales.
-            ->whereIn('type', ModuleSwitch::lrReceipts()
+            ->whereIn('type', ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, $companyId)
                 ? [
                     Invoice::TYPE_INVOICE,
                     Invoice::TYPE_INVOICE_RECEIPT,
@@ -66,12 +67,12 @@ class CashflowQuery
 
         $payments = Payment::query()
             ->whereBetween('payment_date', $span)
-            ->whereCompany()
+            ->where('company_id', $companyId)
             ->when($customerId, fn (Builder $query) => $query->whereCustomer($customerId));
 
         $expenses = Expense::query()
             ->whereBetween('expense_date', $span)
-            ->whereCompany()
+            ->where('company_id', $companyId)
             ->when($customerId, fn (Builder $query) => $query->whereUser($customerId));
 
         $invoiceTotals = $this->bucket($period, $invoices, 'invoice_date', 'base_total');
@@ -79,8 +80,6 @@ class CashflowQuery
         $expenseTotals = $this->bucket($period, $expenses, 'expense_date', 'base_amount');
 
         if (! $customerId) {
-            $companyId = (int) request()->header('company');
-
             foreach ([SupplierPayment::class => 1, SupplierRefund::class => -1] as $model => $sign) {
                 $supplierCash = $model::query()
                     ->forCompany($companyId)

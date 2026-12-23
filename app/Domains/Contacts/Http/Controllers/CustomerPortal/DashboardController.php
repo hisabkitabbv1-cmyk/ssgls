@@ -3,8 +3,8 @@
 namespace App\Domains\Contacts\Http\Controllers\CustomerPortal;
 
 use App\Domains\Contacts\Contracts\CustomerPortalDashboardProvider;
+use App\Domains\Contacts\Http\Requests\CustomerPortalDashboardRequest;
 use App\Platform\Http\Controller;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
@@ -19,10 +19,15 @@ class DashboardController extends Controller
      *
      * @return Response
      */
-    public function __invoke(Request $request)
+    public function __invoke(CustomerPortalDashboardRequest $request)
     {
         return response()->json(
-            $this->customerPortalDashboardProvider->get(Auth::guard('customer')->user())
+            $this->customerPortalDashboardProvider->get(
+                Auth::guard('customer')->user(),
+                $request->has('previous_year'),
+                $request->validated('from_date'),
+                $request->validated('to_date'),
+            )
         );
     }
 }

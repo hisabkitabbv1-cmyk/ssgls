@@ -16,20 +16,21 @@
       </template>
     </BasePageHeader>
 
-    <BaseStatStrip v-if="receipt" :columns="3">
+    <BaseStatStrip v-if="receipt" :columns="4">
       <BaseStat :label="$t('lr_receipts.lr_date')">{{ receipt.formatted_invoice_date }}</BaseStat>
       <BaseStat :label="$t('lr_receipts.truck_no')">{{ receipt.tr_truck_no || '-' }}</BaseStat>
       <BaseStat :label="$t('lr_receipts.delivery_at')">{{ receipt.tr_delivery_at || '-' }}</BaseStat>
+      <BaseStat :label="$t('lr_receipts.eway_bill_no')">{{ receipt.tr_eway_bill_no || '-' }}</BaseStat>
     </BaseStatStrip>
 
     <div v-if="receipt" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
       <div class="p-6 bg-surface border border-line-default rounded-lg">
         <h3 class="text-sm font-medium text-muted mb-2">{{ $t('lr_receipts.consignor') }}</h3>
-        <p class="whitespace-pre-line text-heading">{{ receipt.tr_consignor || receipt.tr_from_name || '-' }}</p>
+        <p class="whitespace-pre-line text-heading">{{ receipt.tr_consignor || '-' }}</p>
       </div>
       <div class="p-6 bg-surface border border-line-default rounded-lg">
         <h3 class="text-sm font-medium text-muted mb-2">{{ $t('lr_receipts.consignee') }}</h3>
-        <p class="whitespace-pre-line text-heading">{{ receipt.tr_consignee || receipt.tr_to_name || '-' }}</p>
+        <p class="whitespace-pre-line text-heading">{{ receipt.tr_consignee || '-' }}</p>
       </div>
     </div>
 

@@ -54,6 +54,7 @@ class PaymentRequest extends FormRequest
             // (Invoice) side validates exactly upstream's rules.
             ...(ModuleSwitch::lrReceipts() ? [
                 'tds_amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
+                'other_deduction_amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
             ] : []),
             'payment_number' => ['required', $this->uniqueNumber()],
             // Row-level shape only. What the rows are allowed to add up to, and
@@ -67,6 +68,7 @@ class PaymentRequest extends FormRequest
             ],
             ...(ModuleSwitch::lrReceipts() ? [
                 'allocations.*.tds_amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
+                'allocations.*.other_deduction_amount' => ['sometimes', 'nullable', 'integer', 'min:0'],
             ] : []),
             'payment_method_id' => ['nullable', new BelongsToCompany('payment_methods', $this->header('company'))],
             'notes' => ['nullable'],

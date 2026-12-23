@@ -28,6 +28,7 @@ class InvoiceItem extends Model
 {
     use HasCustomFields;
     use HasFactory;
+    use HasUppercaseTransportText;
 
     protected $table = 'invoice_items';
 

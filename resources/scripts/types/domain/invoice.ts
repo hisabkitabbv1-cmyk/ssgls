@@ -12,6 +12,8 @@ export interface InvoicePaymentAllocation {
   base_amount?: number
   tds_amount?: number
   base_tds_amount?: number
+  other_deduction_amount?: number
+  base_other_deduction_amount?: number
   payment?: {
     id: number
     payment_number: string
@@ -142,6 +144,8 @@ export interface Invoice {
   // the receipt kinds, null on ordinary invoices and credit notes.
   consignee_customer_id?: number | null
   consignee?: Customer
+  /** Customer portal only: unique LR numbers billed by this invoice receipt. */
+  consignment_numbers?: string[]
   tr_from_name?: string | null
   tr_to_name?: string | null
   tr_truck_no?: string | null

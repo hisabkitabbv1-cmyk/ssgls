@@ -27,12 +27,11 @@ class LrReceiptsController extends Controller
 
         $perPage = $request->has('limit') ? $request->limit : 10;
         $filters = $request->only([
-            'status', 'invoice_number', 'from_date', 'to_date', 'orderByField', 'orderBy',
+            'status', 'invoice_number', 'consignee_name', 'from_date', 'to_date', 'orderByField', 'orderBy',
         ]);
 
-        $page = Invoice::with(['items', 'customer', 'creator', 'taxes', 'media'])
+        $page = Invoice::with(['items', 'customer', 'consigneeCustomer', 'creator', 'taxes', 'media'])
             ->where('type', Invoice::TYPE_LR_RECEIPT)
-            ->where('status', '<>', Invoice::STATUS_DRAFT)
             ->applyFilters($filters)
             ->whereCustomer($customer->id)
             ->latest()
@@ -40,7 +39,6 @@ class LrReceiptsController extends Controller
 
         $received = Invoice::query()
             ->where('type', Invoice::TYPE_LR_RECEIPT)
-            ->where('status', '<>', Invoice::STATUS_DRAFT)
             ->whereCustomer($customer->id)
             ->count();
 
@@ -62,7 +60,7 @@ class LrReceiptsController extends Controller
             return response()->json(['error' => 'lr_receipt_not_found'], Response::HTTP_NOT_FOUND);
         }
 
-        return LrReceiptResource::make($receipt->load('media'));
+        return LrReceiptResource::make($receipt->load('media', 'consigneeCustomer'));
     }
 
     /**
