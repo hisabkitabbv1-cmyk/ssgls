@@ -79,6 +79,78 @@ class TrackingQueryService
         return ['trip' => $trip, 'lr_id' => $lr->id];
     }
 
+    /**
+     * Customer-safe latest positions for only the signed-in contact's active
+     * shipments. Ownership and dispatch status are applied before Traccar is
+     * queried; the company-wide control-tower payload is never exposed.
+     *
+     * @return array{shipments: list<array<string, mixed>>, refresh_seconds: int, server_time: string}
+     */
+    public function forCustomer(int $companyId, int $customerId): array
+    {
+        $links = LorryReceiptLrLink::query()
+            ->select('lorry_receipt_lr_links.*')
+            ->forCompany($companyId)
+            ->join('lr_dispatch_entries', 'lr_dispatch_entries.invoice_id', '=', 'lorry_receipt_lr_links.lr_invoice_id')
+            ->join('invoices as customer_lrs', 'customer_lrs.id', '=', 'lorry_receipt_lr_links.lr_invoice_id')
+            ->where('lr_dispatch_entries.company_id', $companyId)
+            ->where('lr_dispatch_entries.status', 'IN_TRANSIT')
+            ->where('customer_lrs.company_id', $companyId)
+            ->where('customer_lrs.customer_id', $customerId)
+            ->where('customer_lrs.type', Invoice::TYPE_LR_RECEIPT)
+            ->get();
+        $lorryIds = $links->pluck('lorry_invoice_id')->unique()->values();
+        $lrs = Invoice::query()->where('company_id', $companyId)
+            ->where('type', Invoice::TYPE_LR_RECEIPT)->where('customer_id', $customerId)
+            ->with('items')->whereIn('id', $links->pluck('lr_invoice_id')->unique())->get()->keyBy('id');
+        $lorries = Invoice::query()->where('company_id', $companyId)
+            ->where('type', Invoice::TYPE_LORRY_RECEIPT)->whereIn('id', $lorryIds)->get()->keyBy('id');
+        $assignments = LrTrackingAssignment::query()->forCompany($companyId)->active()
+            ->whereIn('lorry_invoice_id', $lorryIds)->with('device')->get()->keyBy('lorry_invoice_id');
+        $positions = $assignments->isEmpty() ? collect() : collect($this->traccar->latestPositions())
+            ->filter(fn (array $position): bool => isset($position['deviceId']))
+            ->keyBy(fn (array $position): int => (int) $position['deviceId']);
+
+        $shipments = $links->map(function ($link) use ($lrs, $lorries, $assignments, $positions): ?array {
+            $lr = $lrs->get($link->lr_invoice_id);
+            $lorry = $lorries->get($link->lorry_invoice_id);
+            if (! $lr instanceof Invoice || ! $lorry instanceof Invoice) {
+                return null;
+            }
+
+            /** @var LrTrackingAssignment|null $assignment */
+            $assignment = $assignments->get($lorry->id);
+            $device = $assignment?->device;
+            $rawPosition = $device instanceof LrTrackingDevice ? $positions->get($device->traccar_device_id) : null;
+            $position = is_array($rawPosition) ? $this->position($rawPosition) : null;
+            $item = $lr->items->first();
+
+            return [
+                'lr_id' => $lr->id,
+                'lr_number' => $lr->invoice_number,
+                'route_from' => $item?->tr_from_name ?: $lr->tr_from_name,
+                'route_to' => $item?->tr_to_name ?: $lr->tr_to_name,
+                'vehicle_number' => $lorry->tr_lorry_no ?: ($lorry->tr_truck_no ?: $lr->tr_truck_no),
+                'dispatch_status' => 'IN_TRANSIT',
+                'tracking_status' => $assignment === null ? 'UNTRACKED' : $this->status($position),
+                'position' => $position === null ? null : [
+                    'latitude' => $position['latitude'],
+                    'longitude' => $position['longitude'],
+                    'fix_time' => $position['fix_time'],
+                    'server_time' => $position['server_time'],
+                    'accuracy' => $position['accuracy'],
+                    'address' => $position['address'],
+                ],
+            ];
+        })->filter()->sortByDesc('lr_id')->values();
+
+        return [
+            'shipments' => $shipments->all(),
+            'refresh_seconds' => max(30, (int) config('services.traccar.refresh_seconds', 30)),
+            'server_time' => now()->toIso8601String(),
+        ];
+    }
+
     /** @return array{data: list<array<string, mixed>>, meta: array<string, mixed>} */
     public function history(int $companyId, int $lorryId, ?string $fromInput, ?string $toInput): array
     {

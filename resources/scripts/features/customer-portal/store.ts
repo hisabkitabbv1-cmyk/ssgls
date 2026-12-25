@@ -71,6 +71,40 @@ export interface DashboardData {
   totalDueAmount: number
 }
 
+export type CustomerShipmentTrackingStatus =
+  | 'LIVE'
+  | 'DELAYED'
+  | 'STALE'
+  | 'OFFLINE'
+  | 'WAITING'
+  | 'UNTRACKED'
+
+export interface CustomerShipmentPosition {
+  latitude: number
+  longitude: number
+  fix_time: string
+  server_time: string
+  accuracy: number | null
+  address: string | null
+}
+
+export interface CustomerShipment {
+  lr_id: number
+  lr_number: string
+  route_from: string | null
+  route_to: string | null
+  vehicle_number: string | null
+  dispatch_status: 'IN_TRANSIT'
+  tracking_status: CustomerShipmentTrackingStatus
+  position: CustomerShipmentPosition | null
+}
+
+export interface CustomerShipmentTracking {
+  shipments: CustomerShipment[]
+  refresh_seconds: number
+  server_time: string
+}
+
 export interface LrPodFile {
   id: number
   name: string
@@ -429,6 +463,13 @@ export const useCustomerPortalStore = defineStore('customerPortal', {
     },
 
     // ---- LR Receipts ----
+
+    async fetchShipmentTracking(): Promise<CustomerShipmentTracking> {
+      const { data } = await client.get<ResourceResponse<CustomerShipmentTracking>>(
+        customerApi(this.companySlug, '/lr-receipts/tracking'),
+      )
+      return data.data
+    },
 
     async fetchLrReceipts(
       params: PaginatedListParams,

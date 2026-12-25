@@ -3699,6 +3699,40 @@
     "recent_lr_receipts": "Recent LR Receipts",
     "cashflow_empty_hint": "Your sales for this period will show up here.",
     "cashflow_load_failed": "Your sales activity could not be loaded.",
-    "country_code": "Country Code"
+    "country_code": "Country Code",
+    "shipment_tracking": {
+      "title": "Shipments in transit",
+      "menu": "Shipment Tracking",
+      "view_all": "View All",
+      "page_description": "Live and last-known locations for your shipments currently in transit.",
+      "empty_title": "No shipments in transit",
+      "empty_description": "Shipments will appear here when one of your LR Receipts is dispatched.",
+      "last_refreshed": "Last refreshed {time}",
+      "refresh_label": "Refresh shipment locations",
+      "refresh_wait": "Refresh in {seconds}s",
+      "load_failed": "Shipment tracking could not be loaded. We’ll try again automatically.",
+      "refresh_failed": "Couldn’t refresh tracking. Showing the last available location.",
+      "in_transit": "In transit",
+      "vehicle": "Vehicle",
+      "location": "Shipment location",
+      "current_location": "Current location",
+      "last_known_location": "Last known location",
+      "address_unavailable": "Address unavailable",
+      "coordinates": "Coordinates",
+      "gps_updated": "Updated {time}",
+      "open_maps": "Open in Maps",
+      "osm_attribution": "Address © OpenStreetMap contributors",
+      "tracking_unavailable": "Live vehicle tracking is not available for this shipment.",
+      "waiting_for_position": "Awaiting the first vehicle location.",
+      "view_lr": "View LR Receipt",
+      "status": {
+        "LIVE": "Live",
+        "DELAYED": "Delayed",
+        "STALE": "Stale",
+        "OFFLINE": "Offline",
+        "WAITING": "Waiting",
+        "UNTRACKED": "Tracking unavailable"
+      }
+    }
   }
 }

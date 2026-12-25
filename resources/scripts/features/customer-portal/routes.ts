@@ -10,6 +10,7 @@ const CustomerInvoicesView = () => import('./views/CustomerInvoicesView.vue')
 const CustomerInvoiceDetailView = () => import('./views/CustomerInvoiceDetailView.vue')
 const CustomerLrReceiptsView = () => import('./views/CustomerLrReceiptsView.vue')
 const CustomerLrReceiptDetailView = () => import('./views/CustomerLrReceiptDetailView.vue')
+const CustomerShipmentTrackingView = () => import('./views/CustomerShipmentTrackingView.vue')
 const CustomerEstimatesView = () => import('./views/CustomerEstimatesView.vue')
 const CustomerEstimateDetailView = () => import('./views/CustomerEstimateDetailView.vue')
 const CustomerPaymentsView = () => import('./views/CustomerPaymentsView.vue')
@@ -74,6 +75,11 @@ const portalRoutes: RouteRecordRaw[] = [
         path: 'lr-receipts/:id/view',
         name: 'customer-portal.lr-receipts.view',
         component: CustomerLrReceiptDetailView,
+      },
+      {
+        path: 'shipment-tracking',
+        name: 'customer-portal.shipment-tracking',
+        component: CustomerShipmentTrackingView,
       },
       {
         path: 'estimates',

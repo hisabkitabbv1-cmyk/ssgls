@@ -62,6 +62,7 @@ class BootstrapController extends Controller
 
                 if ($link === '/customer/invoices') {
                     $menu[] = ['title' => 'lr_receipts.title', 'link' => '/customer/lr-receipts'];
+                    $menu[] = ['title' => 'customer_portal.shipment_tracking.menu', 'link' => '/customer/shipment-tracking'];
                 }
 
                 continue;

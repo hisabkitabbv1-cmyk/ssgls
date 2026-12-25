@@ -13,6 +13,8 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Modules\LrReceipts\Application\LrPodService;
+use Modules\LrReceipts\Application\TrackingQueryService;
+use Modules\LrReceipts\Infrastructure\Traccar\TraccarException;
 
 /**
  * Customer-facing LR receipts. These are transport documents, separate from
@@ -61,6 +63,29 @@ class LrReceiptsController extends Controller
         }
 
         return LrReceiptResource::make($receipt->load('media', 'consigneeCustomer'));
+    }
+
+    /**
+     * Latest customer-safe locations for the contact's in-transit LRs. The
+     * route company and authenticated customer are both mandatory scopes.
+     */
+    public function tracking(Company $company, TrackingQueryService $queries): JsonResponse
+    {
+        abort_unless(ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, $company->id), Response::HTTP_NOT_FOUND);
+
+        try {
+            return response()->json(['data' => $queries->forCustomer(
+                $company->id,
+                (int) Auth::guard('customer')->id(),
+            )])->header('Cache-Control', 'private, no-store');
+        } catch (TraccarException $exception) {
+            report($exception);
+
+            return response()->json(
+                ['message' => 'The tracking service is unavailable.'],
+                $exception->httpStatus(),
+            );
+        }
     }
 
     /**

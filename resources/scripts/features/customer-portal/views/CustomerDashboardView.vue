@@ -101,6 +101,8 @@
       </router-link>
     </div>
 
+    <CustomerShipmentTracking v-if="store.transportMode" />
+
     <CustomerPortalChart class="mt-10" />
 
     <!-- Recent Tables -->
@@ -246,6 +248,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CustomerPortalChart from '../components/CustomerPortalChart.vue'
+import CustomerShipmentTracking from '../components/CustomerShipmentTracking.vue'
 import { useCustomerPortalStore } from '../store'
 
 const store = useCustomerPortalStore()

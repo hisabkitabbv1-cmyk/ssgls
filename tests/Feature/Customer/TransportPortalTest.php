@@ -249,6 +249,7 @@ test('transport bootstrap labels the portal menu and places LR after invoice rec
             'navigation.dashboard',
             'invoice_receipts.title',
             'lr_receipts.title',
+            'customer_portal.shipment_tracking.menu',
             'quotations.title',
             'navigation.payments',
             'navigation.settings',
