@@ -91,6 +91,22 @@ return [
         ],
     ],
 
+    'traccar' => [
+        'api_url' => env('TRACCAR_API_URL'),
+        'username' => env('TRACCAR_API_USERNAME'),
+        'password' => env('TRACCAR_API_PASSWORD'),
+        'token' => env('TRACCAR_API_TOKEN'),
+        'ingest_url' => env('TRACCAR_INGEST_URL'),
+        'connect_timeout' => 5,
+        'timeout' => 15,
+        'refresh_seconds' => 25,
+        'stale_seconds' => 300,
+        'offline_seconds' => 900,
+        'delayed_seconds' => 300,
+        'history_limit' => 10000,
+        'history_max_days' => 7,
+    ],
+
     'ses' => [
         'key' => env('SES_KEY'),
         'secret' => env('SES_SECRET'),

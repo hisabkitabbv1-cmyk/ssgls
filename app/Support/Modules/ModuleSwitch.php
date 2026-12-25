@@ -4,7 +4,6 @@
 
 namespace App\Support\Modules;
 
-use App\Domains\Accounts\Models\CompanySetting;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -88,7 +87,10 @@ class ModuleSwitch
         if ($companyId !== null) {
             try {
                 if (Schema::hasTable('company_settings')
-                    && CompanySetting::getSetting(self::SETTING_PREFIX.Str::snake($name), $companyId) === 'NO') {
+                    && DB::table('company_settings')
+                        ->where('option', self::SETTING_PREFIX.Str::snake($name))
+                        ->where('company_id', $companyId)
+                        ->value('value') === 'NO') {
                     return false;
                 }
             } catch (Throwable) {

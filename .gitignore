@@ -8,6 +8,7 @@
 /public/build
 /mobile/www
 /mobile/node_modules
+/Modules/*/node_modules
 /storage/*.key
 /vendor
 /.idea

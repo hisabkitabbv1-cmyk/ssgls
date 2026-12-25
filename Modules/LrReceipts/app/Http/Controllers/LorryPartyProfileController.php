@@ -9,7 +9,9 @@ use App\Platform\Http\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use InvoiceShelf\Modules\Registry;
 use Modules\LrReceipts\Http\Requests\LorryPartyProfileRequest;
+use Modules\LrReceipts\Support\Abilities;
 
 /**
  * Hisabkitabb feature v1 changes — serves the lorry party profiles the
@@ -26,6 +28,8 @@ class LorryPartyProfileController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $this->authorize(Registry::abilityId(Abilities::SLUG, Abilities::VIEW_PARTY_PROFILES));
+
         $query = DB::table('tr_lorry_party_profiles')
             ->where('company_id', (int) $request->header('company'))
             ->orderBy('name');
@@ -65,6 +69,8 @@ class LorryPartyProfileController extends Controller
     // the customer page and the customer pickers all work off that record.
     public function store(LorryPartyProfileRequest $request): JsonResponse
     {
+        $this->authorize(Registry::abilityId(Abilities::SLUG, Abilities::MANAGE_PARTY_PROFILES));
+
         return response()->json([
             'data' => $this->saveProfile($request, $request->validated()),
         ], 201);
@@ -72,6 +78,8 @@ class LorryPartyProfileController extends Controller
 
     public function update(LorryPartyProfileRequest $request, int $profileId): JsonResponse
     {
+        $this->authorize(Registry::abilityId(Abilities::SLUG, Abilities::MANAGE_PARTY_PROFILES));
+
         $existing = DB::table('tr_lorry_party_profiles')
             ->where('company_id', (int) $request->header('company'))
             ->find($profileId);

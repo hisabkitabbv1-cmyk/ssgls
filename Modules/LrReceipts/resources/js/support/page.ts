@@ -15,7 +15,7 @@ const ROOT = `/admin/modules/${MODULE}`
 export const PATHS = {
   dispatchBoard: `${ROOT}/dispatch-board`,
   receipts: '/admin/lr-receipts',
-  relatedDocuments: (id: number | string): string => `/admin/lr-receipts/${id}/related-documents`,
+  relatedDocuments: (id: number | string): string => `/admin/modules/lr-receipts/dispatch-board/${id}/related-documents`,
 } as const
 
 /**

@@ -1,0 +1,75 @@
+name: invoiceshelf-tracking
+
+services:
+  database:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: traccar
+      MYSQL_USER: traccar
+      MYSQL_PASSWORD: ${TRACCAR_DB_PASSWORD:?Set TRACCAR_DB_PASSWORD in docker/tracking/.env}
+    volumes:
+      - tracking-database:/var/lib/mysql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p$${MYSQL_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  traccar:
+    image: traccar/traccar:6.18.1-debian
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      CONFIG_USE_ENVIRONMENT_VARIABLES: "true"
+      DATABASE_DRIVER: com.mysql.cj.jdbc.Driver
+      DATABASE_URL: >-
+        jdbc:mysql://database:3306/traccar
+        ?zeroDateTimeBehavior=round
+        &serverTimezone=UTC
+        &allowPublicKeyRetrieval=true
+        &useSSL=false
+        &allowMultiQueries=true
+        &rewriteBatchedStatements=true
+        &autoReconnect=true
+        &useUnicode=yes
+        &characterEncoding=UTF-8
+        &sessionVariables=sql_mode=''
+      DATABASE_USER: traccar
+      DATABASE_PASSWORD: ${TRACCAR_DB_PASSWORD}
+      GEOCODER_ENABLE: ${TRACCAR_GEOCODER_ENABLED:-true}
+      GEOCODER_IGNORE_POSITIONS: ${TRACCAR_GEOCODER_IGNORE_POSITIONS:-false}
+      GEOCODER_TYPE: ${TRACCAR_GEOCODER_TYPE:-nominatim}
+      GEOCODER_URL: ${TRACCAR_GEOCODER_URL:-https://nominatim.openstreetmap.org/reverse}
+      GEOCODER_REUSE_DISTANCE: ${TRACCAR_GEOCODER_REUSE_DISTANCE:-500}
+      GEOCODER_REQUEST_HEADERS: "${TRACCAR_GEOCODER_REQUEST_HEADERS:-User-Agent: HisabKitabbTrackLive/1.0}"
+    ports:
+      - "127.0.0.1:${TRACCAR_API_PORT:-8082}:8082"
+      - "${TRACCAR_INGEST_BIND:-0.0.0.0}:${TRACCAR_INGEST_PORT:-5055}:5055"
+    volumes:
+      - tracking-logs:/opt/traccar/logs
+    networks:
+      - backend
+      - ingestion
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8082; printf 'GET /api/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q ' 200 ' <&3"]
+      interval: 30s
+      timeout: 5s
+      start_period: 2m
+      retries: 5
+
+networks:
+  backend:
+    name: invoiceshelf-tracking-backend
+    internal: true
+  ingestion:
+    driver: bridge
+
+volumes:
+  tracking-database:
+  tracking-logs:

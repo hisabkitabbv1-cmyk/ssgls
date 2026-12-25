@@ -124,8 +124,9 @@ test('the accounts domain preserves public and super-admin routes', function () 
         ->filter(fn ($route): bool => str_starts_with($route->uri(), 'api/v1/super-admin/'))
         ->reject(fn ($route): bool => in_array($route->uri(), $notOurs, true));
 
-    // 10 for companies and users, 5 for role presets and the ability catalogue.
-    expect($adminRoutes)->toHaveCount(15);
+    // 10 for companies and users, 5 for role presets and the ability catalogue,
+    // and 2 for per-company module switches.
+    expect($adminRoutes)->toHaveCount(17);
 
     foreach ($adminRoutes as $route) {
         expect($route->getActionName())->toStartWith('App\\Domains\\Accounts\\Http\\Controllers\\Admin\\')

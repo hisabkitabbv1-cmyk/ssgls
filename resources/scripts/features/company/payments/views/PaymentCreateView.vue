@@ -338,7 +338,7 @@ paymentStore.fetchPaymentInitialData(
   companyStore.selectedCompanyCurrency ?? undefined,
 )
 
-if (route.params.id && !isEdit.value) void setInvoiceFromUrl()
+if ((route.params.id || route.query.invoice_id) && !isEdit.value) void setInvoiceFromUrl()
 
 watch(
   () => paymentStore.currentPayment.customer_id,
@@ -352,7 +352,7 @@ watch(
 
 async function setInvoiceFromUrl(): Promise<void> {
   try {
-    const invoice = (await invoiceService.get(Number(route.params.id))).data
+    const invoice = (await invoiceService.get(Number(route.query.invoice_id || route.params.id))).data
     if (!invoiceList.value.some((inv) => inv.id === invoice.id)) {
       invoiceList.value = [...invoiceList.value, invoice]
     }

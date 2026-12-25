@@ -3,7 +3,6 @@
 declare(strict_types=1);
 // HisabKitab feature — this file carries HisabKitab changes.
 
-
 namespace App\Platform\Persistence;
 
 use App\Domains\Accounts\Models\Company;
@@ -51,6 +50,7 @@ use App\Domains\Taxation\Models\Tax;
 use App\Domains\Taxation\Models\TaxType;
 use App\Platform\Announcements\Models\Announcement;
 use App\Platform\Announcements\Models\AnnouncementDismissal;
+use App\Platform\Audit\Models\AuditEvent;
 use App\Platform\Mail\Models\EmailLog;
 use App\Platform\Mcp\Models\McpActivity;
 use App\Platform\Mcp\Models\McpConnection;
@@ -66,6 +66,7 @@ use InvalidArgumentException;
 use Modules\LrReceipts\Models\LorryReceiptLrLink;
 use Modules\LrReceipts\Models\LrDispatchEntry;
 use Modules\LrReceipts\Models\LrDispatchEvent;
+use Modules\LrReceipts\Models\LrTrackingDevice;
 use Silber\Bouncer\Database\Ability;
 use Silber\Bouncer\Database\Role;
 
@@ -114,6 +115,7 @@ final class ModelIdentityMap
             'lorry_receipt_lr_link' => LorryReceiptLrLink::class,
             'lr_dispatch_entry' => LrDispatchEntry::class,
             'lr_dispatch_event' => LrDispatchEvent::class,
+            'lr_tracking_device' => LrTrackingDevice::class,
             'marketplace_credential' => MarketplaceCredential::class,
             'marketplace_operation' => MarketplaceOperation::class,
             'mcp_activity' => McpActivity::class,
@@ -132,6 +134,7 @@ final class ModelIdentityMap
             'invoice_reminder' => InvoiceReminder::class,
             'announcement' => Announcement::class,
             'announcement_dismissal' => AnnouncementDismissal::class,
+            'audit_event' => AuditEvent::class,
             'bill_item' => BillItem::class,
             'supplier_credit_item' => SupplierCreditItem::class,
             'supplier_payment_allocation' => SupplierPaymentAllocation::class,

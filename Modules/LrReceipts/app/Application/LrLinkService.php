@@ -3,7 +3,9 @@
 namespace Modules\LrReceipts\Application;
 
 use App\Domains\Sales\Models\Invoice;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\LrReceipts\Listeners\SynchronizeDispatchRecords;
 use Modules\LrReceipts\Models\LorryReceiptLrLink;
 
 /**
@@ -19,6 +21,8 @@ use Modules\LrReceipts\Models\LorryReceiptLrLink;
  */
 final class LrLinkService
 {
+    public function __construct(private readonly SynchronizeDispatchRecords $dispatchRecords) {}
+
     /**
      * Check an invoice receipt's lines and attach each to its LR receipt.
      *
@@ -125,6 +129,9 @@ final class LrLinkService
      */
     public function syncLorryLinks(Invoice $lorry, array $lrs): void
     {
+        $previousLrIds = LorryReceiptLrLink::query()
+            ->where('lorry_invoice_id', $lorry->id)->pluck('lr_invoice_id')->all();
+
         LorryReceiptLrLink::query()
             ->where('lorry_invoice_id', $lorry->id)
             ->delete();
@@ -136,6 +143,14 @@ final class LrLinkService
                 'lr_invoice_id' => $lr->id,
             ]);
         }
+
+        $currentLrIds = collect($lrs)->pluck('id')->all();
+        DB::afterCommit(fn () => $this->dispatchRecords->synchronizeNow(
+            (int) $lorry->company_id,
+            $currentLrIds,
+            'lorry.links',
+            $previousLrIds,
+        ));
     }
 
     /**
@@ -146,9 +161,26 @@ final class LrLinkService
      */
     public function forgetLorries(iterable $lorryIds): void
     {
+        $lorryIds = collect($lorryIds)->filter()->unique()->values()->all();
+
+        if ($lorryIds === []) {
+            return;
+        }
+
+        $previous = LorryReceiptLrLink::query()->whereIn('lorry_invoice_id', $lorryIds)
+            ->get(['company_id', 'lr_invoice_id'])->groupBy('company_id');
+
         LorryReceiptLrLink::query()
-            ->whereIn('lorry_invoice_id', collect($lorryIds)->all())
+            ->whereIn('lorry_invoice_id', $lorryIds)
             ->delete();
+
+        foreach ($previous as $companyId => $rows) {
+            DB::afterCommit(fn () => $this->dispatchRecords->synchronizeNow(
+                (int) $companyId,
+                $rows->pluck('lr_invoice_id')->all(),
+                'lorry.deleted',
+            ));
+        }
     }
 
     /**

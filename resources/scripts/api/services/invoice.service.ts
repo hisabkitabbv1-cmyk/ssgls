@@ -157,6 +157,14 @@ export const invoiceService = {
     return data
   },
 
+  async reviewPod(id: number, mediaId: number, status: 'APPROVED' | 'REJECTED', rejectionReason: string | null) {
+    const { data } = await client.post(`${API.INVOICES}/${id}/pod/${mediaId}/review`, {
+      status,
+      rejection_reason: rejectionReason,
+    })
+    return data
+  },
+
   async downloadPod(url: string, name: string): Promise<void> {
     const response = await client.get(url, { responseType: 'blob' })
     await platform.saveFile(response.data, name)

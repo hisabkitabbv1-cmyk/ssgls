@@ -1,9 +1,10 @@
 <?php
-// HisabKitab feature — this file carries HisabKitab changes.
 
+// HisabKitab feature — this file carries HisabKitab changes.
 
 namespace App\Domains\Accounts\Models;
 
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -53,6 +54,8 @@ class CompanySetting extends Model
                 ['option' => $option, 'company_id' => $company_id, 'value' => $value ?? '']
             );
         }
+
+        app()->forgetInstance(ModuleSwitch::CACHE_KEY);
     }
 
     /**

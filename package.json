@@ -9,6 +9,7 @@
     "dev": "vite",
     "watch": "vite build --watch",
     "build": "vite build",
+    "build:lr-receipts": "pnpm --dir Modules/LrReceipts build",
     "dev:client": "vite --config vite.client.config.ts",
     "build:client": "vite build --config vite.client.config.ts",
     "preview:client": "vite preview --config vite.client.config.ts --port 4173 --strictPort",

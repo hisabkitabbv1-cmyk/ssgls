@@ -1,2 +1,2 @@
-
+@media print{body *{visibility:hidden}.print-trip,.print-trip *{visibility:visible}.print-trip{border:0;width:100%;position:absolute;inset:0 auto auto 0}}
 /*$vite$:1*/

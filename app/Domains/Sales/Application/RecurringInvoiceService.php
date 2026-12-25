@@ -12,6 +12,8 @@ use App\Domains\Sales\Events\RecurringInvoiceFailed;
 use App\Domains\Sales\Events\RecurringInvoiceGenerated;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\RecurringInvoice;
+use App\Platform\Audit\Application\AuditRecorder;
+use App\Platform\Audit\Application\AuditSnapshot;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
 use App\Support\Recurrence\Cadence;
@@ -33,6 +35,8 @@ class RecurringInvoiceService
         private readonly CustomFieldValueWriter $customFieldValueWriter,
         private readonly DocumentExchangeRateRecorder $exchangeRateRecorder,
         private readonly RecurrenceRunner $runner,
+        private readonly AuditRecorder $audit,
+        private readonly AuditSnapshot $auditSnapshots,
     ) {}
 
     /**
@@ -356,6 +360,13 @@ class RecurringInvoiceService
         ]);
 
         $recurringInvoice->last_error = null;
+
+        $this->audit->created(
+            $invoice,
+            $this->auditSnapshots->invoice($invoice),
+            ['recurring_invoice_id' => (int) $recurringInvoice->id],
+            source: 'recurring.scheduler',
+        );
 
         // Sent once the invoice is committed, so a rolled-back run mails nothing.
         if ($recurringInvoice->send_automatically) {

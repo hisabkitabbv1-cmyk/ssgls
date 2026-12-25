@@ -3,6 +3,7 @@
 namespace App\Domains\Sales\Policies;
 
 use App\Domains\Accounts\Models\User;
+use App\Domains\Sales\Contracts\TransportDocumentAccess;
 use App\Domains\Sales\Models\Invoice;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Silber\Bouncer\BouncerFacade;
@@ -23,19 +24,32 @@ class InvoicePolicy
 {
     use HandlesAuthorization;
 
+    public function __construct(private readonly TransportDocumentAccess $transport) {}
+
     public function viewAny(User $user): bool
     {
         return BouncerFacade::can('view-invoice', Invoice::class);
     }
 
+    public function viewAnyType(User $user, ?string $type = null): bool
+    {
+        return $this->transport->decide($user, 'view', type: $type) ?? $this->viewAny($user);
+    }
+
     public function view(User $user, Invoice $invoice): bool
     {
-        return BouncerFacade::can('view-invoice', $invoice) && $this->sameCompany($user, $invoice);
+        return ($this->transport->decide($user, 'view', $invoice) ?? BouncerFacade::can('view-invoice', $invoice))
+            && $this->sameCompany($user, $invoice);
     }
 
     public function create(User $user): bool
     {
         return BouncerFacade::can('create-invoice', Invoice::class);
+    }
+
+    public function createType(User $user, ?string $type = null): bool
+    {
+        return $this->transport->decide($user, 'create', type: $type) ?? $this->create($user);
     }
 
     /**
@@ -50,7 +64,7 @@ class InvoicePolicy
     public function update(User $user, Invoice $invoice): bool
     {
         return ! $invoice->isCreditNote()
-            && BouncerFacade::can('edit-invoice', $invoice)
+            && ($this->transport->decide($user, 'update', $invoice) ?? BouncerFacade::can('edit-invoice', $invoice))
             && $this->sameCompany($user, $invoice)
             && $invoice->allow_edit;
     }
@@ -82,7 +96,8 @@ class InvoicePolicy
      */
     public function send(User $user, Invoice $invoice)
     {
-        return BouncerFacade::can('send-invoice', $invoice) && $this->sameCompany($user, $invoice);
+        return ($this->transport->decide($user, 'send', $invoice) ?? BouncerFacade::can('send-invoice', $invoice))
+            && $this->sameCompany($user, $invoice);
     }
 
     /**
@@ -99,7 +114,8 @@ class InvoicePolicy
 
     private function mayRemove(User $user, Invoice $invoice): bool
     {
-        return BouncerFacade::can('delete-invoice', $invoice) && $this->sameCompany($user, $invoice);
+        return ($this->transport->decide($user, 'delete', $invoice) ?? BouncerFacade::can('delete-invoice', $invoice))
+            && $this->sameCompany($user, $invoice);
     }
 
     private function sameCompany(User $user, Invoice $invoice): bool

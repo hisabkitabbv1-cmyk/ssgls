@@ -1,4 +1,5 @@
 import '../css/module.css'
+import { messages } from './messages'
 import { registerDispatchBoard } from './registrations/dispatch-board'
 
 /**
@@ -8,5 +9,6 @@ import { registerDispatchBoard } from './registrations/dispatch-board'
  * receipt form screens follow later (see MODULE-MIGRATION-TASKS.md Phase 5).
  */
 window.InvoiceShelf.booting((_app, _router, extensions) => {
+  extensions.addMessages({ en: messages })
   registerDispatchBoard(extensions)
 })

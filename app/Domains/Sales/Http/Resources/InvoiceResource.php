@@ -7,6 +7,7 @@ use App\Domains\Accounts\Http\Resources\UserResource;
 use App\Domains\Contacts\Http\Resources\CustomerResource;
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
+use App\Domains\Sales\Contracts\TransportDocumentAccess;
 use App\Domains\Taxation\Http\Resources\TaxResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -45,7 +46,7 @@ class InvoiceResource extends JsonResource
         $invoice = $this->resource;
         $creditNotesLoaded = $invoice->relationLoaded('creditNotes');
 
-        return [
+        $data = [
             'id' => $invoice->id,
             'invoice_date' => $invoice->invoice_date,
             'due_date' => $invoice->due_date,
@@ -141,7 +142,7 @@ class InvoiceResource extends JsonResource
 
             'items' => $this->when(
                 $invoice->items()->exists(),
-                fn () => InvoiceItemResource::collection($invoice->items)
+                fn () => $this->lineItems()
             ),
             'customer' => $this->when(
                 $invoice->customer()->exists(),
@@ -174,6 +175,53 @@ class InvoiceResource extends JsonResource
                 fn () => new CurrencyResource($invoice->currency)
             ),
         ];
+
+        return $this->filterTransportFinancials($data, $request);
+    }
+
+    private function lineItems()
+    {
+        $this->resource->items->each->setRelation('invoice', $this->resource);
+
+        return InvoiceItemResource::collection($this->resource->items);
+    }
+
+    private function filterTransportFinancials(array $data, Request $request): array
+    {
+        $user = $request->user();
+        if ($user === null) {
+            return $data;
+        }
+
+        $visibility = app(TransportDocumentAccess::class)->financialVisibility($user, $this->resource);
+        if ($visibility === null) {
+            return $data;
+        }
+
+        $allowed = $this->resource->type === $this->resource::TYPE_LORRY_RECEIPT
+            ? $visibility['costs']
+            : $visibility['revenue'];
+        if ($allowed) {
+            return $data;
+        }
+
+        foreach ([
+            'discount', 'discount_val', 'sub_total', 'total', 'tax', 'due_amount',
+            'exchange_rate', 'base_discount_val', 'base_sub_total', 'base_total',
+            'base_tax', 'base_due_amount', 'invoice_pdf_url', 'payment_link',
+            'credit_notes', 'credited_total', 'payment_allocations', 'taxes',
+        ] as $field) {
+            unset($data[$field]);
+        }
+
+        foreach (array_keys($data) as $field) {
+            if (str_starts_with($field, 'tr_')
+                && preg_match('/amount|charge|rate|freight|hamali|fov|collection|hire|advance|balance|detention|deduction|payable/', $field)) {
+                unset($data[$field]);
+            }
+        }
+
+        return $data;
     }
 
     /**

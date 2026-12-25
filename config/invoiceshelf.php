@@ -559,8 +559,8 @@ return [
             'icon' => 'DocumentDuplicateIcon',
             'name' => 'Invoice Receipts',
             'owner_only' => false,
-            'ability' => 'view-invoice',
-            'model' => Invoice::class,
+            'ability' => 'lr-receipts:view-invoice-receipts',
+            'model' => null,
         ],
         // Hisabkitabb feature v1 changes — LR Receipts entry; the document
         // kind is served by the invoices feature behind its own route.
@@ -573,8 +573,8 @@ return [
             'icon' => 'TruckIcon',
             'name' => 'LR Receipts',
             'owner_only' => false,
-            'ability' => 'view-invoice',
-            'model' => Invoice::class,
+            'ability' => 'lr-receipts:view-lr-receipts',
+            'model' => null,
         ],
         // Hisabkitabb feature v1 changes — Lorry Receipts (challans) entry.
         [
@@ -586,8 +586,8 @@ return [
             'icon' => 'ClipboardDocumentListIcon',
             'name' => 'Lorry Receipts',
             'owner_only' => false,
-            'ability' => 'view-invoice',
-            'model' => Invoice::class,
+            'ability' => 'lr-receipts:view-lorry-receipts',
+            'model' => null,
         ],
         [
             'title' => 'navigation.payments',

@@ -5,22 +5,25 @@ namespace Tests\Feature\Customer;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Sales\Models\Invoice;
+use App\Platform\Audit\Models\AuditEvent;
 use App\Providers\AppServiceProvider;
 use App\Support\Modules\ModuleSwitch;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Modules\LrReceipts\Application\LrPodService;
+use Modules\LrReceipts\Models\LrPodReview;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 use function Tests\enableLrReceiptsModule;
+use function Tests\migrateLrReceiptsSchema;
 
 beforeEach(function (): void {
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
+    migrateLrReceiptsSchema();
     enableLrReceiptsModule();
     (new AppServiceProvider(app()))->addMenus();
 
@@ -126,20 +129,6 @@ test('transport invoice pages expose only invoice receipts', function (): void {
 });
 
 test('transport LR pages expose all of the signed-in customers LR receipts including drafts', function (): void {
-    Schema::table('invoices', function (Blueprint $table): void {
-        $table->unsignedInteger('consignee_customer_id')->nullable();
-        $table->string('tr_eway_bill_no')->nullable();
-        $table->string('tr_truck_no')->nullable();
-        $table->string('tr_from_name')->nullable();
-        $table->string('tr_to_name')->nullable();
-        $table->string('tr_delivery_at')->nullable();
-        $table->string('tr_description_goods')->nullable();
-        $table->string('tr_party_invoice_no')->nullable();
-        $table->string('tr_consignor_gst')->nullable();
-        $table->string('tr_consignee_gst')->nullable();
-        $table->string('tr_consignee')->nullable();
-    });
-
     $this->customer->update(['name' => 'Selected Consignor']);
     $consignee = Customer::factory()->create([
         'company_id' => $this->customer->company_id,
@@ -207,16 +196,44 @@ test('customer POD upload uses the company POD collection and stays customer sco
 
     postJson("{$base}/pod", ['file' => UploadedFile::fake()->image('delivery.jpg')])
         ->assertCreated()
-        ->assertJsonPath('data.name', 'delivery.jpg');
+        ->assertJsonPath('data.name', 'delivery.jpg')
+        ->assertJsonPath('data.status', 'PENDING');
 
     $media = $lr->fresh()->getMedia('proof_of_delivery')->sole();
-    expect($media->collection_name)->toBe('proof_of_delivery');
+    expect($media->collection_name)->toBe('proof_of_delivery')
+        ->and(AuditEvent::query()->where('subject_id', $lr->id)->where('action', 'pod_submitted')->value('actor_type'))->toBe('customer');
 
     getJson("{$base}/pod/{$media->id}")->assertOk();
     getJson("api/v1/{$this->customer->company->slug}/customer/lr-receipts/{$lr->id}")
         ->assertOk()
+        ->assertJsonPath('data.has_pod', false)
+        ->assertJsonPath('data.has_pending_pod', true)
+        ->assertJsonPath('data.pod_files.0.id', $media->id)
+        ->assertJsonPath('data.pod_files.0.status', 'PENDING');
+
+    app(LrPodService::class)->review($lr->fresh(), $media->id, 'APPROVED', 1, null);
+    expect(AuditEvent::query()->where('subject_id', $lr->id)->where('action', 'pod_approved')->exists())->toBeTrue();
+
+    getJson("api/v1/{$this->customer->company->slug}/customer/lr-receipts/{$lr->id}")
+        ->assertOk()
         ->assertJsonPath('data.has_pod', true)
-        ->assertJsonPath('data.pod_files.0.id', $media->id);
+        ->assertJsonPath('data.pod_files.0.status', 'APPROVED');
+
+    $replacement = postJson("{$base}/pod", ['file' => UploadedFile::fake()->image('replacement.jpg')])
+        ->assertCreated()
+        ->assertJsonPath('data.status', 'PENDING')
+        ->json('data');
+    expect($lr->fresh()->getMedia('proof_of_delivery')->sole()->id)->toBe($replacement['id'])
+        ->and(LrPodReview::query()->where('invoice_id', $lr->id)->count())->toBe(1)
+        ->and(LrPodReview::query()->where('invoice_id', $lr->id)->value('status'))->toBe('PENDING');
+    getJson("{$base}/pod/{$media->id}")->assertNotFound();
+    getJson("api/v1/{$this->customer->company->slug}/customer/lr-receipts/{$lr->id}")
+        ->assertOk()
+        ->assertJsonCount(1, 'data.pod_files')
+        ->assertJsonPath('data.pod_files.0.id', $replacement['id'])
+        ->assertJsonPath('data.has_pod', false)
+        ->assertJsonPath('data.has_pending_pod', true);
+    $media = $lr->fresh()->getMedia('proof_of_delivery')->sole();
 
     $otherCustomer = Customer::factory()->create(['company_id' => $this->customer->company_id]);
     Sanctum::actingAs($otherCustomer, ['*'], 'customer');

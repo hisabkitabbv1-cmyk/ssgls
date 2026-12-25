@@ -3,6 +3,7 @@
 namespace App\Domains\Sales\Http\Resources;
 
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
+use App\Domains\Sales\Contracts\TransportDocumentAccess;
 use App\Domains\Taxation\Http\Resources\TaxResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -24,7 +25,7 @@ class InvoiceItemResource extends JsonResource
     {
         $item = $this->resource;
 
-        return [
+        $data = [
             'id' => $item->id,
             'name' => $item->name,
             'description' => $item->description,
@@ -68,5 +69,33 @@ class InvoiceItemResource extends JsonResource
                 fn () => CustomFieldValueResource::collection($item->fields)
             ),
         ];
+
+        $invoice = $item->relationLoaded('invoice') ? $item->getRelation('invoice') : $item->invoice;
+        $user = $request->user();
+        if ($invoice === null || $user === null) {
+            return $data;
+        }
+
+        $visibility = app(TransportDocumentAccess::class)->financialVisibility($user, $invoice);
+        if ($visibility === null) {
+            return $data;
+        }
+
+        $allowed = $invoice->type === $invoice::TYPE_LORRY_RECEIPT
+            ? $visibility['costs']
+            : $visibility['revenue'];
+        if ($allowed) {
+            return $data;
+        }
+
+        foreach ([
+            'discount', 'discount_val', 'price', 'tax', 'total', 'base_price',
+            'exchange_rate', 'base_discount_val', 'base_tax', 'base_total',
+            'tr_rate', 'tr_lr_charge', 'tr_dd_charge', 'tr_other_charge', 'taxes',
+        ] as $field) {
+            unset($data[$field]);
+        }
+
+        return $data;
     }
 }

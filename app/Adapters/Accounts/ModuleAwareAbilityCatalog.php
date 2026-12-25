@@ -37,8 +37,18 @@ class ModuleAwareAbilityCatalog implements AbilityCatalog
             Registry::allAbilities(),
         );
 
+        $modulePresets = config('abilities.module_presets', []);
+
         return array_map(
-            static fn (array $entry): array => $entry + self::DEFAULTS,
+            static function (array $entry) use ($modulePresets): array {
+                $entry += self::DEFAULTS;
+                $entry['presets'] = array_values(array_unique([
+                    ...$entry['presets'],
+                    ...($modulePresets[$entry['ability']] ?? []),
+                ]));
+
+                return $entry;
+            },
             array_values($entries),
         );
     }

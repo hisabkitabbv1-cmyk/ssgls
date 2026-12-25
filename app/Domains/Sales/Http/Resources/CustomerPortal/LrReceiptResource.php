@@ -3,6 +3,7 @@
 namespace App\Domains\Sales\Http\Resources\CustomerPortal;
 
 use Illuminate\Http\Request;
+use Modules\LrReceipts\Application\LrPodService;
 
 /**
  * An LR receipt with its customer-facing transport route. The financial and
@@ -17,7 +18,7 @@ class LrReceiptResource extends InvoiceResource
     public function toArray($request): array
     {
         $receipt = $this->resource;
-        $podFiles = $receipt->getMedia('proof_of_delivery');
+        $podFiles = collect(app(LrPodService::class)->files($receipt));
 
         return array_merge(parent::toArray($request), [
             'tr_truck_no' => $receipt->tr_truck_no,
@@ -27,11 +28,11 @@ class LrReceiptResource extends InvoiceResource
             'tr_consignee' => $this->uppercase($receipt->consigneeCustomer?->name ?: $receipt->tr_consignee),
             'tr_eway_bill_no' => $receipt->tr_eway_bill_no,
             'tr_delivery_at' => $receipt->tr_delivery_at,
-            'has_pod' => $podFiles->isNotEmpty(),
-            'pod_files' => $podFiles->map(fn ($media): array => [
-                'id' => $media->id,
-                'name' => $media->file_name,
-                'url' => "/api/v1/{$receipt->company->slug}/customer/lr-receipts/{$receipt->id}/pod/{$media->id}",
+            'has_pod' => $podFiles->contains(fn (array $file): bool => $file['status'] === 'APPROVED'),
+            'has_pending_pod' => $podFiles->contains(fn (array $file): bool => $file['status'] === 'PENDING'),
+            'pod_files' => $podFiles->map(fn (array $file): array => [
+                ...$file,
+                'url' => "/api/v1/{$receipt->company->slug}/customer/lr-receipts/{$receipt->id}/pod/{$file['id']}",
             ])->values(),
         ]);
     }

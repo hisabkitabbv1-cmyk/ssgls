@@ -1,6 +1,6 @@
 import type { InvoiceShelfExtensionApi } from '@invoiceshelf/modules/frontend'
 import { board } from '@/api/lr-dispatch'
-import LrDispatchBoardPage from '@/pages/LrDispatchBoardPage.vue'
+import LrControlTowerPage from '@/pages/LrControlTowerPage.vue'
 import { injectedPage } from '@/support/page'
 
 /**
@@ -15,7 +15,7 @@ export function registerDispatchBoard(extensions: InvoiceShelfExtensionApi): voi
     id: 'dispatch-board',
     module: 'lr-receipts',
     path: 'dispatch-board',
-    component: injectedPage(extensions, LrDispatchBoardPage),
+    component: injectedPage(extensions, LrControlTowerPage),
     meta: {
       ability: 'lr-receipts:view-dispatch-board',
       title: 'lr_dispatch.title',

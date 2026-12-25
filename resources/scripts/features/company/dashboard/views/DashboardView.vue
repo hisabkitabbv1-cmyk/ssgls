@@ -59,13 +59,13 @@ const counts = computed<Count[]>(() => {
   if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && !lrReceiptsEnabled()) {
     list.push({ key: 'invoices', to: '/admin/invoices', value: stats.totalInvoiceCount, label: t('dashboard.counts.invoices', stats.totalInvoiceCount) })
   }
-  if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && lrReceiptsEnabled()) {
+  if (userStore.hasAbilities('lr-receipts:view-invoice-receipts') && lrReceiptsEnabled()) {
     list.push({ key: 'invoice_receipts', to: '/admin/invoice-receipts', value: stats.totalInvoiceReceiptCount, label: t('dashboard.counts.invoice_receipts', stats.totalInvoiceReceiptCount) })
   }
-  if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && lrReceiptsEnabled()) {
+  if (userStore.hasAbilities('lr-receipts:view-lr-receipts') && lrReceiptsEnabled()) {
     list.push({ key: 'lr_receipts', to: '/admin/lr-receipts', value: stats.totalLrReceiptCount, label: t('dashboard.counts.lr_receipts', stats.totalLrReceiptCount) })
   }
-  if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE) && lrReceiptsEnabled()) {
+  if (userStore.hasAbilities('lr-receipts:view-lorry-receipts') && lrReceiptsEnabled()) {
     list.push({ key: 'lorry_receipts', to: '/admin/lorry-receipts', value: stats.totalLorryReceiptCount, label: t('dashboard.counts.lorry_receipts', stats.totalLorryReceiptCount) })
   }
   if (userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE) && !lrReceiptsEnabled()) {

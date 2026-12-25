@@ -7,7 +7,9 @@ use App\Platform\Http\Controller;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use InvoiceShelf\Modules\Registry;
 use Modules\LrReceipts\Application\LrLinkService;
+use Modules\LrReceipts\Support\Abilities;
 
 /**
  * Backs the invoice receipt line's LR number box and the lorry receipt's LR
@@ -25,6 +27,8 @@ class ConsignmentLookupController extends Controller
 
     public function lookup(Request $request): JsonResponse
     {
+        $this->authorize(Registry::abilityId(Abilities::SLUG, Abilities::VIEW_LR_RECEIPTS));
+
         $number = trim((string) $request->query('number', ''));
 
         if ($number === '') {
@@ -71,25 +75,31 @@ class ConsignmentLookupController extends Controller
             ? $otherHeaderParts->sum(fn ($v) => (int) $v)
             : null;
 
+        $data = [[
+            'lr_invoice_id' => $lr->id,
+            'tr_consignment_number' => $lr->invoice_number,
+            'customer_id' => $lr->customer_id,
+            'consignee_customer_id' => $lr->consignee_customer_id,
+            'tr_gst_payable_by' => $lr->tr_gst_payable_by,
+            'tr_consignment_date' => $consignmentDate,
+            'tr_party_inv_no' => $line?->tr_party_inv_no ?: ($lr->tr_party_invoice_no ?: null),
+            'tr_from_name' => $line?->tr_from_name ?: ($lr->tr_from_name ?: ($lr->tr_from_code ?: null)),
+            'tr_to_name' => $line?->tr_to_name ?: ($lr->tr_to_name ?: ($lr->tr_to_code ?: null)),
+            'tr_truck_no' => $line?->tr_truck_no ?: ($lr->tr_truck_no ?: null),
+            'tr_pkg' => $line?->tr_pkg ?: ($pkgSummary !== '' ? $pkgSummary : null),
+            'tr_pkg_weight' => $line?->tr_pkg_weight ?: ($lr->tr_charged_weight ?: ($lr->tr_actual_weight ?: null)),
+            'tr_rate' => $line?->tr_rate ?? ($lr->tr_basic_freight !== null ? (int) $lr->tr_basic_freight : null),
+            'tr_lr_charge' => $line?->tr_lr_charge ?? ($lr->tr_docket_charge !== null ? (int) $lr->tr_docket_charge : null),
+            'tr_dd_charge' => $line?->tr_dd_charge ?? ($lr->tr_door_delivery !== null ? (int) $lr->tr_door_delivery : null),
+            'tr_other_charge' => $line?->tr_other_charge ?? $headerOtherCharge,
+        ]];
+
+        if (! $request->user()->can(Registry::abilityId(Abilities::SLUG, Abilities::VIEW_TRANSPORT_REVENUE))) {
+            unset($data[0]['tr_rate'], $data[0]['tr_lr_charge'], $data[0]['tr_dd_charge'], $data[0]['tr_other_charge']);
+        }
+
         return response()->json([
-            'data' => [[
-                'lr_invoice_id' => $lr->id,
-                'tr_consignment_number' => $lr->invoice_number,
-                'customer_id' => $lr->customer_id,
-                'consignee_customer_id' => $lr->consignee_customer_id,
-                'tr_gst_payable_by' => $lr->tr_gst_payable_by,
-                'tr_consignment_date' => $consignmentDate,
-                'tr_party_inv_no' => $line?->tr_party_inv_no ?: ($lr->tr_party_invoice_no ?: null),
-                'tr_from_name' => $line?->tr_from_name ?: ($lr->tr_from_name ?: ($lr->tr_from_code ?: null)),
-                'tr_to_name' => $line?->tr_to_name ?: ($lr->tr_to_name ?: ($lr->tr_to_code ?: null)),
-                'tr_truck_no' => $line?->tr_truck_no ?: ($lr->tr_truck_no ?: null),
-                'tr_pkg' => $line?->tr_pkg ?: ($pkgSummary !== '' ? $pkgSummary : null),
-                'tr_pkg_weight' => $line?->tr_pkg_weight ?: ($lr->tr_charged_weight ?: ($lr->tr_actual_weight ?: null)),
-                'tr_rate' => $line?->tr_rate ?? ($lr->tr_basic_freight !== null ? (int) $lr->tr_basic_freight : null),
-                'tr_lr_charge' => $line?->tr_lr_charge ?? ($lr->tr_docket_charge !== null ? (int) $lr->tr_docket_charge : null),
-                'tr_dd_charge' => $line?->tr_dd_charge ?? ($lr->tr_door_delivery !== null ? (int) $lr->tr_door_delivery : null),
-                'tr_other_charge' => $line?->tr_other_charge ?? $headerOtherCharge,
-            ]],
+            'data' => $data,
             'status' => $billedOn ? 'billed' : 'found',
             'billed_on' => $billedOn,
             'on_lorry' => $onLorry,

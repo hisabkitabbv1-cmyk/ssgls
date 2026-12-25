@@ -1,4 +1,5 @@
 <?php
+
 // HisabKitab feature — this file carries HisabKitab changes.
 
 use App\Domains\Accounts\Models\User;
@@ -10,6 +11,8 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\get;
+use function Tests\enableLrReceiptsModule;
+use function Tests\migrateLrReceiptsSchema;
 
 /**
  * What the reports put on the page, asserted through ?preview=true so the
@@ -17,6 +20,9 @@ use function Pest\Laravel\get;
  * they share is covered in tests/Unit/PdfStockTemplatePageSetupTest.php.
  */
 beforeEach(function () {
+    migrateLrReceiptsSchema();
+    enableLrReceiptsModule();
+
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 

@@ -14,11 +14,14 @@ use App\Domains\Purchases\Events\RecurringCostGenerated;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Purchases\Models\Expense;
 use App\Domains\Purchases\Models\RecurringCost;
+use App\Domains\Receivables\Events\PaymentChanged;
 use App\Domains\Receivables\Events\PaymentRecorded;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Sales\Events\EstimateAnswered;
 use App\Domains\Sales\Events\EstimateViewed;
 use App\Domains\Sales\Events\InvoiceBecameOverdue;
+use App\Domains\Sales\Events\InvoiceChanged;
+use App\Domains\Sales\Events\InvoiceCreated;
 use App\Domains\Sales\Events\InvoicePaid;
 use App\Domains\Sales\Events\InvoiceReminderSent;
 use App\Domains\Sales\Events\InvoiceViewed;
@@ -57,7 +60,10 @@ class NotifyStaff
         RecurringCostGenerated::class => 'recurringCostGenerated',
         RecurringCostFailed::class => 'recurringCostFailed',
         EstimateAnswered::class => 'estimateAnswered',
+        InvoiceCreated::class => 'invoiceCreated',
+        InvoiceChanged::class => 'invoiceChanged',
         PaymentRecorded::class => 'paymentRecorded',
+        PaymentChanged::class => 'paymentChanged',
         InvoicePaid::class => 'invoicePaid',
         InvoiceBecameOverdue::class => 'invoiceBecameOverdue',
         BillDueSoon::class => 'billDueSoon',
@@ -105,7 +111,7 @@ class NotifyStaff
             companyId: $event->companyId,
             subject: $invoice,
             params: ['customer' => (string) $invoice->customer?->name, 'number' => (string) $invoice->invoice_number],
-            url: "/admin/invoices/{$invoice->id}/view",
+            url: $this->documentUrl($invoice),
         ));
     }
 
@@ -240,6 +246,38 @@ class NotifyStaff
         ));
     }
 
+    public function invoiceCreated(InvoiceCreated $event): void
+    {
+        $this->documentActivity('document_created', $event->invoiceId, $event->companyId, $event->actorId);
+    }
+
+    public function invoiceChanged(InvoiceChanged $event): void
+    {
+        $this->documentActivity('document_changed', $event->invoiceId, $event->companyId, $event->actorId);
+    }
+
+    public function paymentChanged(PaymentChanged $event): void
+    {
+        $payment = Payment::query()->with(['customer', 'currency'])->find($event->paymentId);
+
+        if ($payment === null) {
+            return;
+        }
+
+        $actor = $this->creator($event->actorId);
+        $this->center->send(new NotificationMessage(
+            type: 'payment_changed',
+            companyId: $event->companyId,
+            subject: $payment,
+            params: [
+                'customer' => (string) $payment->customer?->name,
+                'number' => (string) $payment->payment_number,
+                'member' => (string) $actor?->name,
+            ],
+            url: "/admin/payments/{$payment->id}/view",
+        ), except: $actor ? [(int) $actor->id] : []);
+    }
+
     /**
      * Whoever recorded it is not told about their own work.
      */
@@ -252,6 +290,14 @@ class NotifyStaff
         }
 
         $actor = $event->actorId ? User::query()->find($event->actorId) : null;
+        $paidInvoices = $payment->allocations()->with('invoice')->get()
+            ->pluck('invoice')
+            ->filter(fn (?Invoice $invoice): bool => $invoice?->paid_status === Invoice::STATUS_PAID)
+            ->pluck('invoice_number')
+            ->filter()
+            ->unique()
+            ->values();
+        $variant = ($actor ? 'recorded' : 'online').($paidInvoices->isNotEmpty() ? '_paid' : '');
 
         $this->center->send(new NotificationMessage(
             type: 'payment_received',
@@ -262,14 +308,21 @@ class NotifyStaff
                 'number' => (string) $payment->payment_number,
                 'amount' => $this->money($payment->amount, $payment->currency),
                 'member' => (string) $actor?->name,
+                'paid_invoices' => $paidInvoices->implode(', '),
             ],
-            variant: $actor ? 'recorded' : 'online',
+            variant: $variant,
             url: "/admin/payments/{$payment->id}/view",
         ), except: $actor ? [(int) $actor->id] : []);
     }
 
     public function invoicePaid(InvoicePaid $event): void
     {
+        // PaymentReceived already carries the paid invoice numbers, so one
+        // payment must not ring the same people twice.
+        if ($event->sourcePaymentId !== null) {
+            return;
+        }
+
         $invoice = Invoice::query()->with(['customer', 'currency'])->find($event->invoiceId);
 
         if ($invoice === null) {
@@ -285,8 +338,8 @@ class NotifyStaff
                 'number' => (string) $invoice->invoice_number,
                 'amount' => $this->money($invoice->total, $invoice->currency),
             ],
-            url: "/admin/invoices/{$invoice->id}/view",
-        ));
+            url: $this->documentUrl($invoice),
+        ), except: $event->actorId ? [$event->actorId] : []);
     }
 
     public function invoiceBecameOverdue(InvoiceBecameOverdue $event): void
@@ -307,7 +360,7 @@ class NotifyStaff
                 'amount' => $this->money($invoice->due_amount, $invoice->currency),
                 'date' => (string) $invoice->formattedDueDate,
             ],
-            url: "/admin/invoices/{$invoice->id}/view",
+            url: $this->documentUrl($invoice),
         ));
     }
 
@@ -328,7 +381,7 @@ class NotifyStaff
                 'number' => (string) $invoice->invoice_number,
                 'amount' => $this->money($invoice->due_amount, $invoice->currency),
             ],
-            url: "/admin/invoices/{$invoice->id}/view",
+            url: $this->documentUrl($invoice),
         ));
     }
 
@@ -452,6 +505,42 @@ class NotifyStaff
             ],
             url: "/admin/bills/{$bill->id}/view",
         ));
+    }
+
+    private function documentActivity(string $type, int $invoiceId, int $companyId, ?int $actorId): void
+    {
+        $invoice = Invoice::query()->with('customer')->find($invoiceId);
+
+        if ($invoice === null) {
+            return;
+        }
+
+        $actor = $this->creator($actorId);
+        $this->center->send(new NotificationMessage(
+            type: $type,
+            companyId: $companyId,
+            subject: $invoice,
+            params: [
+                'document' => 'inbox.documents.'.strtolower((string) $invoice->type),
+                'number' => (string) $invoice->invoice_number,
+                'customer' => (string) $invoice->customer?->name,
+                'member' => (string) $actor?->name,
+            ],
+            translate: ['document'],
+            url: $this->documentUrl($invoice),
+        ), except: $actor ? [(int) $actor->id] : []);
+    }
+
+    private function documentUrl(Invoice $invoice): string
+    {
+        $section = match ($invoice->type) {
+            Invoice::TYPE_INVOICE_RECEIPT => 'invoice-receipts',
+            Invoice::TYPE_LR_RECEIPT => 'lr-receipts',
+            Invoice::TYPE_LORRY_RECEIPT => 'lorry-receipts',
+            default => 'invoices',
+        };
+
+        return "/admin/{$section}/{$invoice->id}/view";
     }
 
     /**

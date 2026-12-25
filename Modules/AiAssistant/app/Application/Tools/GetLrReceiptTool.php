@@ -39,7 +39,7 @@ final class GetLrReceiptTool extends AiTool
 
     public function requiredAbility(): ?array
     {
-        return ['view-invoice', 'invoice'];
+        return ['lr-receipts:view-transport-revenue', null];
     }
 
     public function execute(array $arguments, int $companyId, int $userId): mixed

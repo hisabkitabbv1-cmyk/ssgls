@@ -43,16 +43,35 @@ final class ModuleRegistration
      */
     private static function registerAbilities(): void
     {
-        $viewReceipts = Registry::abilityId(Abilities::SLUG, Abilities::VIEW_RECEIPTS);
+        $id = fn (string $ability): string => Registry::abilityId(Abilities::SLUG, $ability);
+        $documents = [
+            ['lr', 'LR receipts', Abilities::VIEW_LR_RECEIPTS, Abilities::CREATE_LR_RECEIPTS, Abilities::EDIT_LR_RECEIPTS, Abilities::DELETE_LR_RECEIPTS],
+            ['invoice', 'Invoice Receipts', Abilities::VIEW_INVOICE_RECEIPTS, Abilities::CREATE_INVOICE_RECEIPTS, Abilities::EDIT_INVOICE_RECEIPTS, Abilities::DELETE_INVOICE_RECEIPTS],
+            ['lorry', 'Lorry Receipts', Abilities::VIEW_LORRY_RECEIPTS, Abilities::CREATE_LORRY_RECEIPTS, Abilities::EDIT_LORRY_RECEIPTS, Abilities::DELETE_LORRY_RECEIPTS],
+        ];
+        $abilities = [];
+
+        foreach ($documents as [, $label, $view, $create, $edit, $delete]) {
+            $abilities[] = [$view, 'View '.$label, []];
+            $abilities[] = [$create, 'Create '.$label, [$id($view), $id(Abilities::VIEW_PARTY_PROFILES), ...Abilities::HOST_SUPPORTING_DEPENDENCIES]];
+            $abilities[] = [$edit, 'Edit '.$label, [$id($view), $id(Abilities::VIEW_PARTY_PROFILES), ...Abilities::HOST_SUPPORTING_DEPENDENCIES]];
+            $abilities[] = [$delete, 'Delete '.$label, [$id($view)]];
+        }
 
         $abilities = [
-            [Abilities::VIEW_RECEIPTS, 'View receipts', [Abilities::HOST_VIEW_INVOICE]],
-            [Abilities::CREATE_RECEIPTS, 'Create receipts', [$viewReceipts, Abilities::HOST_CREATE_INVOICE]],
-            [Abilities::EDIT_RECEIPTS, 'Edit receipts', [$viewReceipts, Abilities::HOST_EDIT_INVOICE]],
-            [Abilities::DELETE_RECEIPTS, 'Delete receipts', [$viewReceipts]],
-            [Abilities::MANAGE_PARTY_PROFILES, 'Manage lorry party profiles', [$viewReceipts]],
-            [Abilities::VIEW_DISPATCH_BOARD, 'View dispatch board', []],
-            [Abilities::MANAGE_DISPATCH, 'Manage LR dispatch', [Registry::abilityId(Abilities::SLUG, Abilities::VIEW_DISPATCH_BOARD)]],
+            ...$abilities,
+            [Abilities::SEND_LR_RECEIPTS, 'Send LR receipts', [$id(Abilities::VIEW_LR_RECEIPTS)]],
+            [Abilities::VIEW_PARTY_PROFILES, 'View lorry party profiles', []],
+            [Abilities::MANAGE_PARTY_PROFILES, 'Manage lorry party profiles', [$id(Abilities::VIEW_PARTY_PROFILES)]],
+            [Abilities::VIEW_DISPATCH_BOARD, 'View dispatch board', [$id(Abilities::VIEW_LR_RECEIPTS)]],
+            [Abilities::MANAGE_DISPATCH, 'Manage LR dispatch', [$id(Abilities::VIEW_DISPATCH_BOARD)]],
+            [Abilities::MANAGE_POD, 'Manage proof of delivery', [$id(Abilities::VIEW_LR_RECEIPTS)]],
+            [Abilities::REVIEW_POD, 'Review proof of delivery', [$id(Abilities::VIEW_LR_RECEIPTS)]],
+            [Abilities::VIEW_TRANSPORT_REVENUE, 'View Transport revenue', [$id(Abilities::VIEW_LR_RECEIPTS), $id(Abilities::VIEW_INVOICE_RECEIPTS)]],
+            [Abilities::VIEW_TRANSPORT_COSTS, 'View Transport costs', [$id(Abilities::VIEW_LORRY_RECEIPTS)]],
+            [Abilities::VIEW_TRANSPORT_PROFITABILITY, 'View Transport profitability', [$id(Abilities::VIEW_TRANSPORT_REVENUE), $id(Abilities::VIEW_TRANSPORT_COSTS)]],
+            [Abilities::VIEW_TRANSPORT_TRACKING, 'View Transport tracking', [$id(Abilities::VIEW_DISPATCH_BOARD), $id(Abilities::VIEW_LORRY_RECEIPTS)]],
+            [Abilities::MANAGE_TRANSPORT_TRACKING, 'Manage Transport tracking', [$id(Abilities::VIEW_TRANSPORT_TRACKING)]],
         ];
 
         foreach ($abilities as [$ability, $name, $dependsOn]) {

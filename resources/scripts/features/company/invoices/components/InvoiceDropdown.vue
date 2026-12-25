@@ -266,7 +266,7 @@ const editPath = computed<string>(
 )
 
 const relatedDocumentsPath = computed<string>(
-  () => `/admin/lr-receipts/${props.row.id}/related-documents`,
+  () => `/admin/modules/lr-receipts/dispatch-board/${props.row.id}/related-documents`,
 )
 
 const viewPath = computed<string>(

@@ -2,13 +2,14 @@
   <div v-if="invoiceData" class="flex min-h-full">
 
     <BasePage class="min-w-0">
-      <BaseLrReturnBanner />
       <BasePageHeader :help="$t(invoiceData?.type === 'CREDIT_NOTE' ? 'page_help.credit_notes' : (isReceiptMode ? receiptGroup + '.page_help' : 'page_help.invoices'))" :title="pageTitle">
-        <BaseBreadcrumb>
+        <BaseLrReturnBreadcrumb :title="pageTitle">
+          <BaseBreadcrumb>
           <!-- Hisabkitabb feature v1 changes — receipt breadcrumbs. -->
           <BaseBreadcrumbItem v-if="isReceiptMode" :title="$t(receiptGroup + '.title')" :to="receiptBasePath" />
           <BaseBreadcrumbItem v-else :title="$t('invoices.invoice', 2)" to="/admin/invoices" />
-        </BaseBreadcrumb>
+          </BaseBreadcrumb>
+        </BaseLrReturnBreadcrumb>
 
         <div class="flex flex-wrap items-center gap-1.5 mt-2">
           <BaseInvoiceStatusBadge :status="invoiceData.status">
@@ -79,10 +80,10 @@
 
       <!-- What the document says, without opening it -->
       <BaseStatStrip :columns="5">
-        <BaseStat :label="$t('dashboard.recent_invoices_card.amount_due')" emphasis>
+        <BaseStat v-if="!isReceiptMode || invoiceData.invoice_pdf_url" :label="$t('dashboard.recent_invoices_card.amount_due')" emphasis>
           <BaseFormatMoney :amount="invoiceData.due_amount" :currency="documentCurrency" />
         </BaseStat>
-        <BaseStat :label="$t('invoices.total')">
+        <BaseStat v-if="!isReceiptMode || invoiceData.invoice_pdf_url" :label="$t('invoices.total')">
           <BaseFormatMoney :amount="invoiceData.total" :currency="documentCurrency" />
         </BaseStat>
         <BaseStat :label="$t(isReceiptMode ? (isLorryReceipt ? 'lorry_receipts.party' : receiptGroup + '.consignor') : 'invoices.customer')">
@@ -111,18 +112,21 @@
         </BaseStat>
       </BaseStatStrip>
 
-      <!-- Hisabkitabb feature v1 changes — the LR's chain at a glance: billed
-           party, invoice, lorry, owner bill and POD, above the transport details. -->
+      <!-- Keep POD management on the LR itself; the full document chain stays
+           on Dispatch Board → Related Documents. Both use the same LR files. -->
       <LrChainSummary
         v-if="receiptType === 'LR_RECEIPT' && invoiceData?.id"
-        class="mt-4"
+        class="mt-4 block"
         :invoice-id="invoiceData.id"
         :currency="documentCurrency ?? undefined"
+        :can-edit="canManagePod"
+        :can-review="canReviewPod"
+        pod-only
       />
 
-      <!-- Hisabkitabb feature v1 changes — LR and invoice receipt transport
-           details. -->
-      <BaseCard v-if="isReceiptMode && !isLorryReceipt" class="mt-4">
+      <!-- Hisabkitabb feature v1 changes — transport details belong to the LR;
+           invoice receipts keep their details on the consignment lines. -->
+      <BaseCard v-if="receiptType === 'LR_RECEIPT'" class="mt-4">
         <h2 class="mb-4 font-semibold text-section text-heading">
           {{ $t(receiptGroup + '.transport_details') }}
         </h2>
@@ -148,8 +152,7 @@
             <dt class="text-subtle">{{ $t(receiptGroup + '.to_station') }}</dt>
             <dd class="mt-1 font-medium text-heading">{{ consignmentText('tr_to_name') }}</dd>
           </div>
-          <!-- The invoice receipt form does not ask for these two, so they are hidden there. -->
-          <div v-if="!isInvoiceReceipt">
+          <div>
             <dt class="text-subtle">{{ $t(receiptGroup + '.mode_of_payment') }}</dt>
             <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_mode_of_payment || '-' }}</dd>
           </div>
@@ -157,7 +160,7 @@
             <dt class="text-subtle">{{ $t(receiptGroup + '.gst_payable_by') }}</dt>
             <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_gst_payable_by || '-' }}</dd>
           </div>
-          <div v-if="!isInvoiceReceipt">
+          <div>
             <dt class="text-subtle">{{ $t(receiptGroup + '.description_goods') }}</dt>
             <dd class="mt-1 font-medium text-heading">{{ invoiceData.tr_description_goods || '-' }}</dd>
           </div>
@@ -168,10 +171,9 @@
           <div>
             <dt class="text-subtle">{{ $t(receiptGroup + '.net_amount') }}</dt>
             <dd class="mt-1 font-medium text-heading">
-              <!-- An invoice receipt's net amount is its total; LR receipts keep their own figure. -->
               <BaseFormatMoney
-                v-if="isInvoiceReceipt ? invoiceData.total !== null : invoiceData.tr_net_amount !== null && invoiceData.tr_net_amount !== undefined"
-                :amount="isInvoiceReceipt ? invoiceData.total : invoiceData.tr_net_amount"
+                v-if="invoiceData.tr_net_amount !== null && invoiceData.tr_net_amount !== undefined"
+                :amount="invoiceData.tr_net_amount"
                 :currency="documentCurrency"
               />
               <span v-else>-</span>
@@ -354,6 +356,11 @@
 
       <ExtensionSlot name="entity" entity="invoice" area="panels" :context="extensionContext" />
 
+      <AuditTimeline
+        v-if="invoiceData?.id && (!isReceiptMode || invoiceData.invoice_pdf_url)"
+        :endpoint="`/api/v1/invoices/${invoiceData.id}/audit-events`"
+      />
+
       <BasePdfPreview
         ref="pdfPreview"
         :src="shareableLink"
@@ -387,7 +394,7 @@
           {{ $t('invoices.record_payment') }}
         </BaseButton>
         <ExtensionSlot name="entity" entity="invoice" area="actions:detail" :context="extensionContext" />
-        <BaseButton variant="white" class="flex-1" @click="openPdf">
+        <BaseButton v-if="!isReceiptMode || invoiceData.invoice_pdf_url" variant="white" class="flex-1" @click="openPdf">
           <template #left="slotProps">
             <BaseIcon name="ArrowUpOnSquareIcon" :class="slotProps.class" />
           </template>
@@ -472,6 +479,7 @@ import CreditNoteModal from '../components/CreditNoteModal.vue'
 import RecordListPane from '@/scripts/components/layout/RecordListPane.vue'
 import RecordListItem from '@/scripts/components/layout/RecordListItem.vue'
 import BasePdfPreview from '@/scripts/components/base/BasePdfPreview.vue'
+import AuditTimeline from '@/scripts/components/AuditTimeline.vue'
 import { useBreakpoints } from '@/scripts/composables/use-breakpoints'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'
@@ -516,24 +524,36 @@ const modalStore = useModalStore()
 const { t } = useI18n()
 const route = useRoute()
 
+function receiptAbility(action: 'create' | 'edit' | 'view' | 'delete' | 'send'): string | null {
+  if (!receiptType.value) return null
+  const prefix = receiptType.value === 'INVOICE_RECEIPT'
+    ? 'invoice-receipts'
+    : receiptType.value === 'LORRY_RECEIPT' ? 'lorry-receipts' : 'lr-receipts'
+  if (action === 'send' && receiptType.value !== 'LR_RECEIPT') action = 'edit'
+  return `lr-receipts:${action}-${prefix}`
+}
+
 const canEdit = computed<boolean>(() => {
-  return props.canEdit || userStore.hasAbilities(ABILITIES.EDIT)
+  return props.canEdit || userStore.hasAbilities(receiptAbility('edit') ?? ABILITIES.EDIT)
 })
 
+const canReviewPod = computed<boolean>(() => userStore.hasAbilities('lr-receipts:review-pod'))
+const canManagePod = computed<boolean>(() => userStore.hasAbilities('lr-receipts:manage-pod'))
+
 const canView = computed<boolean>(() => {
-  return props.canView || userStore.hasAbilities(ABILITIES.VIEW)
+  return props.canView || userStore.hasAbilities(receiptAbility('view') ?? ABILITIES.VIEW)
 })
 
 const canCreate = computed<boolean>(() => {
-  return props.canCreate || userStore.hasAbilities(ABILITIES.CREATE)
+  return props.canCreate || userStore.hasAbilities(receiptAbility('create') ?? ABILITIES.CREATE)
 })
 
 const canDelete = computed<boolean>(() => {
-  return props.canDelete || userStore.hasAbilities(ABILITIES.DELETE)
+  return props.canDelete || userStore.hasAbilities(receiptAbility('delete') ?? ABILITIES.DELETE)
 })
 
 const canSend = computed<boolean>(() => {
-  return props.canSend || userStore.hasAbilities(ABILITIES.SEND)
+  return props.canSend || userStore.hasAbilities(receiptAbility('send') ?? ABILITIES.SEND)
 })
 
 const canCreatePayment = computed<boolean>(() => {

@@ -16,6 +16,6 @@ class LrDispatchController extends Controller
     {
         $this->authorize(Registry::abilityId(Abilities::SLUG, Abilities::VIEW_DISPATCH_BOARD));
 
-        return response()->json(['data' => $dispatch->board((int) $request->header('company'))]);
+        return response()->json(['data' => $dispatch->board((int) $request->header('company'), $request->user()?->getKey())]);
     }
 }

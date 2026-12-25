@@ -12,6 +12,8 @@ use App\Domains\Receivables\Models\PaymentMethod;
 use App\Domains\Sales\Models\Invoice;
 use Illuminate\Support\Facades\Mail;
 
+use function Tests\migrateLrReceiptsSchema;
+
 beforeEach(fn () => purchaseFixtures($this));
 
 function recordedPayment($test, array $overrides = [])
@@ -104,6 +106,8 @@ test('a supplier payment receipt can be emailed', function () {
 });
 
 test('a challan payment receipt carries the advance and the final settlement together', function () {
+    migrateLrReceiptsSchema();
+
     $customer = Customer::factory()->create([
         'company_id' => $this->companyId,
     ]);

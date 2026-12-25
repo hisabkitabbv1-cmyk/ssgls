@@ -16,6 +16,8 @@ use Modules\LrReceipts\Http\Controllers\ConsignmentLookupController;
 use Modules\LrReceipts\Http\Controllers\LorryPartyProfileController;
 use Modules\LrReceipts\Http\Controllers\LrDispatchController;
 use Modules\LrReceipts\Http\Controllers\LrDocumentsController;
+use Modules\LrReceipts\Http\Controllers\LrTrackingController;
+use Modules\LrReceipts\Http\Controllers\LrWorkspaceController;
 use Modules\LrReceipts\Http\Middleware\CompanyModuleEnabled;
 
 Route::prefix('api/v1')->middleware(['api', 'auth:sanctum', 'company', 'bouncer', CompanyModuleEnabled::class])->group(function (): void {
@@ -30,12 +32,25 @@ Route::prefix('api/v1')->middleware(['api', 'auth:sanctum', 'company', 'bouncer'
     // receipt form's consignment-number autofill.
     Route::get('/consignments/lookup', [ConsignmentLookupController::class, 'lookup']);
 
-    // The LR dispatch board: read only, stages follow the records.
+    // The LR dispatch board and its operational/trip/financial workspace.
     Route::get('/lr-dispatch/board', [LrDispatchController::class, 'index']);
+    Route::get('/lr-dispatch/workspace', [LrWorkspaceController::class, 'index']);
+    Route::get('/lr-dispatch/lrs/{invoice}', [LrWorkspaceController::class, 'show'])->whereNumber('invoice');
+    Route::put('/lr-dispatch/lrs/{invoice}/follow-up', [LrWorkspaceController::class, 'followUp'])->whereNumber('invoice');
+
+    // Live vehicle tracking is attached to a Lorry trip; linked LRs share it.
+    Route::get('/lr-tracking/live', [LrTrackingController::class, 'index']);
+    Route::get('/lr-tracking/devices', [LrTrackingController::class, 'devices']);
+    Route::post('/lr-tracking/devices', [LrTrackingController::class, 'storeDevice']);
+    Route::get('/lr-tracking/lrs/{lr}', [LrTrackingController::class, 'showLr'])->whereNumber('lr');
+    Route::get('/lr-tracking/lorries/{lorry}/history', [LrTrackingController::class, 'history'])->whereNumber('lorry');
+    Route::post('/lr-tracking/lorries/{lorry}/start', [LrTrackingController::class, 'start'])->whereNumber('lorry');
+    Route::post('/lr-tracking/lorries/{lorry}/stop', [LrTrackingController::class, 'stop'])->whereNumber('lorry');
 
     // Related documents for one LR receipt: its chain and its proof of delivery.
     Route::get('/invoices/{invoice}/related-documents', [LrDocumentsController::class, 'show']);
     Route::post('/invoices/{invoice}/pod', [LrDocumentsController::class, 'storePod']);
     Route::get('/invoices/{invoice}/pod/{media}', [LrDocumentsController::class, 'showPod'])->whereNumber('media');
+    Route::post('/invoices/{invoice}/pod/{media}/review', [LrDocumentsController::class, 'reviewPod'])->whereNumber('media');
     Route::delete('/invoices/{invoice}/pod/{media}', [LrDocumentsController::class, 'destroyPod'])->whereNumber('media');
 });

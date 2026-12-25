@@ -41,7 +41,7 @@ class InvoicesController extends Controller
      */
     public function index(Request $request)
     {
-        $this->authorize('viewAny', Invoice::class);
+        $this->authorize('viewAnyType', [Invoice::class, $request->input('type')]);
 
         $limit = $request->input('limit', 10);
         $filters = $request->all();
@@ -83,7 +83,7 @@ class InvoicesController extends Controller
      */
     public function store(InvoicesRequest $request)
     {
-        $this->authorize('create', Invoice::class);
+        $this->authorize('createType', [Invoice::class, $request->input('type')]);
 
         // Hisabkitab feature — LR links are checked and saved in one transaction.
         $invoice = DB::transaction(fn () => $this->invoiceService->create(
@@ -157,13 +157,15 @@ class InvoicesController extends Controller
      */
     public function delete(DeleteInvoiceRequest $request)
     {
-        $this->authorize('delete multiple invoices');
-
-        $ids = Invoice::whereCompany()
+        $invoices = Invoice::whereCompany()
             ->whereIn('id', $request->ids)
-            ->pluck('id');
+            ->get();
 
-        $this->invoiceService->delete($ids);
+        foreach ($invoices as $invoice) {
+            $this->authorize('delete', $invoice);
+        }
+
+        $this->invoiceService->delete($invoices->pluck('id'));
 
         return response()->json(['success' => true]);
     }
@@ -196,7 +198,7 @@ class InvoicesController extends Controller
     public function clone(Request $request, Invoice $invoice)
     {
         $this->authorize('view', $invoice);
-        $this->authorize('create', Invoice::class);
+        $this->authorize('createType', [Invoice::class, $invoice->type]);
 
         // Cloning a credit note would mint a positive invoice out of a reversal
         // document. Domain rule violation (422), not an authorization failure.

@@ -21,15 +21,10 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 use function Tests\enableLrReceiptsModule;
+use function Tests\migrateLrReceiptsSchema;
 
 beforeEach(function (): void {
-    // RefreshDatabase loads the host schema; this suite also exercises challan
-    // columns owned by LrReceipts, so install that module's real schema too.
-    Artisan::call('migrate', [
-        '--path' => [base_path('Modules/LrReceipts/database/migrations')],
-        '--realpath' => true,
-        '--force' => true,
-    ]);
+    migrateLrReceiptsSchema();
 
     // HisabKitab feature — the receipt behavior under test needs the module on.
     enableLrReceiptsModule();

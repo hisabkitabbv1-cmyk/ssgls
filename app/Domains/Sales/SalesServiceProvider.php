@@ -6,6 +6,7 @@ use App\Adapters\Sales\LaravelEstimateEmailSender;
 use App\Adapters\Sales\LaravelInvoiceEmailSender;
 use App\Adapters\Sales\ModuleInvoicePdfAttachments;
 use App\Adapters\Sales\MoneyDocumentExchangeRateRecorder;
+use App\Adapters\Sales\NullTransportDocumentAccess;
 use App\Domains\Sales\Application\EstimateService;
 use App\Domains\Sales\Application\InvoiceService;
 use App\Domains\Sales\Console\CheckEstimateStatus;
@@ -18,6 +19,7 @@ use App\Domains\Sales\Contracts\EstimatePdfDataProvider;
 use App\Domains\Sales\Contracts\InvoiceEmailSender;
 use App\Domains\Sales\Contracts\InvoicePdfAttachments;
 use App\Domains\Sales\Contracts\InvoicePdfDataProvider;
+use App\Domains\Sales\Contracts\TransportDocumentAccess;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\RecurringInvoice;
@@ -51,6 +53,7 @@ class SalesServiceProvider extends ServiceProvider
         $this->app->bind(EstimateEmailSender::class, LaravelEstimateEmailSender::class);
         $this->app->bind(InvoiceEmailSender::class, LaravelInvoiceEmailSender::class);
         $this->app->bind(InvoicePdfAttachments::class, ModuleInvoicePdfAttachments::class);
+        $this->app->bind(TransportDocumentAccess::class, NullTransportDocumentAccess::class);
     }
 
     public function boot(): void

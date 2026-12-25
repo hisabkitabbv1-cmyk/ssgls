@@ -2,7 +2,7 @@
   <!-- HisabKitab feature — one LR on the dispatch board. The card opens the LR's
        related documents, which stay on the host receipt screens for now. -->
   <router-link
-    :to="`/admin/lr-receipts/${card.id}/related-documents`"
+    :to="`/admin/modules/lr-receipts/dispatch-board/${card.id}/related-documents`"
     class="block rounded-lg border border-line-default bg-surface p-3 hover:border-line-strong"
   >
     <div class="flex items-center justify-between gap-2">
@@ -27,6 +27,9 @@
       </span>
       <span v-if="card.has_pod" class="rounded px-1.5 py-0.5 font-medium text-alert-success-text">
         {{ $t('lr_dispatch.pod_uploaded') }}
+      </span>
+      <span v-else-if="card.pod_pending" class="rounded bg-alert-warning-bg px-1.5 py-0.5 font-medium text-alert-warning-text">
+        {{ $t('lr_dispatch.pod_pending') }}
       </span>
     </div>
 

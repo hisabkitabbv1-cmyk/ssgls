@@ -18,10 +18,12 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\putJson;
 use function Tests\enableLrReceiptsModule;
+use function Tests\migrateLrReceiptsSchema;
 
 beforeEach(function (): void {
 
     // HisabKitab feature — the receipt behavior under test needs the module on.
+    migrateLrReceiptsSchema();
     enableLrReceiptsModule();
     Artisan::call('db:seed', ['--force' => true, '--class' => 'DatabaseSeeder']);
     Artisan::call('db:seed', ['--force' => true, '--class' => 'DemoSeeder']);

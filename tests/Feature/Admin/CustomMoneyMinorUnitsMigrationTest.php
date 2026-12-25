@@ -7,7 +7,10 @@ use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use Illuminate\Support\Facades\Artisan;
 
+use function Tests\migrateLrReceiptsSchema;
+
 beforeEach(function (): void {
+    migrateLrReceiptsSchema();
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 });

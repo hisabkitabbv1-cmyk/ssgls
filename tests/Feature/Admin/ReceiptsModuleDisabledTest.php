@@ -17,6 +17,7 @@ use Laravel\Sanctum\Sanctum;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 use function Tests\enableLrReceiptsModule;
+use function Tests\migrateLrReceiptsSchema;
 
 beforeEach(function () {
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
@@ -67,7 +68,7 @@ test('invoices keep their vanilla due amount while the module is off', function 
     // No LR money rule ran: the due amount is whatever the vanilla service set.
     $this->assertNotNull($created);
     $this->assertEquals($created->total, $created->due_amount);
-    $this->assertFalse($created->tr_pod_required);
+    $this->assertFalse((bool) $created->tr_pod_required);
 });
 
 test('a company that opted out runs vanilla while its sibling keeps the module', function () {
@@ -96,6 +97,7 @@ test('a company that opted out runs vanilla while its sibling keeps the module',
 });
 
 test('a company without the opt-out keeps the receipt suite', function () {
+    migrateLrReceiptsSchema();
     enableLrReceiptsModule();
 
     // The sibling company (no `module_lr_receipts` setting) still mints
@@ -149,7 +151,6 @@ test('an opted-out company\'s sidebar carries no transport entries', function ()
     ], $companyId);
 
     $resp = getJson('api/v1/bootstrap');
-    fwrite(STDERR, 'MENU-RAW: '.substr(json_encode($resp->json('main_menu')), 0, 400).PHP_EOL);
     $menu = collect($resp->json('main_menu'))
         ->pluck('name')->all();
 
@@ -167,11 +168,6 @@ test('an opted-out company\'s sidebar carries no transport entries', function ()
 
 test('an opted-out company omits lr-receipts abilities from the company ability catalogue', function () {
     enableLrReceiptsModule();
-
-    \InvoiceShelf\Modules\Registry::registerAbility('lr-receipts', [
-        'ability' => 'view-dispatch-board',
-        'name' => 'View dispatch board',
-    ]);
 
     $companyId = User::find(1)->companies()->first()->id;
 

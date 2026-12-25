@@ -7,7 +7,10 @@ namespace App\Domains\Receivables\Application;
 use App\Domains\Receivables\Contracts\InvoiceBalanceUpdater;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
+use App\Domains\Sales\Jobs\GenerateInvoicePdfJob;
 use App\Domains\Sales\Models\Invoice;
+use App\Platform\Audit\Application\AuditRecorder;
+use App\Platform\Audit\Application\AuditSnapshot;
 use App\Support\Modules\ModuleSwitch;
 use App\Support\MoneyConversion;
 use Illuminate\Support\Collection;
@@ -18,21 +21,24 @@ class PaymentAllocationService
 {
     public function __construct(
         private readonly InvoiceBalanceUpdater $invoiceBalanceUpdater,
+        private readonly AuditRecorder $audit,
+        private readonly AuditSnapshot $auditSnapshots,
     ) {}
 
     /**
      * Replace the complete allocation set for a payment. Empty allocations are
      * valid and represent unapplied customer credit.
      */
-    public function replace(Payment $payment, array $allocations): Payment
+    public function replace(Payment $payment, array $allocations, bool $consolidatePaidNotice = false): Payment
     {
-        return DB::transaction(function () use ($payment, $allocations): Payment {
+        return DB::transaction(function () use ($payment, $allocations, $consolidatePaidNotice): Payment {
             $lockedPayment = Payment::query()
                 ->whereKey($payment->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->replaceLocked($lockedPayment, $allocations);
+            $receiptIds = $this->replaceLocked($lockedPayment, $allocations, consolidatePaidNotice: $consolidatePaidNotice);
+            $this->queueInvoiceReceiptPdfRefreshes($receiptIds);
 
             return $lockedPayment;
         });
@@ -81,7 +87,10 @@ class PaymentAllocationService
                 ->lockForUpdate()
                 ->get();
 
+            $receiptIds = [];
+
             foreach ($payments as $payment) {
+                $auditBefore = $this->auditSnapshots->payment($payment);
                 $existing = $payment->allocations()
                     ->get(['invoice_id', 'amount', 'tds_amount', 'other_deduction_amount'])
                     ->map(fn (PaymentAllocation $allocation) => [
@@ -110,12 +119,22 @@ class PaymentAllocationService
                     ->values()
                     ->all();
 
-                $this->replaceLocked($payment, $target, true);
+                $receiptIds = [
+                    ...$receiptIds,
+                    ...$this->replaceLocked($payment, $target, true),
+                ];
+                $payment->load(['allocations', 'fields.customField']);
+                $this->audit->updated($payment, $auditBefore, $this->auditSnapshots->payment($payment), action: 'allocations_changed');
             }
+
+            $this->queueInvoiceReceiptPdfRefreshes($receiptIds);
         });
     }
 
-    private function replaceLocked(Payment $payment, array $allocations, bool $invoicesAlreadyLocked = false): void
+    /**
+     * @return list<int> Invoice Receipt ids whose settlement presentation changed.
+     */
+    private function replaceLocked(Payment $payment, array $allocations, bool $invoicesAlreadyLocked = false, bool $consolidatePaidNotice = false): array
     {
         // HisabKitab feature — TDS semantics exist only on the Transport side
         // of the master switch; a company on the vanilla (Invoice) side runs
@@ -165,7 +184,35 @@ class PaymentAllocationService
         }
 
         foreach ($invoices as $invoice) {
-            $this->invoiceBalanceUpdater->recalculate($invoice);
+            $this->invoiceBalanceUpdater->recalculate($invoice, $consolidatePaidNotice ? (int) $payment->id : null);
+        }
+
+        return $invoices
+            ->where('type', Invoice::TYPE_INVOICE_RECEIPT)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Refresh only the archived presentation after the allocation transaction
+     * is durable. Standard invoice archives retain their existing behavior.
+     *
+     * @param  list<int>  $invoiceIds
+     */
+    private function queueInvoiceReceiptPdfRefreshes(array $invoiceIds): void
+    {
+        foreach (collect($invoiceIds)->unique() as $invoiceId) {
+            DB::afterCommit(function () use ($invoiceId): void {
+                $invoice = Invoice::query()->find($invoiceId);
+
+                if (! $invoice || $invoice->type !== Invoice::TYPE_INVOICE_RECEIPT) {
+                    return;
+                }
+
+                GenerateInvoicePdfJob::dispatch($invoice, true)->afterCommit();
+            });
         }
     }
 

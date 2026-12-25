@@ -20,7 +20,7 @@ export default [
   // Parse TypeScript inside <script lang="ts"> blocks of .vue files.
   // vue-eslint-parser stays the top-level parser; it delegates <script> to tsParser.
   {
-    files: ['resources/scripts/**/*.vue'],
+    files: ['resources/scripts/**/*.vue', 'Modules/*/resources/js/**/*.vue'],
     languageOptions: {
       parserOptions: {
         parser: tsParser,
@@ -31,7 +31,7 @@ export default [
   },
   // Parse standalone .ts files with the TypeScript parser.
   {
-    files: ['resources/scripts/**/*.ts'],
+    files: ['resources/scripts/**/*.ts', 'Modules/*/resources/js/**/*.ts'],
     languageOptions: {
       parser: tsParser,
       sourceType: 'module',
@@ -40,7 +40,7 @@ export default [
   },
   eslintConfigPrettier,
   {
-    files: ['resources/scripts/**/*.{js,ts,vue}'],
+    files: ['resources/scripts/**/*.{js,ts,vue}', 'Modules/*/resources/js/**/*.{js,ts,vue}'],
     languageOptions: {
       globals: {
         // Injected by Vite's `define` in both build configs.
@@ -60,7 +60,7 @@ export default [
   // Only native elements are checked; Base* controls take their names from
   // BaseInputGroup, which a linter cannot see, and the axe check covers them.
   {
-    files: ['resources/scripts/**/*.vue'],
+    files: ['resources/scripts/**/*.vue', 'Modules/*/resources/js/**/*.vue'],
     plugins: { 'vuejs-accessibility': pluginVueA11y },
     rules: {
       'vuejs-accessibility/alt-text': 'error',

@@ -12,6 +12,7 @@
       @click="isShow = !isShow"
     >
       <span
+        v-if="variant !== 'appbar' || companyStore.isAdminMode"
         :class="[
           'flex items-center justify-center overflow-hidden font-semibold rounded-lg shrink-0',
           avatarClass,
@@ -29,7 +30,7 @@
       <template v-if="variant !== 'rail'">
         <span
           :class="[
-            variant === 'appbar' ? 'max-w-[50vw]' : 'flex-1 min-w-0',
+            'flex-1 min-w-0',
             tone === 'chrome' ? 'text-chrome-fg' : 'text-heading',
           ]"
           class="text-sm font-semibold text-start truncate"
@@ -167,7 +168,7 @@ const triggerClass = computed<string>(() => {
     case 'rail':
       return `flex items-center justify-center w-10 h-10 rounded-lg ${hover} transition-colors`
     case 'appbar':
-      return `flex items-center gap-2 px-1.5 py-1 -ms-1.5 rounded-lg ${hover} transition-colors`
+      return `flex items-center min-w-0 max-w-full gap-2 px-1.5 py-1 -ms-1.5 rounded-lg ${hover} transition-colors`
     default:
       return `flex items-center w-full gap-2.5 px-2 py-1.5 rounded-lg ${hover} transition-colors`
   }

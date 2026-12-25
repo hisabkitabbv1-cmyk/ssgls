@@ -22,7 +22,7 @@ function vueGlobalPlugin() {
       }
     },
     renderChunk(code) {
-      return code.replace(
+      return code.replace(/import\s*\*\s*as\s+(\w+)\s+from\s*["']vue["'];?/g, 'const $1 = window.__invoiceshelf_vue;').replace(
         /import\s*(\{[^}]+\})\s*from\s*"vue"\s*;?/g,
         'const $1 = window.__invoiceshelf_vue;'
       )
@@ -33,6 +33,11 @@ function vueGlobalPlugin() {
 export default defineConfig({
   define: {
     __MODULE_VERSION__: JSON.stringify(moduleManifest.version),
+    __VUE_I18N_FULL_INSTALL__: 'true',
+    __VUE_I18N_LEGACY_API__: 'false',
+    __INTLIFY_DROP_MESSAGE_COMPILER__: 'false',
+    __INTLIFY_PROD_DEVTOOLS__: 'false',
+    'process.env.NODE_ENV': JSON.stringify('production'),
   },
   build: {
     outDir: resolve(import.meta.dirname, 'dist'),

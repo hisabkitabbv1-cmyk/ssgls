@@ -15,8 +15,12 @@ use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\putJson;
+use function Tests\enableLrReceiptsModule;
+use function Tests\migrateLrReceiptsSchema;
 
 beforeEach(function (): void {
+    migrateLrReceiptsSchema();
+    enableLrReceiptsModule();
     Artisan::call('db:seed', ['--force' => true, '--class' => 'DatabaseSeeder']);
     Artisan::call('db:seed', ['--force' => true, '--class' => 'DemoSeeder']);
 

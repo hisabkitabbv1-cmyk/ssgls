@@ -11,6 +11,7 @@ use App\Support\Modules\ModuleSwitch;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * A received payment as the admin API publishes it.
@@ -177,12 +178,13 @@ class PaymentResource extends JsonResource
         // columns ride along only on the Transport side; upstream's row shape
         // otherwise.
         $tdsEnabled = ModuleSwitch::lrReceipts((int) $this->resource->company_id);
+        $consignmentsEnabled = $tdsEnabled && Schema::hasColumn('invoice_items', 'tr_consignment_number');
 
-        return $allocations->map(function ($allocation) use ($tdsEnabled) {
+        return $allocations->map(function ($allocation) use ($tdsEnabled, $consignmentsEnabled) {
             $invoice = $allocation->invoice;
             $consignmentNumbers = [];
 
-            if ($tdsEnabled && $invoice) {
+            if ($consignmentsEnabled && $invoice) {
                 if ($invoice->relationLoaded('items')) {
                     $consignmentNumbers = $invoice->items
                         ->pluck('tr_consignment_number')

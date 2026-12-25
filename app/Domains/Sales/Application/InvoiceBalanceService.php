@@ -4,13 +4,22 @@
 
 namespace App\Domains\Sales\Application;
 
+use App\Domains\Accounts\Models\User;
 use App\Domains\Sales\Events\InvoicePaid;
 use App\Domains\Sales\Models\Invoice;
+use App\Platform\Audit\Application\AuditRecorder;
+use App\Platform\Audit\Application\AuditSnapshot;
 use App\Support\MoneyConversion;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class InvoiceBalanceService
 {
+    public function __construct(
+        private readonly AuditRecorder $audit,
+        private readonly AuditSnapshot $auditSnapshots,
+    ) {}
+
     public function allocatedTotal(Invoice $invoice): int
     {
         return (int) $invoice->allocations()
@@ -27,8 +36,9 @@ class InvoiceBalanceService
      * Recalculate an invoice exclusively from durable credits and payment
      * allocations. Callers that change allocations must hold the invoice lock.
      */
-    public function recalculate(Invoice $invoice): void
+    public function recalculate(Invoice $invoice, ?int $sourcePaymentId = null): void
     {
+        $auditBefore = $this->auditSnapshots->state($invoice);
         $allocated = $this->allocatedTotal($invoice);
         $credited = $this->creditedTotal($invoice);
         $due = max(0, (int) $invoice->total - $allocated - $credited);
@@ -57,9 +67,23 @@ class InvoiceBalanceService
             && (int) $invoice->total > 0;
 
         $invoice->save();
+        $this->audit->updated(
+            $invoice,
+            $auditBefore,
+            $this->auditSnapshots->state($invoice),
+            $sourcePaymentId !== null ? ['source_payment_id' => $sourcePaymentId] : [],
+            'balance_recalculated',
+        );
 
         if ($newlyPaid) {
-            DB::afterCommit(fn () => InvoicePaid::dispatch((int) $invoice->id, (int) $invoice->company_id));
+            $actor = Auth::user();
+            $actorId = $actor instanceof User ? (int) $actor->getKey() : null;
+            DB::afterCommit(fn () => InvoicePaid::dispatch(
+                (int) $invoice->id,
+                (int) $invoice->company_id,
+                $actorId,
+                $sourcePaymentId,
+            ));
         }
     }
 }

@@ -1,6 +1,6 @@
 <?php
-// HisabKitab feature — this file carries HisabKitab changes.
 
+// HisabKitab feature — this file carries HisabKitab changes.
 
 namespace App\Domains\Receivables\Application;
 
@@ -12,8 +12,11 @@ use App\Domains\Receivables\Contracts\PaymentEmailSender;
 use App\Domains\Receivables\Contracts\PaymentExchangeRateRecorder;
 use App\Domains\Receivables\Contracts\PaymentNumberAssigner;
 use App\Domains\Receivables\Contracts\PaymentPdfDataProvider;
+use App\Domains\Receivables\Events\PaymentChanged;
 use App\Domains\Receivables\Events\PaymentRecorded;
 use App\Domains\Receivables\Models\Payment;
+use App\Platform\Audit\Application\AuditRecorder;
+use App\Platform\Audit\Application\AuditSnapshot;
 use App\Platform\Mail\Contracts\MailConfigurator;
 use App\Platform\Pdf\Application\PdfFilenameService;
 use App\Platform\Pdf\Facades\Pdf;
@@ -35,6 +38,8 @@ class PaymentService implements PaymentPdfDataProvider
         private readonly PaymentExchangeRateRecorder $paymentExchangeRateRecorder,
         private readonly PaymentEmailSender $paymentEmailSender,
         private readonly PdfFilenameService $pdfFilenames,
+        private readonly AuditRecorder $audit,
+        private readonly AuditSnapshot $auditSnapshots,
     ) {}
 
     /**
@@ -60,7 +65,7 @@ class PaymentService implements PaymentPdfDataProvider
             $payment->customer_sequence_number = $numbering->customerSequence;
             $payment->save();
 
-            $this->paymentAllocationService->replace($payment, $allocations);
+            $this->paymentAllocationService->replace($payment, $allocations, consolidatePaidNotice: true);
 
             $companyCurrency = CompanySetting::getSetting('currency', $payment->company_id);
 
@@ -81,7 +86,10 @@ class PaymentService implements PaymentPdfDataProvider
         $actorId = $actor instanceof User ? (int) $actor->getKey() : null;
         DB::afterCommit(fn () => PaymentRecorded::dispatch((int) $payment->id, (int) $payment->company_id, $actorId));
 
-        return $this->loadPayment($payment);
+        $payment = $this->loadPayment($payment);
+        $this->audit->created($payment, $this->auditSnapshots->payment($payment));
+
+        return $payment;
     }
 
     /**
@@ -95,6 +103,10 @@ class PaymentService implements PaymentPdfDataProvider
         array $allocations = [],
         ?iterable $customFields = null,
     ): Payment {
+        $auditBefore = $this->auditSnapshots->payment($payment);
+        $original = $payment->only(['customer_id', 'currency_id', 'amount', 'tds_amount', 'other_deduction_amount']);
+        $originalAllocations = $this->allocationSnapshot($payment);
+
         $payment = DB::transaction(function () use ($payment, $attributes, $replaceAllocations, $allocations, $customFields): Payment {
             $lockedPayment = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $targetAllocations = $replaceAllocations
@@ -138,7 +150,30 @@ class PaymentService implements PaymentPdfDataProvider
             return $lockedPayment;
         });
 
-        return $this->loadPayment($payment);
+        $changes = $this->materialChanges($payment, $original, $originalAllocations);
+        $this->dispatchPaymentChanged($payment, $changes);
+
+        $payment = $this->loadPayment($payment);
+        $this->audit->updated($payment, $auditBefore, $this->auditSnapshots->payment($payment));
+
+        return $payment;
+    }
+
+    /**
+     * Replace allocations through the same material-change path as a full edit.
+     */
+    public function replaceAllocations(Payment $payment, array $allocations): Payment
+    {
+        $auditBefore = $this->auditSnapshots->payment($payment);
+        $originalAllocations = $this->allocationSnapshot($payment);
+        $payment = $this->paymentAllocationService->replace($payment, $allocations);
+        $changes = $originalAllocations !== $this->allocationSnapshot($payment) ? ['allocations'] : [];
+        $this->dispatchPaymentChanged($payment, $changes);
+
+        $payment = $this->loadPayment($payment);
+        $this->audit->updated($payment, $auditBefore, $this->auditSnapshots->payment($payment), action: 'allocations_changed');
+
+        return $payment;
     }
 
     public function delete(Collection $ids): bool
@@ -151,8 +186,10 @@ class PaymentService implements PaymentPdfDataProvider
                     continue;
                 }
 
+                $auditSnapshot = $this->auditSnapshots->payment($payment);
                 $this->paymentAllocationService->replace($payment, []);
                 $payment->delete();
+                $this->audit->deleted($payment, $auditSnapshot);
             }
         });
 
@@ -180,6 +217,7 @@ class PaymentService implements PaymentPdfDataProvider
         $this->mailConfigurator->applyCompanyConfig($payment->company_id);
 
         $this->paymentEmailSender->send($data);
+        $this->audit->action($payment, 'sent');
 
         return [
             'success' => true,
@@ -215,6 +253,65 @@ class PaymentService implements PaymentPdfDataProvider
             __('pdf_payment_label'),
             $payment->payment_number,
             $company,
+        ));
+    }
+
+    /**
+     * @return list<array{invoice_id: int, amount: int, tds_amount: int, other_deduction_amount: int}>
+     */
+    private function allocationSnapshot(Payment $payment): array
+    {
+        return $payment->allocations()
+            ->get(['invoice_id', 'amount', 'tds_amount', 'other_deduction_amount'])
+            ->map(fn ($allocation): array => [
+                'invoice_id' => (int) $allocation->invoice_id,
+                'amount' => (int) $allocation->amount,
+                'tds_amount' => (int) ($allocation->tds_amount ?? 0),
+                'other_deduction_amount' => (int) ($allocation->other_deduction_amount ?? 0),
+            ])
+            ->sortBy('invoice_id')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $original
+     * @param  list<array<string, int>>  $originalAllocations
+     * @return list<string>
+     */
+    private function materialChanges(Payment $payment, array $original, array $originalAllocations): array
+    {
+        $changes = [];
+
+        foreach (['customer_id', 'currency_id', 'amount', 'tds_amount', 'other_deduction_amount'] as $field) {
+            if ((string) ($original[$field] ?? '') !== (string) ($payment->getAttribute($field) ?? '')) {
+                $changes[] = $field;
+            }
+        }
+
+        if ($originalAllocations !== $this->allocationSnapshot($payment)) {
+            $changes[] = 'allocations';
+        }
+
+        return $changes;
+    }
+
+    /**
+     * @param  list<string>  $changes
+     */
+    private function dispatchPaymentChanged(Payment $payment, array $changes): void
+    {
+        if ($changes === []) {
+            return;
+        }
+
+        $actor = Auth::user();
+        $actorId = $actor instanceof User ? (int) $actor->getKey() : null;
+        DB::afterCommit(fn () => PaymentChanged::dispatch(
+            (int) $payment->id,
+            (int) $payment->company_id,
+            $actorId,
+            $changes,
         ));
     }
 

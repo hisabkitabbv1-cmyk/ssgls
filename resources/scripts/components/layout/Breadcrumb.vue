@@ -9,7 +9,16 @@
     :aria-label="$t('general.breadcrumb')"
   >
     <ol class="flex flex-wrap items-center text-sm text-muted">
-      <li aria-hidden="true" class="flex items-center -ms-1 me-0.5">
+      <li v-if="backTo" class="flex items-center -ms-2 me-0.5">
+        <router-link
+          :to="backTo"
+          :aria-label="backLabel || $t('general.back')"
+          class="flex h-8 w-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-heading focus-visible:outline-2"
+        >
+          <BaseIcon name="ChevronLeftIcon" class="w-4 h-4" />
+        </router-link>
+      </li>
+      <li v-else aria-hidden="true" class="flex items-center -ms-1 me-0.5">
         <BaseIcon name="ChevronLeftIcon" class="w-4 h-4" />
       </li>
       <slot />
@@ -18,4 +27,10 @@
 </template>
 
 <script setup lang="ts">
+interface Props {
+  backTo?: string
+  backLabel?: string
+}
+
+withDefaults(defineProps<Props>(), { backTo: '', backLabel: '' })
 </script>

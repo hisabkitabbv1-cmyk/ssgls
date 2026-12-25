@@ -18,8 +18,9 @@ beforeEach(function () {
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 
     $user = User::find(1);
+    $this->companyId = (int) $user->companies()->first()->id;
     $this->withHeaders([
-        'company' => $user->companies()->first()->id,
+        'company' => $this->companyId,
     ]);
     Sanctum::actingAs(
         $user,

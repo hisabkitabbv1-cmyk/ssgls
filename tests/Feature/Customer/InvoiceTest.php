@@ -6,14 +6,13 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
 use function Tests\enableLrReceiptsModule;
+use function Tests\migrateLrReceiptsSchema;
 
 beforeEach(function () {
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
@@ -58,10 +57,8 @@ test('get customer invoice', function () {
 });
 
 test('transport customer invoices expose actual due amounts without a tds column', function () {
+    migrateLrReceiptsSchema();
     enableLrReceiptsModule();
-    Schema::table('invoice_items', function (Blueprint $table): void {
-        $table->string('tr_consignment_number')->nullable();
-    });
 
     $customer = Auth::guard('customer')->user();
     $invoice = Invoice::factory()->create([

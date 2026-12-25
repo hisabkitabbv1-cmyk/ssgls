@@ -75,6 +75,8 @@ export interface LrPodFile {
   id: number
   name: string
   url: string
+  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  rejection_reason: string | null
 }
 
 export interface LrReceipt extends Invoice {
@@ -86,6 +88,7 @@ export interface LrReceipt extends Invoice {
   tr_eway_bill_no?: string | null
   tr_delivery_at?: string | null
   has_pod?: boolean
+  has_pending_pod?: boolean
   pod_files?: LrPodFile[]
 }
 

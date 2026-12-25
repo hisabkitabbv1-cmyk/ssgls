@@ -28,5 +28,5 @@ export function readLrReturn(query: LocationQuery): LrReturnContext | null {
 
 /** Where an LR's Related Documents page lives. */
 export function lrRelatedDocumentsPath(id: number): string {
-  return `/admin/lr-receipts/${id}/related-documents`
+  return `/admin/modules/lr-receipts/dispatch-board/${id}/related-documents`
 }

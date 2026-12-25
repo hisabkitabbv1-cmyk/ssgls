@@ -5,6 +5,8 @@ namespace App\Domains\Sales\Application;
 use App\Domains\Metadata\Contracts\CustomFieldValueWriter;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
+use App\Platform\Audit\Application\AuditRecorder;
+use App\Platform\Audit\Application\AuditSnapshot;
 use App\Support\CreditNoteAmounts;
 use App\Support\PublicToken;
 use Carbon\Carbon;
@@ -36,6 +38,8 @@ class CreditNoteService
         private readonly DocumentItemService $documentItemService,
         private readonly InvoiceBalanceService $invoiceBalanceService,
         private readonly CustomFieldValueWriter $customFieldValueWriter,
+        private readonly AuditRecorder $audit,
+        private readonly AuditSnapshot $auditSnapshots,
     ) {}
 
     /**
@@ -89,7 +93,10 @@ class CreditNoteService
 
             $this->recalculateBalance($original);
 
-            return Invoice::with(self::RESPONSE_RELATIONS)->find($creditNote->id);
+            $creditNote = Invoice::with(self::RESPONSE_RELATIONS)->findOrFail($creditNote->id);
+            $this->audit->created($creditNote, $this->auditSnapshots->invoice($creditNote), ['related_invoice_id' => (int) $original->id]);
+
+            return $creditNote;
         });
     }
 

@@ -2,7 +2,6 @@
 
 namespace App\Domains\Receivables\Http\Controllers\Company;
 
-use App\Domains\Receivables\Application\PaymentAllocationService;
 use App\Domains\Receivables\Application\PaymentService;
 use App\Domains\Receivables\Http\Requests\DeletePaymentsRequest;
 use App\Domains\Receivables\Http\Requests\PaymentRequest;
@@ -25,7 +24,6 @@ use Illuminate\Mail\Markdown;
 class PaymentsController extends Controller
 {
     public function __construct(
-        private readonly PaymentAllocationService $paymentAllocationService,
         private readonly PaymentService $paymentService,
     ) {}
 
@@ -124,7 +122,7 @@ class PaymentsController extends Controller
 
         abort_unless((int) $payment->company_id === (int) $request->header('company'), 404);
 
-        $payment = $this->paymentAllocationService->replace($payment, $request->validated('allocations'));
+        $payment = $this->paymentService->replaceAllocations($payment, $request->validated('allocations'));
 
         return new PaymentResource($payment->load(['allocations.invoice']));
     }

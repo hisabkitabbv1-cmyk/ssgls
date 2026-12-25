@@ -25,14 +25,16 @@ export function isViewAbility(key: string): boolean {
   return bare.startsWith('view-') || key === 'dashboard'
 }
 
-const DISPATCH_BOARD_ABILITIES = new Set([
-  'lr-receipts:view-dispatch-board',
-  'lr-receipts:manage-dispatch',
-])
-
 function groupLabelFor(entry: AbilityDefinition): string {
-  if (DISPATCH_BOARD_ABILITIES.has(entry.ability)) {
-    return 'Dispatch Board'
+  if (entry.ability.startsWith('lr-receipts:')) {
+    if (entry.ability.includes('dispatch')) return 'Dispatch Board'
+    if (entry.ability.includes('transport-tracking')) return 'Transport Tracking'
+    if (entry.ability.includes('transport-')) return 'Transport Financials'
+    if (entry.ability.includes('-pod')) return 'Proof of Delivery'
+    if (entry.ability.includes('party-profiles')) return 'Transport Parties'
+    if (entry.ability.includes('invoice-receipts')) return 'Invoice Receipts'
+    if (entry.ability.includes('lorry-receipts')) return 'Lorry Receipts'
+    return 'LR Receipts'
   }
 
   const model = entry.model ?? ''

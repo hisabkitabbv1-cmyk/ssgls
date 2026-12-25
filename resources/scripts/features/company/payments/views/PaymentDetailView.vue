@@ -2,11 +2,12 @@
   <div class="flex min-h-full">
 
     <BasePage class="min-w-0">
-      <BaseLrReturnBanner />
       <BasePageHeader :help="$t('page_help.payments')" :title="pageTitle">
-        <BaseBreadcrumb>
+        <BaseLrReturnBreadcrumb :title="pageTitle">
+          <BaseBreadcrumb>
           <BaseBreadcrumbItem :title="$t('payments.payment', 2)" to="/admin/payments" />
-        </BaseBreadcrumb>
+          </BaseBreadcrumb>
+        </BaseLrReturnBreadcrumb>
 
         <template #actions>
           <BaseButton
@@ -112,6 +113,11 @@
 
       <ExtensionSlot name="entity" entity="payment" area="panels" :context="extensionContext" />
 
+      <AuditTimeline
+        v-if="currentPayment?.id"
+        :endpoint="`/api/v1/payments/${currentPayment.id}/audit-events`"
+      />
+
       <BasePdfPreview
         :src="shareableLink"
         :title="currentPayment.payment_number ? `${currentPayment.payment_number}.pdf` : ''"
@@ -173,6 +179,7 @@ import type { Payment, PaymentAllocation } from '../../../../types/domain/paymen
 import type { Invoice } from '../../../../types/domain/invoice'
 import { scrollBehavior } from '@/scripts/utils/motion'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
+import AuditTimeline from '@/scripts/components/AuditTimeline.vue'
 import { entityContext } from '@/scripts/extensions/records'
 
 interface Props {

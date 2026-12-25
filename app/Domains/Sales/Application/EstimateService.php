@@ -12,6 +12,8 @@ use App\Domains\Sales\Contracts\EstimateEmailSender;
 use App\Domains\Sales\Contracts\EstimatePdfDataProvider;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
+use App\Platform\Audit\Application\AuditRecorder;
+use App\Platform\Audit\Application\AuditSnapshot;
 use App\Platform\Mail\Contracts\MailConfigurator;
 use App\Platform\Pdf\Application\PdfFilenameService;
 use App\Platform\Pdf\Facades\Pdf;
@@ -32,6 +34,8 @@ class EstimateService implements EstimatePdfDataProvider
         private readonly DocumentExchangeRateRecorder $exchangeRateRecorder,
         private readonly EstimateEmailSender $estimateEmailSender,
         private readonly PdfFilenameService $pdfFilenames,
+        private readonly AuditRecorder $audit,
+        private readonly AuditSnapshot $auditSnapshots,
     ) {}
 
     /**
@@ -417,7 +421,10 @@ class EstimateService implements EstimatePdfDataProvider
 
         $estimate->checkForEstimateConvertAction();
 
-        return Invoice::find($invoice->id);
+        $invoice = Invoice::query()->findOrFail($invoice->id);
+        $this->audit->created($invoice, $this->auditSnapshots->invoice($invoice), ['estimate_id' => (int) $estimate->id]);
+
+        return $invoice;
     }
 
     public function changeStatus(Estimate $estimate, string $status): void

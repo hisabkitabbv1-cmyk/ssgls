@@ -86,8 +86,8 @@ test('the sales domain preserves company document routes and middleware', functi
             $route->uri(),
         ) === 1);
 
-    // Hisabkitabb — 41 with the LR related-documents and proof-of-delivery routes.
-    expect($routes)->toHaveCount(41);
+    // The vanilla boot exposes 38 matching routes, including document activity.
+    expect($routes)->toHaveCount(38);
 
     foreach ($routes as $route) {
         // HisabKitab feature — the LR receipt routes moved into the LrReceipts
@@ -96,6 +96,7 @@ test('the sales domain preserves company document routes and middleware', functi
         expect(
             str_starts_with($route->getActionName(), 'App\\Domains\\Sales\\Http\\Controllers\\Company\\')
             || str_starts_with($route->getActionName(), 'Modules\\LrReceipts\\Http\\Controllers\\')
+            || str_starts_with($route->getActionName(), 'App\\Platform\\Audit\\Http\\Controllers\\Company\\')
         )->toBeTrue()
             ->and($route->gatherMiddleware())->toContain('auth:sanctum', 'company', 'bouncer');
     }

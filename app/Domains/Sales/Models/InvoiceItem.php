@@ -4,6 +4,7 @@ namespace App\Domains\Sales\Models;
 
 use App\Domains\Catalog\Models\Item;
 use App\Domains\Metadata\Concerns\HasCustomFields;
+use App\Domains\Sales\Concerns\HasUppercaseTransportText;
 use App\Domains\Taxation\Models\Tax;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;

@@ -3,7 +3,17 @@
        by, at the top of its page: who is billed, the invoice and what is due,
        the lorry, what the owner is owed, and the proof of delivery. Each card
        links to its document, carrying the LR so the document can return here. -->
-  <div v-if="data" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+  <LrPodCard
+    v-if="data && podOnly"
+    :invoice-id="invoiceId"
+    :files="data.pod.files"
+    :required="data.pod.required"
+    :can-edit="canEdit"
+    :can-review="canReview"
+    @changed="load"
+    @error="showError"
+  />
+  <div v-else-if="data" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
     <!-- Billed to -->
     <BaseCard container-class="p-4">
       <p class="text-xs font-medium uppercase tracking-wide text-subtle">
@@ -37,7 +47,7 @@
           />
         </div>
         <p class="mt-1 text-sm">
-          <span v-if="firstReceipt.due_amount > 0" class="font-medium text-danger">
+          <span v-if="(firstReceipt.due_amount ?? 0) > 0" class="font-medium text-danger">
             {{ $t('lr_receipts.due') }}
             <BaseFormatMoney :amount="firstReceipt.due_amount" :currency="currency" />
           </span>
@@ -106,8 +116,8 @@
         {{ $t('lr_receipts.pod') }}
       </p>
       <template v-if="data.pod.files.length">
-        <p class="mt-1 font-semibold text-alert-success-text">
-          {{ $t('lr_receipts.summary_pod_uploaded') }}
+        <p class="mt-1 font-semibold" :class="data.pod.has_approved ? 'text-alert-success-text' : 'text-alert-warning-text'">
+          {{ data.pod.has_approved ? $t('lr_receipts.pod_approved') : $t('lr_receipts.pod_pending_review') }}
         </p>
         <p class="mt-1 text-sm text-muted">
           {{ $t('lr_receipts.summary_pod_files', { count: data.pod.files.length }) }}
@@ -132,11 +142,19 @@ import { lrReturnQuery } from '@/scripts/utils/lr-return'
 import type { Currency } from '@/scripts/types/domain/currency'
 import type { LrRelatedDocuments } from '@/scripts/types/domain/lr-documents'
 import LrChainLink from './LrChainLink.vue'
+import LrPodCard from './LrPodCard.vue'
+import { useNotificationStore } from '@/scripts/stores/notification.store'
+import { handleApiError } from '@/scripts/utils/error-handling'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   invoiceId: number
   currency?: Currency
-}>()
+  podOnly?: boolean
+  canEdit?: boolean
+  canReview?: boolean
+}>(), { currency: undefined, podOnly: false, canEdit: false, canReview: false })
+
+const notificationStore = useNotificationStore()
 
 const data = ref<LrRelatedDocuments | null>(null)
 
@@ -155,6 +173,10 @@ async function load(): Promise<void> {
     // The summary is an aid; the page works without it.
     data.value = null
   }
+}
+
+function showError(err: unknown): void {
+  notificationStore.showNotification({ type: 'error', message: handleApiError(err).message })
 }
 
 onMounted(load)

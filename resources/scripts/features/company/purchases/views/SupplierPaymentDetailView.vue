@@ -5,14 +5,15 @@
        serving the other purchase kinds. -->
   <div class="flex min-h-full">
     <BasePage class="min-w-0">
-      <BaseLrReturnBanner />
       <BasePageHeader
         :help="$t(helpKey)"
         phone-actions="bar"
         :title="record?.number || $t('purchases.supplier-payments')"
         :subtitle="record?.supplier?.name || ''"
       >
-        <PurchaseBreadcrumb kind="supplier-payments" :title="record?.number" />
+        <BaseLrReturnBreadcrumb :title="record?.number || ''">
+          <PurchaseBreadcrumb kind="supplier-payments" :title="record?.number" />
+        </BaseLrReturnBreadcrumb>
 
         <template v-if="record && !loading" #actions>
           <!-- Hisabkitabb feature v1 changes — send the receipt, the way the

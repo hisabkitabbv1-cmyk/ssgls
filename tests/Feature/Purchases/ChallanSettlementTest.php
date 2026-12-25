@@ -11,7 +11,12 @@ use App\Domains\Sales\Models\Invoice;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
+use function Tests\enableLrReceiptsModule;
+use function Tests\migrateLrReceiptsSchema;
+
 beforeEach(function () {
+    migrateLrReceiptsSchema();
+    enableLrReceiptsModule();
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 });

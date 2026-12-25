@@ -7,14 +7,13 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Sales\Models\Invoice;
 use App\Support\Modules\ModuleSwitch;
 use Carbon\Carbon;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
 use function Tests\enableLrReceiptsModule;
+use function Tests\migrateLrReceiptsSchema;
 
 beforeEach(function () {
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
@@ -49,11 +48,9 @@ test('transport dashboard lists only the five latest lr receipts for the custome
         'name' => 'Selected Consignee',
     ]);
 
+    migrateLrReceiptsSchema();
     enableLrReceiptsModule();
     app()->forgetInstance(ModuleSwitch::CACHE_KEY);
-    Schema::table('invoices', function (Blueprint $table): void {
-        $table->unsignedInteger('consignee_customer_id')->nullable();
-    });
 
     foreach (range(1, 7) as $number) {
         Invoice::factory()->create([

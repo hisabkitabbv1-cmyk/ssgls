@@ -229,7 +229,7 @@ class SupplierPaymentReceiptService
             // advance received back.
             'totalAmount' => $challan->tr_bill_id
                 ? (int) (Bill::query()->find($challan->tr_bill_id)?->total ?? 0)
-                : (int) $challan->tr_advance_amount + (int) $challan->tr_net_amount_payable,
+                : (int) $challan->tr_net_amount_payable,
         ];
     }
 

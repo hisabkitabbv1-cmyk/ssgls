@@ -9,15 +9,20 @@ use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use App\Platform\Modules\Infrastructure\BouncerModuleAuthorization;
 use App\Platform\Modules\Infrastructure\EloquentCompanyDataReader;
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Support\Facades\Artisan;
 use Modules\AiAssistant\Application\AiToolRegistry;
 use Modules\AiAssistant\Application\CompanyData\MoneyPresenter;
 use Modules\AiAssistant\Application\CompanyData\SalesDocumentReader;
+use Modules\AiAssistant\Providers\AiAssistantServiceProvider;
 use Silber\Bouncer\BouncerFacade;
 
 use function Tests\enableLrReceiptsModule;
+use function Tests\migrateLrReceiptsSchema;
 
 beforeEach(function () {
+    migrateLrReceiptsSchema();
+    enableLrReceiptsModule();
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 });
@@ -32,6 +37,7 @@ test('bouncer module authorization resolves estimate resource permissions', func
 
     BouncerFacade::scope()->to($company->id);
     BouncerFacade::allow($user)->to('view-estimate', Estimate::class);
+    BouncerFacade::refresh();
 
     expect($auth->allows($user->id, $company->id, 'view-estimate', 'estimate'))->toBeTrue();
 });
@@ -73,6 +79,7 @@ test('ai tool registry separates invoice tools from transport tools per company 
 
     $company = Company::firstOrFail();
     $owner = User::findOrFail($company->owner_id);
+    app()->register(AiAssistantServiceProvider::class);
     $registry = app(AiToolRegistry::class);
 
     $transportTools = collect($registry->schemas($owner->id, $company->id))
@@ -88,7 +95,7 @@ test('ai tool registry separates invoice tools from transport tools per company 
         ->not->toContain('search_estimates');
 
     CompanySetting::setSettings(['module_lr_receipts' => 'NO'], $company->id);
-    app()->forgetInstance(\App\Support\Modules\ModuleSwitch::CACHE_KEY);
+    app()->forgetInstance(ModuleSwitch::CACHE_KEY);
 
     $invoiceTools = collect($registry->schemas($owner->id, $company->id))
         ->pluck('function.name')

@@ -348,6 +348,42 @@
             font-weight: bold;
         }
 
+        .receipt-financial-summary {
+            margin-left: auto;
+            page-break-inside: avoid;
+            width: 38%;
+        }
+
+        .receipt-financial-summary td {
+            font-size: 11px;
+            padding: 3px 6px;
+        }
+
+        .receipt-financial-summary .receipt-due-row td {
+            font-weight: bold;
+        }
+
+        .receipt-notes {
+            margin-top: 8px;
+            page-break-inside: avoid;
+        }
+
+        .receipt-notes td {
+            font-size: 11px;
+            line-height: 15px;
+        }
+
+        .notes-label {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .bill-details .attribute-label,
+        .bill-details .attribute-value {
+            font-size: 11px;
+        }
+
         .footer td {
             border: 1px solid #666;
             font-size: 12px;
@@ -391,65 +427,10 @@
             word-break: break-word;
         }
 
-        .emp-box {
-            border: 1px solid #111;
-            display: inline-block;
-            line-height: 14px;
-            margin-top: 4px;
-            min-height: 38px;
-            overflow: hidden;
-            padding-top: 9px;
-            text-align: center;
-            text-transform: uppercase;
-            width: 52px;
-            word-break: break-all;
-        }
-
         .for-company {
             font-size: 13px;
             font-weight: bold;
             line-height: 16px;
-            text-align: center;
-        }
-
-        .signature-cell {
-            overflow: hidden;
-        }
-
-        .signature-table {
-            border-collapse: collapse;
-            width: 100%;
-        }
-
-        .signature-table td {
-            border: 0;
-            padding: 0;
-            vertical-align: top;
-        }
-
-        .sig-emp {
-            text-align: center;
-            width: 60px;
-        }
-
-        .sig-image-area {
-            min-height: 42px;
-            text-align: center;
-        }
-
-        .signature-image {
-            display: block;
-            margin: 0 auto;
-            max-height: 42px;
-            max-width: 180px;
-            object-fit: contain;
-        }
-
-        .sig-label {
-            border-top: 1px solid #000;
-            font-size: 12px;
-            font-weight: bold;
-            padding-top: 4px;
             text-align: center;
         }
 
@@ -505,17 +486,14 @@
         .footer-head .highlight-value {
             font-size: 13px;
         }
-
-        .sig-label {
-            font-size: 12.5px;
-            letter-spacing: 0.5px;
-            padding-top: 4px;
-        }
     </style>
 </head>
 
 <body>
 @php
+    $receiptPdf = app(\Modules\LrReceipts\Application\InvoiceReceiptPdfPresenter::class);
+    $receipt = $receiptPdf->present($invoice);
+    $receiptCurrency = $invoice->customer?->currency ?: $invoice->company?->currency;
     $normalize = function ($value) {
         return strtoupper(trim(preg_replace('/[^A-Z0-9]+/i', '_', (string) $value), '_'));
     };
@@ -551,51 +529,6 @@
         }
 
         return '';
-    };
-
-    $numericField = function ($value) {
-        return (float) preg_replace('/[^0-9.\-]/', '', (string) $value);
-    };
-
-    $numberToWords = function ($number) use (&$numberToWords) {
-        $number = (int) $number;
-
-        if ($number === 0) {
-            return 'Zero';
-        }
-
-        $ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
-        $tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
-
-        if ($number < 20) {
-            return $ones[$number];
-        }
-
-        if ($number < 100) {
-            return trim($tens[intdiv($number, 10)].' '.$ones[$number % 10]);
-        }
-
-        if ($number < 1000) {
-            $remainder = $number % 100;
-
-            return trim($ones[intdiv($number, 100)].' Hundred'.($remainder ? ' '.$numberToWords($remainder) : ''));
-        }
-
-        if ($number < 100000) {
-            $remainder = $number % 1000;
-
-            return trim($numberToWords(intdiv($number, 1000)).' Thousand'.($remainder ? ' '.$numberToWords($remainder) : ''));
-        }
-
-        if ($number < 10000000) {
-            $remainder = $number % 100000;
-
-            return trim($numberToWords(intdiv($number, 100000)).' Lakh'.($remainder ? ' '.$numberToWords($remainder) : ''));
-        }
-
-        $remainder = $number % 10000000;
-
-        return trim($numberToWords(intdiv($number, 10000000)).' Crore'.($remainder ? ' '.$numberToWords($remainder) : ''));
     };
 
     $invoiceField = function ($keys) use ($invoice, $fieldValue) {
@@ -666,79 +599,7 @@
         return $invoice->customer ? $fieldValue($invoice->customer->fields ?? [], $keys) : '';
     };
 
-    $companyField = function ($keys) use ($invoice, $fieldValue) {
-        if (! $invoice->company_id) {
-            return '';
-        }
-        $fields = \App\Domains\Metadata\Models\CustomFieldValue::with('customField')
-            ->where(function ($q) use ($invoice) {
-                $q->where(function ($sq) use ($invoice) {
-                    $sq->whereIn('custom_field_valuable_type', ['company', 'Company', \App\Domains\Accounts\Models\Company::class])
-                       ->where('custom_field_valuable_id', $invoice->company_id);
-                })->orWhere(function ($sq) use ($invoice) {
-                    $sq->where('company_id', $invoice->company_id)
-                       ->whereHas('customField', function ($cfq) {
-                           $cfq->where('model_type', 'Company');
-                       });
-                });
-            })
-            ->get();
-
-        return $fieldValue($fields ?? [], $keys);
-    };
-
-    $itemField = function ($item, $keys) use ($fieldValue, $normalize) {
-        $aliases = [
-            'from' => ['tr_from_name', 'tr_from_code', 'from_name', 'from_code'],
-            'to' => ['tr_to_name', 'tr_to_code', 'to_name', 'to_code'],
-            'destination' => ['tr_to_name', 'tr_to_code', 'to_name', 'to_code'],
-            'vehicle_no' => ['tr_truck_no', 'tr_lorry_no', 'truck_no', 'lorry_no', 'vehicle_no'],
-            'vehicle_number' => ['tr_truck_no', 'tr_lorry_no', 'truck_no', 'lorry_no', 'vehicle_number'],
-            'truck_no' => ['tr_truck_no', 'tr_lorry_no', 'truck_no', 'lorry_no'],
-            'consignment_no' => ['tr_consignment_number', 'consignment_number', 'consignment_no'],
-            'consignment_number' => ['tr_consignment_number', 'consignment_number'],
-            'old_bill_number' => ['tr_consignment_number', 'consignment_number'],
-            'consignment_date' => ['tr_consignment_date', 'consignment_date'],
-            'old_bill_date' => ['tr_consignment_date', 'consignment_date'],
-            'date' => ['tr_consignment_date', 'consignment_date'],
-            'invoice_no' => ['tr_party_inv_no', 'party_inv_no', 'invoice_no'],
-            'invoice_number' => ['tr_party_inv_no', 'party_inv_no', 'invoice_number'],
-            'party_inv_no' => ['tr_party_inv_no', 'party_inv_no'],
-            'pkg' => ['tr_pkg_weight', 'pkg', 'tr_packing', 'packing'],
-            'package' => ['tr_pkg_weight', 'pkg', 'tr_packing', 'packing'],
-            'packages' => ['tr_pkg_weight', 'pkg', 'tr_packing', 'packing'],
-            'weight' => ['tr_charged_weight', 'charged_weight', 'weight'],
-            'charged_weight' => ['tr_charged_weight', 'charged_weight', 'weight'],
-            'charged_weight_kgs' => ['tr_charged_weight', 'charged_weight', 'weight'],
-            'rate' => ['tr_rate', 'rate'],
-            'other_charge' => ['tr_other_charge', 'other_charge'],
-            'lr_charge' => ['tr_lr_charge', 'lr_charge'],
-            'dd_charge' => ['tr_dd_charge', 'dd_charge'],
-            'amount' => ['amount', 'total'],
-        ];
-
-        foreach ((array) $keys as $rawKey) {
-            $normalizedKey = strtolower(trim($rawKey));
-
-            $candidates = $aliases[$normalizedKey] ?? [];
-            array_unshift($candidates, $normalizedKey);
-            if (! str_starts_with($normalizedKey, 'tr_')) {
-                $candidates[] = 'tr_' . $normalizedKey;
-            }
-
-            foreach ($candidates as $cand) {
-                if (isset($item->$cand) && trim((string) $item->$cand) !== '') {
-                    return $item->$cand;
-                }
-                $camel = \Illuminate\Support\Str::camel($cand);
-                if (isset($item->$camel) && trim((string) $item->$camel) !== '') {
-                    return $item->$camel;
-                }
-            }
-        }
-
-        return $fieldValue($item->fields ?? [], $keys);
-    };
+    $companyField = fn ($keys): string => $receiptPdf->companyField($invoice, $keys);
 
     $toUpper = function ($value) {
         if ($value === null || $value === '') {
@@ -793,7 +654,6 @@
     $enclosures = $toUpper($invoiceField(['enclosures', 'tr_received_no_bilties']));
     $gstTaxThrough = $toUpper($invoice->gst_tax_payable_by ?: ($invoiceField(['gst_tax_through', 'service_tax_through', 'gst_tax_payable_by', 'tr_gst_payable_by']) ?: 'CONSIGNOR'));
 
-    $empCode = $toUpper($invoiceField(['emp_code', 'employee_code']));
     $preparedBy = $toUpper($invoiceField(['prepared_by']));
     $checkedBy = $toUpper($invoiceField(['checked_by']));
     $billingAddress = $invoice->customer?->billingAddress ?: ($invoice->customer?->shippingAddress ?: $invoice->customer?->addresses?->first());
@@ -872,11 +732,6 @@
             e($address?->country_name),
         ]));
     }
-    $officeGrandTotal = 0;
-    $signaturePath = base_path('resources/static/img/PDF/authorized_signature.jpeg');
-    $userSignatureMedia = auth()->user()?->getMedia('user_signature')->first();
-    $userSignaturePath = $userSignatureMedia ? $userSignatureMedia->getPath() : null;
-
     // Auto-fit font sizing: shrinks font size for text that would overflow
     // its container. Each block shrinks independently so other blocks are
     // not disturbed.
@@ -907,7 +762,7 @@
                     <table class="brand-row">
                         <tr>
                             <td class="logo-cell">
-                                @if ($logo && file_exists($logo))
+                                @if ($logo && is_file($logo))
                                     <img class="company-logo" src="{{ \App\Platform\Pdf\Rendering\ImageUtils::toBase64Src($logo) }}" alt="Company Logo">
                                 @else
                                     <div class="brand-fallback">{{ $companyInitials }}</div>
@@ -961,6 +816,7 @@
                             <td>Bill Date : {{ $invoice->formattedInvoiceDate }}</td>
                             <td>Due Date : {{ $invoice->formattedDueDate }}</td>
                         </tr>
+                        @include('app.pdf.partials.document-custom-fields', ['document' => $invoice])
                     </table>
                 </td>
             </tr>
@@ -1029,61 +885,29 @@
             <tbody>
                 @php
                     $slNo = 0;
-                    $minorToMajor = function ($value) use ($numericField) {
-                        if ($value === null || trim((string) $value) === '') {
-                            return '';
-                        }
-
-                        $normalized = str_replace(',', '', trim((string) $value));
-                        if (! is_numeric($normalized)) {
-                            return $value;
-                        }
-
-                        $major = $numericField($value) / 100;
-
-                        return (string) ((float) (int) $major === $major ? (int) $major : round($major, 2));
-                    };
                 @endphp
-                @foreach ($invoice->items as $item)
+                @foreach ($receipt['lines'] as $line)
                     @php
-                        $rate = $itemField($item, ['rate']);
-                        $otherCharge = $itemField($item, ['other_charge']);
-                        $lrCharge = $itemField($item, ['lr_charge']);
-                        $ddCharge = $itemField($item, ['dd_charge']);
-                        $amount = $itemField($item, ['amount']);
+                        $rate = $line['rate'];
+                        $otherCharge = $line['other_charge'];
+                        $lrCharge = $line['lr_charge'];
+                        $ddCharge = $line['dd_charge'];
+                        $officeLineTotal = $line['total'];
+                        $consignmentNo = $line['consignment_no'];
+                        $consignmentDate = $line['consignment_date'];
+                        $partyInvNo = $line['party_inv_no'];
+                        $fromPlace = $line['from'];
+                        $toPlace = $line['to'];
+                        $vehicleNo = $line['vehicle_no'];
+                        $pkg = $line['pkg'];
+                        $weight = $line['weight'];
 
                         // Auto-fit styles for item table cells that commonly overflow.
-                        // Column widths: consignment_no 7%≈73px, from 6.8%≈71px,
-                        // destination 6.8%≈71px, vehicle_no 9%≈88px, invoice_no 8%≈78px.
-                        $consignmentNo = $toUpper($itemField($item, ['consignment_no', 'consignment_number', 'old_bill_number']));
-                        $consignmentDate = $toUpper($itemField($item, ['consignment_date', 'old_bill_date', 'date']));
-                        $partyInvNo = $toUpper($itemField($item, ['party_inv_no', 'invoice_no', 'invoice_number']));
-
-                        $fromPlace = $toUpper($itemField($item, ['from']));
-                        $toPlace = $toUpper($itemField($item, ['destination', 'to']));
-                        $vehicleNo = $toUpper($itemField($item, ['vehicle_no', 'vehicle_number']));
-                        $pkg = $toUpper($itemField($item, ['pkg', 'package', 'packages']));
-                        $weight = $toUpper($itemField($item, ['weight', 'charged_weight_kgs', 'charged_weight']));
-
                         $consignmentNoStyle = $getFontForWidth($consignmentNo, 65, 11.8, 6.5);
                         $fromStyle = $getFontForWidth($fromPlace, 63, 11.8, 6.5);
                         $toStyle = $getFontForWidth($toPlace, 63, 11.8, 6.5);
                         $vehicleNoStyle = $getFontForWidth($vehicleNo, 80, 11.8, 6.5);
                         $partyInvNoStyle = $getFontForWidth($partyInvNo, 70, 11.8, 6.5);
-
-                        $calculatedAmount = null;
-
-                        if ($rate !== '' || $otherCharge !== '' || $lrCharge !== '' || $ddCharge !== '') {
-                            $calculatedAmount = (int) round(
-                                $numericField($rate)
-                                + $numericField($otherCharge)
-                                + $numericField($lrCharge)
-                                + $numericField($ddCharge)
-                            );
-                        }
-
-                        $officeLineTotal = $calculatedAmount ?? ($amount !== '' ? (int) round($numericField($amount)) : $item->total);
-                        $officeGrandTotal += $officeLineTotal;
                         $slNo++;
                     @endphp
                     <tr class="{{ $slNo % 2 === 0 ? 'alt-row' : '' }}">
@@ -1096,11 +920,11 @@
                         <td style="{{ $vehicleNoStyle }}">{{ $vehicleNo }}</td>
                         <td>{{ $pkg }}</td>
                         <td>{{ $weight }}</td>
-                        <td class="text-right">{{ $minorToMajor($rate) }}</td>
-                        <td class="text-right">{{ $minorToMajor($otherCharge) }}</td>
-                        <td class="text-right">{{ $minorToMajor($lrCharge) }}</td>
-                        <td class="text-right">{{ $minorToMajor($ddCharge) }}</td>
-                        <td class="text-right">{!! format_money_pdf($officeLineTotal, $invoice->customer?->currency ?: $invoice->company?->currency) !!}</td>
+                        <td class="text-right">{{ $receiptPdf->minorToMajor($rate) }}</td>
+                        <td class="text-right">{{ $receiptPdf->minorToMajor($otherCharge) }}</td>
+                        <td class="text-right">{{ $receiptPdf->minorToMajor($lrCharge) }}</td>
+                        <td class="text-right">{{ $receiptPdf->minorToMajor($ddCharge) }}</td>
+                        <td class="text-right">{!! format_money_pdf($officeLineTotal, $receiptCurrency) !!}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -1108,10 +932,108 @@
         </table>
 
         @php
-            $grandTotalForWords = $officeGrandTotal ?: $invoice->total;
-            $rupeesInWords = $toUpper($invoiceField(['rupees_in_words', 'amount_in_words']) ?: trim($numberToWords((int) floor($grandTotalForWords / 100)).' Rupees Only'));
-
+            $hasFinancialSummary = $invoice->discount > 0
+                || (int) $invoice->tax !== 0
+                || $invoice->taxes->isNotEmpty()
+                || $taxes->isNotEmpty()
+                || $receipt['credited_total'] > 0
+                || $receipt['settled_total'] > 0
+                || $receipt['calculated_total'] !== $receipt['grand_total'];
+            $rupeesInWords = $toUpper($invoiceField(['rupees_in_words', 'amount_in_words']) ?: $receipt['amount_in_words']);
         @endphp
+
+        @if ($hasFinancialSummary)
+            <table class="receipt-financial-summary">
+                <tbody>
+                    <tr>
+                        <td>@lang('pdf_subtotal')</td>
+                        <td class="text-right">{!! format_money_pdf($invoice->sub_total, $receiptCurrency) !!}</td>
+                    </tr>
+                    @if ($invoice->discount > 0 && $invoice->discount_per_item === 'NO')
+                        <tr>
+                            <td>
+                                @lang('pdf_discount_label')
+                                @if ($invoice->discount_type === 'percentage')
+                                    ({{ $invoice->discount }}%)
+                                @endif
+                            </td>
+                            <td class="text-right">{!! format_money_pdf($invoice->discount_val, $receiptCurrency) !!}</td>
+                        </tr>
+                    @endif
+                    @if ($invoice->tax_included)
+                        <tr>
+                            <td>@lang('pdf_net_total')</td>
+                            <td class="text-right">{!! format_money_pdf($invoice->sub_total - $invoice->discount - $invoice->tax, $receiptCurrency) !!}</td>
+                        </tr>
+                    @endif
+                    @if ($invoice->tax_per_item === 'YES')
+                        @foreach ($taxes as $tax)
+                            <tr>
+                                <td>
+                                    {{ $tax->name }}
+                                    @if ($tax->calculation_type === 'fixed')
+                                        ({!! format_money_pdf($tax->fixed_amount, $receiptCurrency) !!})
+                                    @else
+                                        ({{ $tax->percent }}%)
+                                    @endif
+                                </td>
+                                <td class="text-right">{!! format_money_pdf($tax->amount, $receiptCurrency) !!}</td>
+                            </tr>
+                        @endforeach
+                    @else
+                        @foreach ($invoice->taxes as $tax)
+                            <tr>
+                                <td>
+                                    {{ $tax->name }}
+                                    @if ($tax->calculation_type === 'fixed')
+                                        ({!! format_money_pdf($tax->fixed_amount, $receiptCurrency) !!})
+                                    @else
+                                        ({{ $tax->percent }}%)
+                                    @endif
+                                </td>
+                                <td class="text-right">{!! format_money_pdf($tax->amount, $receiptCurrency) !!}</td>
+                            </tr>
+                        @endforeach
+                    @endif
+                    @if ($receipt['credited_total'] > 0)
+                        <tr>
+                            <td>@lang('pdf_amount_credited')</td>
+                            <td class="text-right">{!! format_money_pdf($receipt['credited_total'], $receiptCurrency) !!}</td>
+                        </tr>
+                    @endif
+                    @if ($receipt['settled_total'] > 0)
+                        <tr>
+                            <td>@lang('pdf_total_settled')</td>
+                            <td class="text-right">{!! format_money_pdf($receipt['settled_total'], $receiptCurrency) !!}</td>
+                        </tr>
+                    @endif
+                    @if ($receipt['bank_received'] > 0)
+                        <tr>
+                            <td>@lang('pdf_bank_received')</td>
+                            <td class="text-right">{!! format_money_pdf($receipt['bank_received'], $receiptCurrency) !!}</td>
+                        </tr>
+                    @endif
+                    @if ($receipt['tds_amount'] > 0)
+                        <tr>
+                            <td>@lang('pdf_tds')</td>
+                            <td class="text-right">{!! format_money_pdf($receipt['tds_amount'], $receiptCurrency) !!}</td>
+                        </tr>
+                    @endif
+                    @if ($receipt['other_deduction_amount'] > 0)
+                        <tr>
+                            <td>@lang('pdf_other_deduction')</td>
+                            <td class="text-right">{!! format_money_pdf($receipt['other_deduction_amount'], $receiptCurrency) !!}</td>
+                        </tr>
+                    @endif
+                    @if ($receipt['credited_total'] > 0 || $receipt['settled_total'] > 0)
+                        <tr class="receipt-due-row">
+                            <td>@lang('pdf_amount_due')</td>
+                            <td class="text-right">{!! format_money_pdf($invoice->due_amount, $receiptCurrency) !!}</td>
+                        </tr>
+                    @endif
+                </tbody>
+            </table>
+        @endif
 
         <table class="words-row">
             <colgroup>
@@ -1122,9 +1044,22 @@
             <tr>
                 <td><b>Rupees in words :</b> <span class="highlight-value">{{ $rupeesInWords }}</span></td>
                 <td class="grand-label">GRAND TOTAL</td>
-                <td class="text-right bold grand-total-value">{!! format_money_pdf($officeGrandTotal ?: $invoice->total, $invoice->customer?->currency ?: $invoice->company?->currency) !!}</td>
+                <td class="text-right bold grand-total-value">{!! format_money_pdf($receipt['grand_total'], $receiptCurrency) !!}</td>
             </tr>
         </table>
+
+        @if ($notes)
+            <table class="receipt-notes">
+                <tr>
+                    <td>
+                        <div class="notes-label">@lang('pdf_notes')</div>
+                        <div>{!! $notes !!}</div>
+                    </td>
+                </tr>
+            </table>
+        @endif
+
+        @include('app.pdf.partials.payment-link')
 
         <table class="footer">
             <tr class="footer-head">
@@ -1143,30 +1078,7 @@
 
                 <td width="10%" class="prepared text-center">Prepared by :<br>{{ $preparedBy }}</td>
                 <td width="10%" class="prepared text-center">Checked by :<br>{{ $checkedBy }}</td>
-                <td width="38%" class="signature-cell">
-                    <table class="signature-table">
-                        <tr>
-                            <td class="sig-emp">
-                                <span class="emp-box">EMP Code<br>{{ $empCode }}</span>
-                            </td>
-                            <td class="sig-image-area">
-                                @if ($userSignaturePath && file_exists($userSignaturePath))
-                                    <img class="signature-image" src="{{ \App\Platform\Pdf\Rendering\ImageUtils::toBase64Src($userSignaturePath) }}" alt="Signature">
-                                @elseif (file_exists($signaturePath))
-                                    <img class="signature-image" src="{{ \App\Platform\Pdf\Rendering\ImageUtils::toBase64Src($signaturePath) }}" alt="Signature">
-                                @endif
-                            </td>
-                        </tr>
-                        <tr>
-                            <td colspan="2" style="font-size: 13px; font-weight: bold; text-align: center; padding-top: 4px; text-transform: uppercase;">
-                                {{ $toUpper(auth()->user()?->name ?: $preparedBy) }}
-                            </td>
-                        </tr>
-                        <tr>
-                            <td colspan="2" class="sig-label">Signature</td>
-                        </tr>
-                    </table>
-                </td>
+                <td width="38%"></td>
             </tr>
         </table>
     </div>

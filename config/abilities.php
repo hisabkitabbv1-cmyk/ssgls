@@ -39,6 +39,35 @@ return [
     |
     */
 
+    /*
+     * Defaults for abilities contributed by enabled modules. Keeping these in
+     * host configuration lets the SDK stay small while RolePresetService uses
+     * the same one-time default-offering flow as host abilities.
+     */
+    'module_presets' => [
+        'lr-receipts:view-lr-receipts' => ['manager', 'read-only'],
+        'lr-receipts:create-lr-receipts' => ['manager'],
+        'lr-receipts:edit-lr-receipts' => ['manager'],
+        'lr-receipts:delete-lr-receipts' => ['manager'],
+        'lr-receipts:send-lr-receipts' => ['manager'],
+        'lr-receipts:view-invoice-receipts' => ['manager', 'read-only'],
+        'lr-receipts:create-invoice-receipts' => ['manager'],
+        'lr-receipts:edit-invoice-receipts' => ['manager'],
+        'lr-receipts:delete-invoice-receipts' => ['manager'],
+        'lr-receipts:view-lorry-receipts' => ['manager', 'read-only'],
+        'lr-receipts:create-lorry-receipts' => ['manager'],
+        'lr-receipts:edit-lorry-receipts' => ['manager'],
+        'lr-receipts:delete-lorry-receipts' => ['manager'],
+        'lr-receipts:view-party-profiles' => ['manager', 'read-only'],
+        'lr-receipts:manage-party-profiles' => ['manager'],
+        'lr-receipts:view-dispatch-board' => ['manager', 'read-only'],
+        'lr-receipts:manage-dispatch' => ['manager'],
+        'lr-receipts:manage-pod' => ['manager'],
+        'lr-receipts:review-pod' => ['manager'],
+        'lr-receipts:view-transport-tracking' => ['manager', 'read-only'],
+        'lr-receipts:manage-transport-tracking' => ['manager'],
+    ],
+
     'abilities' => [
         // Supplier
         [

@@ -12,6 +12,7 @@ use App\Domains\Purchases\Models\Bill;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Receivables\Models\Transaction;
+use App\Domains\Sales\Concerns\HasUppercaseTransportText;
 use App\Domains\Sales\Contracts\InvoicePdfAttachments;
 use App\Domains\Sales\Contracts\InvoicePdfDataProvider;
 use App\Domains\Taxation\Models\Tax;
@@ -615,11 +616,16 @@ class Invoice extends Model implements HasMedia
                 'tr_consignee',
             ]
         ));
+        $hasConsigneeCustomer = in_array('consignee_customer_id', Schema::connection($this->getConnectionName())->getColumnListing($this->getTable()), true);
+        $itemSearchColumns = array_values(array_intersect(
+            Schema::connection($this->getConnectionName())->getColumnListing((new InvoiceItem)->getTable()),
+            ['tr_consignment_number', 'tr_truck_no', 'tr_party_inv_no', 'tr_from_name', 'tr_to_name', 'name']
+        ));
 
         foreach ($terms as $term) {
             $needle = '%'.$term.'%';
 
-            $query->where(function ($group) use ($needle, $headerSearchColumns): void {
+            $query->where(function ($group) use ($needle, $headerSearchColumns, $hasConsigneeCustomer, $itemSearchColumns): void {
                 foreach ($headerSearchColumns as $index => $column) {
                     $method = $index === 0 ? 'where' : 'orWhere';
                     $group->$method($this->qualifyColumn($column), 'LIKE', $needle);
@@ -631,19 +637,19 @@ class Invoice extends Model implements HasMedia
                         ->orWhere('company_name', 'LIKE', $needle);
                 });
 
-                $group->orWhereHas('consigneeCustomer', function ($contact) use ($needle): void {
-                    $contact->where('name', 'LIKE', $needle)
-                        ->orWhere('contact_name', 'LIKE', $needle)
-                        ->orWhere('company_name', 'LIKE', $needle);
-                });
+                if ($hasConsigneeCustomer) {
+                    $group->orWhereHas('consigneeCustomer', function ($contact) use ($needle): void {
+                        $contact->where('name', 'LIKE', $needle)
+                            ->orWhere('contact_name', 'LIKE', $needle)
+                            ->orWhere('company_name', 'LIKE', $needle);
+                    });
+                }
 
-                $group->orWhereHas('items', function ($item) use ($needle): void {
-                    $item->where('tr_consignment_number', 'LIKE', $needle)
-                        ->orWhere('tr_truck_no', 'LIKE', $needle)
-                        ->orWhere('tr_party_inv_no', 'LIKE', $needle)
-                        ->orWhere('tr_from_name', 'LIKE', $needle)
-                        ->orWhere('tr_to_name', 'LIKE', $needle)
-                        ->orWhere('name', 'LIKE', $needle);
+                $group->orWhereHas('items', function ($item) use ($needle, $itemSearchColumns): void {
+                    foreach ($itemSearchColumns as $index => $column) {
+                        $method = $index === 0 ? 'where' : 'orWhere';
+                        $item->$method($column, 'LIKE', $needle);
+                    }
                 });
             });
         }

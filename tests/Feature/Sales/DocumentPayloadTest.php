@@ -10,8 +10,8 @@ use App\Domains\Sales\Http\Requests\InvoicesRequest;
 use App\Domains\Sales\Models\Invoice;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Artisan;
-use function Tests\enableLrReceiptsModule;
 
+use function Tests\enableLrReceiptsModule;
 
 /*
  * Characterization of the attributes the three document write requests hand
@@ -322,9 +322,11 @@ test('a payment payload is built from the validated input', function () {
         'customer_id' => $this->abroad->id,
         'exchange_rate' => 1.25,
         'amount' => 10001,
-        // HisabKitab feature — TDS rides on every payment; absent input means 0.
+        // HisabKitab feature — deduction columns default to zero on every payment.
         'tds_amount' => 0,
         'base_tds_amount' => 0,
+        'other_deduction_amount' => 0,
+        'base_other_deduction_amount' => 0,
         'payment_number' => 'PAY-000900',
         'payment_method_id' => null,
         'notes' => 'Wire',

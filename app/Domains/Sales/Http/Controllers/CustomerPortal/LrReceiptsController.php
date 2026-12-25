@@ -6,13 +6,13 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Sales\Http\Resources\CustomerPortal\LrReceiptResource;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
-use App\Support\Media\SafeFileName;
 use App\Support\Modules\ModuleSwitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Modules\LrReceipts\Application\LrPodService;
 
 /**
  * Customer-facing LR receipts. These are transport documents, separate from
@@ -67,7 +67,7 @@ class LrReceiptsController extends Controller
      * File a POD against the customer's own LR. This is the same media
      * collection read by the company's Related Documents and dispatch pages.
      */
-    public function storePod(Request $request, Company $company, $id): JsonResponse
+    public function storePod(Request $request, Company $company, $id, LrPodService $pods): JsonResponse
     {
         $receipt = $this->ownLrReceipt($company, $id);
         abort_if($receipt === null, Response::HTTP_NOT_FOUND, 'lr_receipt_not_found');
@@ -76,14 +76,12 @@ class LrReceiptsController extends Controller
             'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20000'],
         ]);
 
-        $upload = $request->file('file');
-        $media = $receipt->addMedia($upload)
-            ->usingFileName(SafeFileName::from($upload->getClientOriginalName()))
-            ->toMediaCollection('proof_of_delivery');
+        $media = $pods->attachCustomer($receipt, $request->file('file'), (int) $request->user()->getKey());
 
         return response()->json(['data' => [
             'id' => $media->id,
             'name' => $media->file_name,
+            'status' => 'PENDING',
             'url' => "/api/v1/{$company->slug}/customer/lr-receipts/{$receipt->id}/pod/{$media->id}",
         ]], Response::HTTP_CREATED);
     }

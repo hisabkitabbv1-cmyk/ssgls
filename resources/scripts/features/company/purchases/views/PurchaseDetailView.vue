@@ -1,6 +1,5 @@
 <template>
   <BasePage>
-    <BaseLrReturnBanner />
     <BasePageHeader
       :help="
         kind === 'recurring-costs'
@@ -22,10 +21,12 @@
           >{{ initials }}</span
         >
       </template>
-      <PurchaseBreadcrumb
-        :kind="kind"
-        :mode="record?.mode || (route.query.mode as string | undefined)"
-      />
+      <BaseLrReturnBreadcrumb :title="record?.number || record?.name || ''">
+        <PurchaseBreadcrumb
+          :kind="kind"
+          :mode="record?.mode || (route.query.mode as string | undefined)"
+        />
+      </BaseLrReturnBreadcrumb>
       <template v-if="record && !loading && hasActions" #actions>
         <BaseDropdown
           v-if="kind === 'suppliers' && supplierActions.length"

@@ -2,7 +2,8 @@
   <BasePage class="relative invoice-create-page">
     <form @submit.prevent="submitForm">
       <BasePageHeader :help="$t(isReceiptMode ? receiptGroup + '.page_help' : (isRecurring ? 'page_help.recurring_invoices' : 'page_help.invoices'))" :title="pageTitle">
-        <BaseBreadcrumb>
+        <BaseLrReturnBreadcrumb :title="pageTitle">
+          <BaseBreadcrumb>
           <BaseBreadcrumbItem :title="$t('general.home')" to="/admin/dashboard" />
           <!-- Hisabkitabb feature v1 changes — receipt breadcrumbs. -->
           <BaseBreadcrumbItem v-if="isReceiptMode" :title="$t(receiptGroup + '.title')" :to="receiptBasePath" />
@@ -14,7 +15,8 @@
             active
           />
           <BaseBreadcrumbItem v-else :title="$t('invoices.new_invoice')" to="#" active />
-        </BaseBreadcrumb>
+          </BaseBreadcrumb>
+        </BaseLrReturnBreadcrumb>
 
         <!-- Phones get these in the bottom bar and the form instead -->
         <template v-if="!isPhone" #actions>
@@ -217,10 +219,12 @@ import {
   handleApiError,
   getErrorTranslationKey,
 } from '@/scripts/utils/error-handling'
+import { invoiceService } from '@/scripts/api/services/invoice.service'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { useEntityContributions } from '@/scripts/extensions/runtime'
 import { currencyCodeOf, entityFormContext } from '@/scripts/extensions/records'
 import { useEntitySaveHooks } from '@/scripts/composables/use-entity-save-hooks'
+import { lrReturnQuery, readLrReturn } from '@/scripts/utils/lr-return'
 import InvoiceBasicFields from '../components/InvoiceBasicFields.vue'
 import InvoiceReceiptFields from '../components/InvoiceReceiptFields.vue'
 import ConsignmentItems from '../components/ConsignmentItems.vue'
@@ -243,6 +247,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { isPhone } = useBreakpoints()
+const lrReturn = computed(() => readLrReturn(route.query))
 
 const invoiceValidationScope = 'newInvoice'
 const isSaving = ref<boolean>(false)
@@ -411,9 +416,10 @@ if (isReceiptMode.value) {
       query: route.query as Record<string, string>,
       serialKey: null,
     },
-  ).then(() => {
+  ).then(async () => {
     if (!isEdit.value) {
       invoiceStore.newInvoice.template_name = receiptTemplate.value
+      await prefillFromLr()
     }
   })
 }
@@ -545,6 +551,32 @@ watch(
   },
 )
 
+async function prefillFromLr(): Promise<void> {
+  const lrId = Number(route.query.prefill_lr)
+  if (!Number.isInteger(lrId) || lrId <= 0) return
+
+  try {
+    const lr = (await invoiceService.get(lrId)).data
+    if (lr.type !== 'LR_RECEIPT') return
+    await invoiceStore.selectCustomer(lr.customer_id)
+
+    if (isLorryReceipt.value) {
+      invoiceStore.newInvoice.tr_received_no_bilties = lr.invoice_number
+    } else if (isInvoiceReceipt.value) {
+      invoiceStore.newInvoice.items = cloneDeep(lr.items || []).map(item => ({
+        ...item,
+        id: null,
+        source_invoice_item_id: item.id,
+        source_lr_invoice_id: lr.id,
+      }))
+    }
+    invoiceStore.newInvoice.type = documentType.value
+    invoiceStore.newInvoice.template_name = receiptTemplate.value
+  } catch {
+    notificationStore.showNotification({ type: 'error', message: t('lr_dispatch.prefill_error') })
+  }
+}
+
 async function submitForm(): Promise<void> {
   v$.value.$touch()
 
@@ -648,7 +680,10 @@ async function submitForm(): Promise<void> {
         // Hisabkitabb feature v1 changes — a receipt lands on its own
         // detail page.
         if (isReceiptMode.value) {
-          router.push(`${receiptBasePath.value}/${response.data.data.id}/view`)
+          router.push({
+            path: `${receiptBasePath.value}/${response.data.data.id}/view`,
+            query: lrReturn.value ? lrReturnQuery(lrReturn.value) : {},
+          })
         } else {
           router.push(`/admin/invoices/${response.data.data.id}/view`)
         }

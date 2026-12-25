@@ -26,6 +26,10 @@ return [
         // GOTENBERG_ALLOWED_PRIVATE_HOST=http://pdf:3000
         'gotenberg' => array_values(array_filter([trim((string) env('GOTENBERG_ALLOWED_PRIVATE_HOST', ''))])),
 
+        // Traccar is commonly a private Docker sidecar. Name its exact API URL:
+        // TRACCAR_ALLOWED_PRIVATE_HOST=http://traccar:8082
+        'traccar' => array_values(array_filter([trim((string) env('TRACCAR_ALLOWED_PRIVATE_HOST', ''))])),
+
         // Mail relays that company owners (not only the super administrator)
         // may use, comma separated: MAIL_ALLOWED_PRIVATE_HOSTS=mail.lan,192.168.1.10
         'mail' => array_values(array_filter(array_map(

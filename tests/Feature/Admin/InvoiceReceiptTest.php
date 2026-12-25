@@ -10,9 +10,11 @@ use Laravel\Sanctum\Sanctum;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 use function Tests\enableLrReceiptsModule;
+use function Tests\migrateLrReceiptsSchema;
 
 beforeEach(function () {
     // HisabKitab feature — the receipt behavior under test needs the module on.
+    migrateLrReceiptsSchema();
     enableLrReceiptsModule();
 
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
@@ -64,8 +66,8 @@ test('consignment lookup returns the LR receipt line booked with the number', fu
 
     expect($match)->not->toBeNull()
         ->and($match['tr_consignment_number'])->toBe('CN-1001')
-        ->and($match['tr_from_name'])->toBe('Hubli')
-        ->and($match['tr_to_name'])->toBe('Bangalore')
+        ->and($match['tr_from_name'])->toBe('HUBLI')
+        ->and($match['tr_to_name'])->toBe('BANGALORE')
         ->and($match['tr_truck_no'])->toBe('KA25AB1234')
         ->and($match['tr_pkg'])->toBe('Boxes')
         ->and($match['tr_rate'])->toBe(1200)
@@ -91,7 +93,7 @@ test('consignment lookup matches the number case-insensitively', function () {
 
     getJson('api/v1/consignments/lookup?number=cn-2002')
         ->assertOk()
-        ->assertJsonPath('data.0.tr_from_name', 'Dharwad');
+        ->assertJsonPath('data.0.tr_from_name', 'DHARWAD');
 });
 
 test('consignment lookup only sees the acting company and LR receipts', function () {

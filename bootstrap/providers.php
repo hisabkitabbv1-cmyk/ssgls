@@ -11,6 +11,7 @@ use App\Domains\Reporting\ReportingServiceProvider;
 use App\Domains\Sales\SalesServiceProvider;
 use App\Domains\Taxation\TaxationServiceProvider;
 use App\Platform\Announcements\AnnouncementsServiceProvider;
+use App\Platform\Audit\AuditServiceProvider;
 use App\Platform\Mail\MailServiceProvider;
 use App\Platform\Mcp\McpServiceProvider;
 use App\Platform\Modules\ModuleServiceProvider;
@@ -27,6 +28,7 @@ use App\Support\Hashids\HashidsServiceProvider;
 return [
     HashidsServiceProvider::class,
     AppServiceProvider::class,
+    AuditServiceProvider::class,
     RouteServiceProvider::class,
     StorageServiceProvider::class,
     ViewServiceProvider::class,

@@ -108,7 +108,7 @@ test('the portal only takes accepted or rejected as an answer', function () {
     expect($estimate->fresh()->status)->toBe(Estimate::STATUS_SENT);
 });
 
-test('a payment recorded by a colleague is told to the others, and a paid invoice to everyone', function () {
+test('a payment recorded by a colleague tells the others once and includes fully paid invoices', function () {
     Notification::fake();
     $colleague = staffMember($this->companyId);
     $invoice = sentInvoice($this, 10000);
@@ -117,13 +117,13 @@ test('a payment recorded by a colleague is told to the others, and a paid invoic
     $this->postJson('api/v1/payments', $payload)->assertSuccessful();
 
     Notification::assertSentTo($colleague, AppNotification::class, fn (AppNotification $notice) => $notice->message->type === 'payment_received'
-        && $notice->message->variant === 'recorded'
+        && $notice->message->variant === 'recorded_paid'
         && $notice->message->params['member'] === $this->owner->name
-        && $notice->message->params['customer'] === 'Globex');
+        && $notice->message->params['customer'] === 'Globex'
+        && $notice->message->params['paid_invoices'] === $invoice->invoice_number);
     expect(noticesOfType('payment_received'))->toHaveCount(0)
-        ->and(noticesOfType('invoice_paid'))->toHaveCount(1)
-        ->and(noticesOfType('invoice_paid')->first()->message->params['number'])->toBe($invoice->invoice_number);
-    Notification::assertSentTo($colleague, AppNotification::class, fn (AppNotification $notice) => $notice->message->type === 'invoice_paid');
+        ->and(noticesOfType('invoice_paid'))->toHaveCount(0);
+    Notification::assertNotSentTo($colleague, AppNotification::class, fn (AppNotification $notice) => $notice->message->type === 'invoice_paid');
 });
 
 test('a payment taken while a customer is signed in is told as an online payment', function () {

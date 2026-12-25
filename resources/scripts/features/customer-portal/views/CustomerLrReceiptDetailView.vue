@@ -35,32 +35,35 @@
     </div>
 
     <div v-if="receipt" id="pod" class="p-6 mb-6 bg-surface border border-line-default rounded-lg scroll-mt-24">
-      <div class="flex items-center justify-between gap-3 mb-4">
-        <h2 class="text-lg font-semibold text-heading">{{ $t('lr_receipts.pod') }}</h2>
-        <span
-          class="rounded px-2 py-1 text-xs font-semibold"
-          :class="receipt.has_pod ? 'text-alert-success-text bg-alert-success-bg' : 'text-status-red bg-status-red-bg'"
-        >
-          {{ receipt.has_pod ? $t('general.yes') : $t('general.no') }}
-        </span>
-      </div>
+      <h2 class="mb-4 text-lg font-semibold text-heading">{{ $t('lr_receipts.pod') }}</h2>
 
       <p v-if="!receipt.pod_files?.length" class="text-sm text-muted mb-3">
         {{ $t('lr_receipts.no_pod') }}
       </p>
-      <div v-for="file in receipt.pod_files" :key="file.id" class="flex items-center justify-between py-2 border-b border-line-default last:border-0">
-        <a :href="file.url" class="truncate text-sm text-primary-600 hover:text-primary-700" download>
-          {{ file.name }}
-        </a>
+      <div v-for="file in receipt.pod_files" :key="file.id" class="border-b border-line-default py-3 last:border-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <a :href="file.url" class="truncate text-sm text-primary-600 hover:text-primary-700" download>
+            {{ file.name }}
+          </a>
+          <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="file.status === 'APPROVED' ? 'bg-alert-success-bg text-alert-success-text' : file.status === 'REJECTED' ? 'bg-alert-error-bg text-alert-error-text' : 'bg-alert-warning-bg text-alert-warning-text'">
+            {{ $t(file.status === 'APPROVED' ? 'lr_receipts.pod_approved' : file.status === 'REJECTED' ? 'lr_receipts.pod_rejected' : 'lr_receipts.pod_pending_review') }}
+          </span>
+        </div>
+        <p v-if="file.status === 'REJECTED' && file.rejection_reason" class="mt-2 text-sm text-status-red">
+          {{ file.rejection_reason }}
+        </p>
       </div>
 
-      <BaseInputGroup :label="$t('lr_receipts.upload_pod')" class="mt-4">
+      <BaseInputGroup :label="$t(receipt.pod_files?.length ? 'lr_receipts.replace_pod' : 'lr_receipts.upload_pod')" class="mt-4">
         <BaseFileUploader
           :key="uploadKey"
           accept=".pdf,.jpg,.jpeg,.png,.webp"
           @change="upload"
         />
       </BaseInputGroup>
+      <p v-if="receipt.has_pending_pod" role="status" class="mt-2 text-sm text-alert-warning-text">
+        {{ $t('lr_receipts.pod_review_pending_notice') }}
+      </p>
       <p v-if="busy" role="status" class="mt-2 text-sm text-muted">{{ $t('lr_receipts.loading') }}</p>
       <p v-if="uploadError" role="alert" class="mt-2 text-sm text-status-red">{{ uploadError }}</p>
     </div>

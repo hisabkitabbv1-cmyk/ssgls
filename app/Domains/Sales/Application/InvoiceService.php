@@ -5,6 +5,7 @@ namespace App\Domains\Sales\Application;
 use App;
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
+use App\Domains\Accounts\Models\User;
 use App\Domains\Metadata\Contracts\CustomFieldValueWriter;
 use App\Domains\Metadata\Models\CustomField;
 use App\Domains\Purchases\Application\ChallanSettlementService;
@@ -12,9 +13,13 @@ use App\Domains\Sales\Contracts\DocumentExchangeRateRecorder;
 use App\Domains\Sales\Contracts\InvoiceEmailSender;
 use App\Domains\Sales\Contracts\InvoicePdfAttachments;
 use App\Domains\Sales\Contracts\InvoicePdfDataProvider;
+use App\Domains\Sales\Events\InvoiceChanged;
+use App\Domains\Sales\Events\InvoiceCreated;
 use App\Domains\Sales\Mail\SendInvoiceMail;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
+use App\Platform\Audit\Application\AuditRecorder;
+use App\Platform\Audit\Application\AuditSnapshot;
 // HisabKitab feature — LR link services live in the LrReceipts module.
 use App\Platform\Mail\Contracts\MailConfigurator;
 use App\Platform\Pdf\Application\PdfFilenameService;
@@ -27,10 +32,13 @@ use App\Support\MoneyConversion;
 use App\Support\PublicToken;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Modules\LrReceipts\Application\LrLinkService;
+use Modules\LrReceipts\Listeners\SynchronizeDispatchRecords;
 use Throwable;
 
 class InvoiceService implements InvoicePdfDataProvider
@@ -39,6 +47,16 @@ class InvoiceService implements InvoicePdfDataProvider
      * Relations a single-document payload is always returned with.
      */
     private const DETAIL_RELATIONS = ['items', 'items.fields', 'items.fields.customField', 'customer', 'taxes', 'creditNotes'];
+
+    /**
+     * Changes worth telling another member about. Notes, custom fields and
+     * internal bookkeeping deliberately stay out of the bell.
+     */
+    private const MATERIAL_FIELDS = [
+        'customer_id', 'currency_id', 'sub_total', 'tax', 'discount_val', 'total',
+        'status', 'paid_status', 'tr_consignor', 'tr_consignee', 'tr_from_name',
+        'tr_to_name', 'tr_vehicle_number', 'tr_received_no_bilties', 'tr_delivery_at',
+    ];
 
     public function __construct(
         private readonly DocumentItemService $documentItemService,
@@ -51,7 +69,10 @@ class InvoiceService implements InvoicePdfDataProvider
         private readonly InvoicePaymentLinks $paymentLinks,
         private readonly ChallanSettlementService $challanSettlements,
         private readonly LrLinkService $lrLinks,
+        private readonly SynchronizeDispatchRecords $dispatchRecords,
         private readonly PdfFilenameService $pdfFilenames,
+        private readonly AuditRecorder $audit,
+        private readonly AuditSnapshot $auditSnapshots,
     ) {}
 
     /**
@@ -145,7 +166,13 @@ class InvoiceService implements InvoicePdfDataProvider
         // Hisabkitab feature
         $this->syncChallanSettlement($invoice);
 
-        return Invoice::with(self::DETAIL_RELATIONS)->findOrFail($invoice->id);
+        $invoice = Invoice::with(self::DETAIL_RELATIONS)->findOrFail($invoice->id);
+        $this->audit->created($invoice, $this->auditSnapshots->invoice($invoice));
+        DB::afterCommit(fn () => $this->dispatchRecords->synchronizeInvoiceNow($invoice));
+        $actorId = $this->staffActorId();
+        DB::afterCommit(fn () => InvoiceCreated::dispatch((int) $invoice->id, (int) $invoice->company_id, $actorId));
+
+        return $invoice;
     }
 
     /**
@@ -158,6 +185,9 @@ class InvoiceService implements InvoicePdfDataProvider
         ?array $taxes = null,
         ?iterable $customFields = null,
     ): Invoice {
+        $auditBefore = $this->auditSnapshots->invoice($invoice);
+        $original = $invoice->getOriginal();
+
         // Hisabkitab feature — LR links are checked before anything is written.
         $lorryLrs = null;
 
@@ -248,6 +278,10 @@ class InvoiceService implements InvoicePdfDataProvider
             }
         }
 
+        $previousLrIds = $invoice->type === Invoice::TYPE_INVOICE_RECEIPT
+            ? $invoice->items()->whereNotNull('source_lr_invoice_id')->pluck('source_lr_invoice_id')->all()
+            : [];
+
         $invoice->items()->delete();
         $invoice->taxes()->delete();
 
@@ -268,7 +302,56 @@ class InvoiceService implements InvoicePdfDataProvider
         // Hisabkitab feature
         $this->syncChallanSettlement($invoice);
 
-        return Invoice::with(self::DETAIL_RELATIONS)->findOrFail($invoice->id);
+        $changes = $this->materialChanges($invoice, $original, $previousLrIds);
+        $invoice = Invoice::with(self::DETAIL_RELATIONS)->findOrFail($invoice->id);
+        $this->audit->updated($invoice, $auditBefore, $this->auditSnapshots->invoice($invoice));
+        DB::afterCommit(fn () => $this->dispatchRecords->synchronizeInvoiceNow($invoice, $previousLrIds));
+
+        if ($changes !== []) {
+            $actorId = $this->staffActorId();
+            DB::afterCommit(fn () => InvoiceChanged::dispatch(
+                (int) $invoice->id,
+                (int) $invoice->company_id,
+                $actorId,
+                $changes,
+            ));
+        }
+
+        return $invoice;
+    }
+
+    /**
+     * @param  array<string, mixed>  $original
+     * @param  array<int, mixed>  $previousLrIds
+     * @return list<string>
+     */
+    private function materialChanges(Invoice $invoice, array $original, array $previousLrIds): array
+    {
+        $changes = [];
+
+        foreach (self::MATERIAL_FIELDS as $field) {
+            if ((string) ($original[$field] ?? '') !== (string) ($invoice->getAttribute($field) ?? '')) {
+                $changes[] = $field;
+            }
+        }
+
+        if ($invoice->type === Invoice::TYPE_INVOICE_RECEIPT) {
+            $normalise = fn (array $ids): array => collect($ids)->map(fn ($id): int => (int) $id)->unique()->sort()->values()->all();
+            $currentLrIds = $invoice->items()->whereNotNull('source_lr_invoice_id')->pluck('source_lr_invoice_id')->all();
+
+            if ($normalise($previousLrIds) !== $normalise($currentLrIds)) {
+                $changes[] = 'linked_lrs';
+            }
+        }
+
+        return $changes;
+    }
+
+    private function staffActorId(): ?int
+    {
+        $actor = Auth::user();
+
+        return $actor instanceof User ? (int) $actor->getKey() : null;
     }
 
     /**
@@ -305,6 +388,7 @@ class InvoiceService implements InvoicePdfDataProvider
         // batch deleting several credit notes of the same invoice settles on
         // the right figure instead of one per deleted document.
         $creditedInvoiceIds = [];
+        $deletedReceiptLrIds = [];
 
         // Hisabkitab feature — a deleted lorry receipt releases its LR links.
         $this->lrLinks->forgetLorries(
@@ -335,8 +419,18 @@ class InvoiceService implements InvoicePdfDataProvider
                 $this->challanSettlements->detach($invoice);
             }
 
+            if ($invoice->type === Invoice::TYPE_INVOICE_RECEIPT) {
+                $companyId = (int) $invoice->company_id;
+                $deletedReceiptLrIds[$companyId] = [
+                    ...($deletedReceiptLrIds[$companyId] ?? []),
+                    ...$invoice->items()->whereNotNull('source_lr_invoice_id')->pluck('source_lr_invoice_id')->all(),
+                ];
+            }
+
             $invoice->reminders()->delete();
+            $auditSnapshot = $this->auditSnapshots->invoice($invoice);
             $invoice->delete();
+            $this->audit->deleted($invoice, $auditSnapshot);
         }
 
         // There is no DB-level foreign key on related_invoice_id by convention,
@@ -356,6 +450,14 @@ class InvoiceService implements InvoicePdfDataProvider
             if ($original) {
                 $this->creditNoteService->recalculateBalance($original);
             }
+        }
+
+        foreach ($deletedReceiptLrIds as $companyId => $lrIds) {
+            DB::afterCommit(fn () => $this->dispatchRecords->synchronizeNow(
+                (int) $companyId,
+                $lrIds,
+                'invoice_receipt.deleted',
+            ));
         }
 
         return true;
@@ -400,13 +502,20 @@ class InvoiceService implements InvoicePdfDataProvider
 
         $this->mailConfigurator->applyCompanyConfig($invoice->company_id);
 
+        $previousStatus = $invoice->status;
         $this->invoiceEmailSender->send($data, $invoice->isCreditNote());
 
-        if ($invoice->status == Invoice::STATUS_DRAFT) {
-            $invoice->status = Invoice::STATUS_SENT;
-            $invoice->sent = true;
-            $invoice->save();
-        }
+        DB::transaction(function () use ($invoice, $previousStatus): void {
+            if ($invoice->status == Invoice::STATUS_DRAFT) {
+                $invoice->status = Invoice::STATUS_SENT;
+                $invoice->sent = true;
+                $invoice->save();
+            }
+
+            $this->audit->action($invoice, 'sent', $previousStatus !== $invoice->status
+                ? [$this->audit->change('status', $previousStatus, $invoice->status)]
+                : []);
+        });
 
         return [
             'success' => true,
@@ -606,6 +715,8 @@ class InvoiceService implements InvoicePdfDataProvider
             $this->customFieldValueWriter->attach($newInvoice, $customFields);
         }
 
+        $this->audit->created($newInvoice, $this->auditSnapshots->invoice($newInvoice), ['cloned_from' => $invoice->id]);
+
         return $newInvoice;
     }
 
@@ -682,6 +793,8 @@ class InvoiceService implements InvoicePdfDataProvider
 
     public function changeStatus(Invoice $invoice, string $status): void
     {
+        $auditBefore = $this->auditSnapshots->invoice($invoice);
+
         if ($status == Invoice::STATUS_SENT) {
             $invoice->status = Invoice::STATUS_SENT;
             $invoice->sent = true;
@@ -703,6 +816,8 @@ class InvoiceService implements InvoicePdfDataProvider
 
             $invoice->changeInvoiceStatus((int) $invoice->due_amount);
         }
+
+        $this->audit->updated($invoice, $auditBefore, $this->auditSnapshots->invoice($invoice), action: 'status_changed');
     }
 
     // Hisabkitabb feature v1 changes — every document kind sharing the

@@ -270,9 +270,8 @@
           </template>
 
           <!-- Hisabkitabb feature v1 changes — the lorry challan money cells:
-               the net payable and advance come straight off the document,
-               the due amount is the net payable less the final payment, and
-               the total amount is every payment made against the challan. -->
+               net payable is the supplier charge; advance and final payments
+               settle it, and the total is never inflated by those payments. -->
           <template #cell-tr_advance_amount="{ row }">
             <BaseFormatMoney
               :amount="row.data.tr_advance_amount"
@@ -289,7 +288,7 @@
 
           <template #cell-lorry_total_paid="{ row }">
             <BaseFormatMoney
-              :amount="lorryTotalPaid(row.data)"
+              :amount="lorryTotalAmount(row.data)"
               :currency="row.data.customer?.currency ?? row.data.currency"
             />
           </template>
@@ -714,24 +713,33 @@ const selectField = computed<number[]>({
   },
 })
 
+function receiptAbility(action: 'create' | 'edit' | 'view' | 'delete' | 'send'): string | null {
+  const prefix = documentType.value === 'INVOICE_RECEIPT'
+    ? 'invoice-receipts'
+    : documentType.value === 'LORRY_RECEIPT' ? 'lorry-receipts' : 'lr-receipts'
+  if (!documentType.value) return null
+  if (action === 'send' && documentType.value !== 'LR_RECEIPT') action = 'edit'
+  return `lr-receipts:${action}-${prefix}`
+}
+
 const canCreate = computed<boolean>(() => {
-  return props.canCreate || userStore.hasAbilities(ABILITIES.CREATE)
+  return props.canCreate || userStore.hasAbilities(receiptAbility('create') ?? ABILITIES.CREATE)
 })
 
 const canEdit = computed<boolean>(() => {
-  return props.canEdit || userStore.hasAbilities(ABILITIES.EDIT)
+  return props.canEdit || userStore.hasAbilities(receiptAbility('edit') ?? ABILITIES.EDIT)
 })
 
 const canView = computed<boolean>(() => {
-  return props.canView || userStore.hasAbilities(ABILITIES.VIEW)
+  return props.canView || userStore.hasAbilities(receiptAbility('view') ?? ABILITIES.VIEW)
 })
 
 const canDelete = computed<boolean>(() => {
-  return props.canDelete || userStore.hasAbilities(ABILITIES.DELETE)
+  return props.canDelete || userStore.hasAbilities(receiptAbility('delete') ?? ABILITIES.DELETE)
 })
 
 const canSend = computed<boolean>(() => {
-  return props.canSend || userStore.hasAbilities(ABILITIES.SEND)
+  return props.canSend || userStore.hasAbilities(receiptAbility('send') ?? ABILITIES.SEND)
 })
 
 const canCreatePayment = computed<boolean>(() => {
@@ -748,6 +756,10 @@ const hasAtLeastOneAbility = computed<boolean>(() => {
 
 type TableColumn = Omit<ColumnDef, 'label'> & { label?: string }
 
+function withoutMoneyColumns(columns: TableColumn[], keys: string[], allowed: boolean): TableColumn[] {
+  return allowed ? columns : columns.filter(column => !keys.includes(String(column.key)))
+}
+
 const invoiceColumns = computed<TableColumn[]>(() => {
   // Hisabkitabb feature v1 changes — the LR Receipt list shows consignor,
   // route, truck and the document status (no money: an LR receipt
@@ -755,7 +767,7 @@ const invoiceColumns = computed<TableColumn[]>(() => {
   // the party, lorry and the hire amounts. The invoice receipt list mirrors
   // the invoice table exactly.
   if (isLorryReceipt.value) {
-    return [
+    return withoutMoneyColumns([
       {
         key: 'checkbox',
         thClass: 'extra w-10',
@@ -800,7 +812,7 @@ const invoiceColumns = computed<TableColumn[]>(() => {
         sortable: false,
         mobile: 'actions',
       },
-    ]
+    ], ['tr_advance_amount', 'lorry_due_amount', 'lorry_total_paid'], userStore.hasAbilities('lr-receipts:view-transport-costs'))
   }
 
   if (documentType.value === 'LR_RECEIPT') {
@@ -835,7 +847,7 @@ const invoiceColumns = computed<TableColumn[]>(() => {
     ]
   }
 
-  return [
+  return withoutMoneyColumns([
   {
     key: 'checkbox',
     thClass: 'extra w-10',
@@ -871,7 +883,8 @@ const invoiceColumns = computed<TableColumn[]>(() => {
     sortable: false,
     mobile: 'actions',
   },
-  ]
+  ], ['due_amount', 'total'], documentType.value !== 'INVOICE_RECEIPT'
+    || userStore.hasAbilities('lr-receipts:view-transport-revenue'))
 })
 
 function invoiceLink(row: { id?: number | string }): string {
@@ -882,20 +895,17 @@ function invoiceLink(row: { id?: number | string }): string {
   return `/admin/invoices/${row.id}/view`
 }
 
-// Hisabkitabb feature v1 changes — the lorry challan figures: the due amount
-// is the net amount payable less what the final settlement has already paid
-// (the money the party is still owed right now), and the total amount is the
-// advance plus the net amount payable (never less than the advance alone).
+// Net Amount Payable is the full supplier charge. Advance and final payments
+// settle it, so they reduce the due amount without increasing the total.
 function lorryDueAmount(row: Record<string, unknown>): number {
   const netPayable = Number(row.tr_net_amount_payable ?? 0)
+  const advance = Number(row.tr_advance_amount ?? 0)
   const finalPaid = Number(row.tr_final_amount_paid ?? 0)
-  return Math.max(netPayable - finalPaid, 0)
+  return Math.max(netPayable - advance - finalPaid, 0)
 }
 
-function lorryTotalPaid(row: Record<string, unknown>): number {
-  const advance = Number(row.tr_advance_amount ?? 0)
-  const netPayable = Number(row.tr_net_amount_payable ?? 0)
-  return Math.max(advance + netPayable, advance)
+function lorryTotalAmount(row: Record<string, unknown>): number {
+  return Number(row.tr_net_amount_payable ?? 0)
 }
 
 debouncedWatch(filters, () => setFilters(), { debounce: 500 })

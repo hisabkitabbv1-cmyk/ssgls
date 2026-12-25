@@ -1,8 +1,7 @@
 <template>
   <!-- Hisabkitabb feature v1 changes — the challan's totals: no line items, no
-       taxes — the lorry hire amount it starts from, and the total money the
-       settlement adds up to (the advance plus the net amount payable, never
-       less than the advance alone). -->
+       taxes — the lorry hire amount it starts from, and the full supplier
+       charge after additional charges and deductions. -->
   <div
     class="w-full px-5 py-4 mt-5 border glass rounded-xl lg:w-auto lg:min-w-[390px] lg:mt-7"
   >
@@ -76,10 +75,7 @@ function field(key: string): number {
 // Section C: what the trip costs before the settlement is settled in.
 const lorryHireAmount = computed(() => field('tr_lorry_hire_amount'))
 
-// The money the settlement adds up to: the advance plus the net amount
-// payable — never less than the advance alone — the same figure the Total
-// Amount column shows on the challans list.
-const totalAmount = computed(() =>
-  Math.max(field('tr_advance_amount') + field('tr_net_amount_payable'), field('tr_advance_amount')),
-)
+// Net Amount Payable is the full supplier charge. Advance and final payments
+// settle that charge; they are not additional costs.
+const totalAmount = computed(() => field('tr_net_amount_payable'))
 </script>

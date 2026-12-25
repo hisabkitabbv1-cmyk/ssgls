@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Domains\Sales\Models;
+namespace App\Domains\Sales\Concerns;
 
 /**
  * Uniform presentation for identifiers and free text on transport documents.

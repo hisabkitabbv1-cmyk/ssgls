@@ -18,7 +18,6 @@ use Modules\LrReceipts\Application\LrDispatchService;
 use Modules\LrReceipts\Application\LrPodService;
 use Modules\LrReceipts\Models\LorryReceiptLrLink;
 use Modules\LrReceipts\Models\LrDispatchEntry;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * Read-only, company-scoped queries for Estimates, Quotations, Invoice Receipts,
@@ -326,6 +325,10 @@ final class SalesDocumentReader
     /** @return list<array<string, mixed>> */
     public function searchLrReceipts(int $companyId, ?string $query, ?int $customerId, ?string $stage, int $limit): array
     {
+        if (Schema::hasTable('lr_dispatch_entries')) {
+            app(LrDispatchService::class)->sync($companyId, null, 'ai.search');
+        }
+
         $builder = Invoice::query()
             ->where('company_id', $companyId)
             ->where('type', Invoice::TYPE_LR_RECEIPT)
@@ -374,15 +377,11 @@ final class SalesDocumentReader
             ? LrDispatchEntry::query()->whereIn('invoice_id', $ids)->pluck('status', 'invoice_id')
             : collect();
 
-        $podIds = Media::query()
-            ->where('model_type', (new Invoice)->getMorphClass())
-            ->whereIn('model_id', $ids)
-            ->where('collection_name', LrPodService::COLLECTION)
-            ->distinct()
-            ->pluck('model_id')
-            ->flip();
+        $podStates = app(LrPodService::class)->reviewStates($ids);
+        $podIds = array_flip($podStates['approved']);
+        $pendingPodIds = array_flip($podStates['pending']);
 
-        return $lrs->map(function (Invoice $lr) use ($companyId, $consignees, $stages, $podIds): array {
+        return $lrs->map(function (Invoice $lr) use ($companyId, $consignees, $stages, $podIds, $pendingPodIds): array {
             $line = $lr->items->first();
 
             return [
@@ -397,7 +396,8 @@ final class SalesDocumentReader
                 'payment_mode' => $lr->tr_mode_of_payment,
                 'dispatch_stage' => $stages->get($lr->id),
                 'pod_required' => (bool) $lr->tr_pod_required,
-                'has_pod' => $podIds->has($lr->id),
+                'has_pod' => isset($podIds[$lr->id]),
+                'pod_pending' => isset($pendingPodIds[$lr->id]),
                 'total' => $this->money->ofCompany($companyId, $lr->total),
             ];
         })->all();
@@ -417,14 +417,18 @@ final class SalesDocumentReader
             return null;
         }
 
+        if (Schema::hasTable('lr_dispatch_entries')) {
+            app(LrDispatchService::class)->syncLrs($companyId, [(int) $lr->id], null, 'ai.read');
+        }
+
         $consignee = $lr->consignee_customer_id
             ? Customer::query()->where('company_id', $companyId)->find($lr->consignee_customer_id, ['id', 'name', 'phone'])
             : null;
 
-        $linkedLorryNumbers = Schema::hasTable('tr_lorry_receipt_lr_links')
+        $linkedLorryNumbers = Schema::hasTable('lorry_receipt_lr_links')
             ? LorryReceiptLrLink::query()
-                ->join('invoices as lorries', 'lorries.id', '=', 'tr_lorry_receipt_lr_links.lorry_invoice_id')
-                ->where('tr_lorry_receipt_lr_links.lr_invoice_id', $lr->id)
+                ->join('invoices as lorries', 'lorries.id', '=', 'lorry_receipt_lr_links.lorry_invoice_id')
+                ->where('lorry_receipt_lr_links.lr_invoice_id', $lr->id)
                 ->get(['lorries.id', 'lorries.invoice_number', 'lorries.tr_lorry_no'])
                 ->map(fn ($row): array => [
                     'id' => (int) $row->id,
@@ -450,12 +454,9 @@ final class SalesDocumentReader
             ->values()
             ->all();
 
-        $podFiles = Media::query()
-            ->where('model_type', (new Invoice)->getMorphClass())
-            ->where('model_id', $lr->id)
-            ->where('collection_name', LrPodService::COLLECTION)
-            ->pluck('file_name')
-            ->all();
+        $podFiles = collect(app(LrPodService::class)->files($lr));
+        $approvedPodFiles = $podFiles->where('status', 'APPROVED')->pluck('name')->values()->all();
+        $pendingPodFiles = $podFiles->where('status', 'PENDING')->pluck('name')->values()->all();
 
         $dispatchStage = Schema::hasTable('lr_dispatch_entries')
             ? LrDispatchEntry::query()->where('invoice_id', $lr->id)->value('status')
@@ -491,7 +492,8 @@ final class SalesDocumentReader
             'total' => $this->money->ofCompany($companyId, $lr->total),
             'dispatch_stage' => $dispatchStage,
             'pod_required' => (bool) $lr->tr_pod_required,
-            'pod_files' => $podFiles,
+            'pod_files' => $approvedPodFiles,
+            'pending_pod_files' => $pendingPodFiles,
             'linked_lorries' => $linkedLorryNumbers,
             'billed_invoice_receipts' => $billedOn,
             'notes' => $lr->notes,
@@ -550,10 +552,10 @@ final class SalesDocumentReader
             return null;
         }
 
-        $linkedLrs = Schema::hasTable('tr_lorry_receipt_lr_links')
+        $linkedLrs = Schema::hasTable('lorry_receipt_lr_links')
             ? LorryReceiptLrLink::query()
-                ->join('invoices as lrs', 'lrs.id', '=', 'tr_lorry_receipt_lr_links.lr_invoice_id')
-                ->where('tr_lorry_receipt_lr_links.lorry_invoice_id', $lorry->id)
+                ->join('invoices as lrs', 'lrs.id', '=', 'lorry_receipt_lr_links.lr_invoice_id')
+                ->where('lorry_receipt_lr_links.lorry_invoice_id', $lorry->id)
                 ->get(['lrs.id', 'lrs.invoice_number', 'lrs.tr_from_name', 'lrs.tr_to_name'])
                 ->map(fn ($row): array => [
                     'id' => (int) $row->id,

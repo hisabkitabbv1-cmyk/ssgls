@@ -26,15 +26,20 @@ export function installPageAnnouncer(router: Router): void {
 
     const settle = (attempt: number): void => {
       const heading = document.querySelector('main h1, h1')?.textContent?.trim() ?? ''
+      const main = document.getElementById('main-content')
+      // A route selected from a closing dialog can render before the dialog
+      // removes aria-hidden/inert from the page. Wait for that cleanup rather
+      // than moving focus into content assistive technology must not enter.
+      const mainUnavailable = main !== null && main.closest('[aria-hidden="true"], [inert]') !== null
 
-      if (!heading && attempt < 4) {
+      if ((!heading || mainUnavailable) && attempt < 4) {
         window.setTimeout(() => settle(attempt + 1), 300 * (attempt + 1))
         return
       }
 
       document.title = heading ? `${heading} - ${baseTitle}` : baseTitle
 
-      if (isFirst || !pathChanged) {
+      if (isFirst || !pathChanged || mainUnavailable) {
         return
       }
 

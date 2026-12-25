@@ -11,6 +11,12 @@
       </BaseBreadcrumb>
 
       <template #actions>
+        <BaseButton variant="white" :disabled="loading" @click="load(true)">
+          <template #left="slotProps">
+            <BaseIcon name="ArrowPathIcon" :class="[slotProps.class, { 'animate-spin': loading }]" />
+          </template>
+          {{ $t('lr_dispatch.refresh') }}
+        </BaseButton>
         <BaseButton variant="white" @click="router.push('/admin/lr-receipts')">
           <template #left="slotProps">
             <BaseIcon name="ArrowLeftIcon" :class="slotProps.class" />
@@ -45,8 +51,11 @@
       </BaseButton>
     </div>
 
-    <p class="mb-4 text-sm text-muted">
+    <p class="mb-4 text-sm text-muted" aria-live="polite">
       {{ $t('lr_dispatch.attention_count', { count: attentionTotal }) }}
+      <span v-if="lastLoadedAt" class="ms-2">
+        · {{ $t('lr_dispatch.last_updated', { time: lastLoadedAt.toLocaleTimeString() }) }}
+      </span>
       <span v-if="search || attentionOnly" class="ms-2">
         · {{ $t('lr_dispatch.showing', { shown: shownTotal, total: allTotal }) }}
       </span>
@@ -78,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { AxiosInstance } from 'axios'
 import type { Router } from 'vue-router'
 import { board } from '@/api/lr-dispatch'
@@ -100,6 +109,9 @@ const t = useTranslate()
 const columns = ref<LrDispatchColumn[]>([])
 const search = ref<string>('')
 const attentionOnly = ref<boolean>(false)
+const loading = ref<boolean>(false)
+const lastLoadedAt = ref<Date | null>(null)
+let pollTimer: ReturnType<typeof setInterval> | undefined
 
 /** Whether a card matches the search: LR number, consignor, consignee, lorry number or invoice receipt number. */
 function matchesSearch(card: LrDispatchColumn['cards'][number], term: string): boolean {
@@ -134,13 +146,37 @@ function clearFilters(): void {
   attentionOnly.value = false
 }
 
-async function load(): Promise<void> {
+async function load(notifyOnError = false): Promise<void> {
+  if (loading.value) {
+    return
+  }
+
+  loading.value = true
+
   try {
     columns.value = await board(props.client)
+    lastLoadedAt.value = new Date()
   } catch (error) {
-    props.notify('error', t('lr_dispatch.load_failed'))
+    if (notifyOnError) {
+      props.notify('error', t('lr_dispatch.load_failed'))
+    }
+  } finally {
+    loading.value = false
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void load(true)
+  pollTimer = setInterval(() => {
+    if (!document.hidden) {
+      void load()
+    }
+  }, 60_000)
+})
+
+onBeforeUnmount(() => {
+  if (pollTimer !== undefined) {
+    clearInterval(pollTimer)
+  }
+})
 </script>
