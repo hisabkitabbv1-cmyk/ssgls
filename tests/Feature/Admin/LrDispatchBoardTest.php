@@ -148,6 +148,7 @@ test('an LR settles when its POD is in and its invoice receipt is paid', functio
     $lr = dispatchLr('DB-5001');
 
     $receipt = postJson('api/v1/invoices', Invoice::factory()->raw([
+        'customer_id' => $lr->customer_id,
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
         'items' => [InvoiceItem::factory()->raw([
@@ -273,6 +274,7 @@ test('a delivered LR with no invoice receipt is flagged as not invoiced', functi
 test('an LR whose invoice receipt is past its due date is flagged as overdue', function () {
     $lr = dispatchLr('F-1005');
     postJson('api/v1/invoices', Invoice::factory()->raw([
+        'customer_id' => $lr->customer_id,
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
         'due_date' => '2020-01-31',
@@ -326,6 +328,7 @@ test('lorry and pod changes update dispatch history before the board is opened',
 test('customer balance saves move dispatch in both directions without a board request', function () {
     $lr = dispatchLr('SYNC-2001');
     $receipt = postJson('api/v1/invoices', Invoice::factory()->raw([
+        'customer_id' => $lr->customer_id,
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
         'items' => [InvoiceItem::factory()->raw([
@@ -399,6 +402,7 @@ test('owner bill settlement completes the dispatch without a board request', fun
     app(ChallanSettlementService::class)->sync($lorry->fresh());
 
     $receipt = postJson('api/v1/invoices', Invoice::factory()->raw([
+        'customer_id' => $lr->customer_id,
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
         'items' => [InvoiceItem::factory()->raw([
@@ -439,6 +443,7 @@ test('direct link service changes synchronize without an outer transaction', fun
 test('direct invoice receipt deletion releases the settled dispatch stage', function () {
     $lr = dispatchLr('SYNC-7001');
     $receipt = postJson('api/v1/invoices', Invoice::factory()->raw([
+        'customer_id' => $lr->customer_id,
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
         'items' => [InvoiceItem::factory()->raw([

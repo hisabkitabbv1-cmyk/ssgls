@@ -220,11 +220,13 @@ import {
   getErrorTranslationKey,
 } from '@/scripts/utils/error-handling'
 import { invoiceService } from '@/scripts/api/services/invoice.service'
+import { client } from '@/scripts/api/client'
+import { API } from '@/scripts/api/endpoints'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { useEntityContributions } from '@/scripts/extensions/runtime'
 import { currencyCodeOf, entityFormContext } from '@/scripts/extensions/records'
 import { useEntitySaveHooks } from '@/scripts/composables/use-entity-save-hooks'
-import { lrReturnQuery, readLrReturn } from '@/scripts/utils/lr-return'
+import { lrReturnQuery, readLrReturn, readTripReturn, tripDetailPath, tripReturnQuery } from '@/scripts/utils/lr-return'
 import InvoiceBasicFields from '../components/InvoiceBasicFields.vue'
 import InvoiceReceiptFields from '../components/InvoiceReceiptFields.vue'
 import ConsignmentItems from '../components/ConsignmentItems.vue'
@@ -248,6 +250,7 @@ const route = useRoute()
 const router = useRouter()
 const { isPhone } = useBreakpoints()
 const lrReturn = computed(() => readLrReturn(route.query))
+const tripReturn = computed(() => readTripReturn(route.query))
 
 const invoiceValidationScope = 'newInvoice'
 const isSaving = ref<boolean>(false)
@@ -552,23 +555,93 @@ watch(
 )
 
 async function prefillFromLr(): Promise<void> {
-  const lrId = Number(route.query.prefill_lr)
-  if (!Number.isInteger(lrId) || lrId <= 0) return
+  const multiIds = typeof route.query.prefill_lrs === 'string'
+    ? route.query.prefill_lrs.split(',').map((value) => Number(value.trim())).filter((value) => Number.isInteger(value) && value > 0)
+    : []
+  const singleId = Number(route.query.prefill_lr)
+  const lrIds = multiIds.length > 0
+    ? [...new Set(multiIds)]
+    : (Number.isInteger(singleId) && singleId > 0 ? [singleId] : [])
+  if (lrIds.length === 0) return
 
   try {
-    const lr = (await invoiceService.get(lrId)).data
-    if (lr.type !== 'LR_RECEIPT') return
-    await invoiceStore.selectCustomer(lr.customer_id)
+    const lrs = (await Promise.all(lrIds.map((id) => invoiceService.get(id))))
+      .map((response) => response.data)
+      .filter((lr) => lr.type === 'LR_RECEIPT')
+    if (lrs.length === 0) return
+
+    const requestedCustomerId = Number(route.query.customer_id)
+    const firstLr = lrs[0]
+    const payableBy = String(firstLr.tr_gst_payable_by ?? '').toUpperCase()
+    const defaultPartyId = payableBy === 'CONSIGNEE' && firstLr.consignee_customer_id
+      ? firstLr.consignee_customer_id
+      : firstLr.customer_id
+    const customerId = Number.isInteger(requestedCustomerId) && requestedCustomerId > 0
+      ? requestedCustomerId
+      : defaultPartyId
+
+    if (customerId) {
+      await invoiceStore.selectCustomer(customerId)
+    }
 
     if (isLorryReceipt.value) {
-      invoiceStore.newInvoice.tr_received_no_bilties = lr.invoice_number
+      invoiceStore.newInvoice.tr_received_no_bilties = lrs.map((lr) => lr.invoice_number).join(', ')
     } else if (isInvoiceReceipt.value) {
-      invoiceStore.newInvoice.items = cloneDeep(lr.items || []).map(item => ({
-        ...item,
-        id: null,
-        source_invoice_item_id: item.id,
-        source_lr_invoice_id: lr.id,
-      }))
+      const lookups = await Promise.all(
+        lrs.map(async (lr) => {
+          try {
+            const { data } = await client.get(API.CONSIGNMENT_LOOKUP, { params: { number: lr.invoice_number } })
+            return { lr, match: (data.data?.[0] as Record<string, unknown> | undefined) || null }
+          } catch {
+            return { lr, match: null }
+          }
+        }),
+      )
+
+      const builtItems: Array<Record<string, unknown>> = []
+      for (const { lr, match } of lookups) {
+        const templateItem = cloneDeep(invoiceStore.newInvoice.items[0] || {}) as Record<string, unknown>
+        if (match) {
+          const rate = Number(match.tr_rate ?? 0)
+          const lrCharge = Number(match.tr_lr_charge ?? 0)
+          const ddCharge = Number(match.tr_dd_charge ?? 0)
+          const otherCharge = Number(match.tr_other_charge ?? 0)
+          const price = rate + lrCharge + ddCharge + otherCharge
+          builtItems.push({
+            ...templateItem,
+            id: null,
+            name: String(match.tr_consignment_number ?? lr.invoice_number),
+            quantity: 1,
+            price,
+            total: price,
+            source_lr_invoice_id: lr.id,
+            tr_consignment_number: match.tr_consignment_number ?? lr.invoice_number,
+            tr_consignment_date: match.tr_consignment_date ?? null,
+            tr_party_inv_no: match.tr_party_inv_no ?? null,
+            tr_from_name: match.tr_from_name ?? null,
+            tr_to_name: match.tr_to_name ?? null,
+            tr_truck_no: match.tr_truck_no ?? null,
+            tr_pkg: match.tr_pkg ?? null,
+            tr_pkg_weight: match.tr_pkg_weight ?? null,
+            tr_rate: match.tr_rate ?? null,
+            tr_lr_charge: match.tr_lr_charge ?? null,
+            tr_dd_charge: match.tr_dd_charge ?? null,
+            tr_other_charge: match.tr_other_charge ?? null,
+          })
+        } else {
+          for (const item of lr.items || []) {
+            builtItems.push({
+              ...item,
+              id: null,
+              source_invoice_item_id: item.id,
+              source_lr_invoice_id: lr.id,
+            })
+          }
+        }
+      }
+      if (builtItems.length > 0) {
+        invoiceStore.newInvoice.items = builtItems as typeof invoiceStore.newInvoice.items
+      }
     }
     invoiceStore.newInvoice.type = documentType.value
     invoiceStore.newInvoice.template_name = receiptTemplate.value
@@ -677,12 +750,17 @@ async function submitForm(): Promise<void> {
       const handled = await saveHooks.run('invoice', response.data.data, extensionFormContext)
 
       if (!handled) {
-        // Hisabkitabb feature v1 changes — a receipt lands on its own
-        // detail page.
-        if (isReceiptMode.value) {
+        // Hisabkitabb feature v1 changes — a receipt created from a Trip returns
+        // straight to that Trip workspace so remaining unbilled LRs can be billed next.
+        if (isReceiptMode.value && !isEdit.value && tripReturn.value) {
+          router.push(tripDetailPath(tripReturn.value))
+        } else if (isReceiptMode.value) {
           router.push({
             path: `${receiptBasePath.value}/${response.data.data.id}/view`,
-            query: lrReturn.value ? lrReturnQuery(lrReturn.value) : {},
+            query: {
+              ...(lrReturn.value ? lrReturnQuery(lrReturn.value) : {}),
+              ...(tripReturn.value ? tripReturnQuery(tripReturn.value) : {}),
+            },
           })
         } else {
           router.push(`/admin/invoices/${response.data.data.id}/view`)

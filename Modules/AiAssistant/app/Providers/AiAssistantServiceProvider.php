@@ -16,6 +16,7 @@ use InvoiceShelf\Modules\Support\ModuleServiceProvider;
 use Modules\AiAssistant\Application\AiToolRegistry;
 use Modules\AiAssistant\Application\CompanyData\MoneyPresenter;
 use Modules\AiAssistant\Application\CompanyData\SalesDocumentReader;
+use Modules\AiAssistant\Application\CompanyData\UnavailableTransportDataReader;
 use Modules\AiAssistant\Application\CompanyModeResolver;
 use Modules\AiAssistant\Application\Tools\GetCompanyStatsTool;
 use Modules\AiAssistant\Application\Tools\GetCustomerTool;
@@ -24,8 +25,12 @@ use Modules\AiAssistant\Application\Tools\GetEstimateTool;
 use Modules\AiAssistant\Application\Tools\GetInvoiceReceiptTool;
 use Modules\AiAssistant\Application\Tools\GetInvoiceTool;
 use Modules\AiAssistant\Application\Tools\GetLorryReceiptTool;
+use Modules\AiAssistant\Application\Tools\GetLrJourneyTool;
 use Modules\AiAssistant\Application\Tools\GetLrReceiptTool;
 use Modules\AiAssistant\Application\Tools\GetQuotationTool;
+use Modules\AiAssistant\Application\Tools\GetTripFinanceTool;
+use Modules\AiAssistant\Application\Tools\GetTripTool;
+use Modules\AiAssistant\Application\Tools\GetTripTrackingTool;
 use Modules\AiAssistant\Application\Tools\ListExpenseCategoriesTool;
 use Modules\AiAssistant\Application\Tools\ListOverdueInvoiceReceiptsTool;
 use Modules\AiAssistant\Application\Tools\ListOverdueInvoicesTool;
@@ -41,6 +46,8 @@ use Modules\AiAssistant\Application\Tools\SearchItemsTool;
 use Modules\AiAssistant\Application\Tools\SearchLorryReceiptsTool;
 use Modules\AiAssistant\Application\Tools\SearchLrReceiptsTool;
 use Modules\AiAssistant\Application\Tools\SearchQuotationsTool;
+use Modules\AiAssistant\Application\Tools\SearchTripsTool;
+use Modules\AiAssistant\Contracts\TransportDataReader;
 use Modules\AiAssistant\Drivers\GeminiDriver;
 use Modules\AiAssistant\Drivers\OpenRouterDriver;
 use Modules\AiAssistant\Lifecycle\DataCleanup;
@@ -58,6 +65,7 @@ final class AiAssistantServiceProvider extends ModuleServiceProvider
         $this->app->singleton(MoneyPresenter::class);
         $this->app->singleton(CompanyModeResolver::class);
         $this->app->singleton(SalesDocumentReader::class);
+        $this->app->bindIf(TransportDataReader::class, UnavailableTransportDataReader::class);
 
         $this->app->singleton(AiToolRegistry::class, function (Application $app): AiToolRegistry {
             return new AiToolRegistry(
@@ -81,6 +89,11 @@ final class AiAssistantServiceProvider extends ModuleServiceProvider
                     $app->make(SearchQuotationsTool::class),
                     $app->make(GetQuotationTool::class),
                     $app->make(GetDispatchBoardTool::class),
+                    $app->make(SearchTripsTool::class),
+                    $app->make(GetTripTool::class),
+                    $app->make(GetLrJourneyTool::class),
+                    $app->make(GetTripFinanceTool::class),
+                    $app->make(GetTripTrackingTool::class),
 
                     // Shared company tools
                     $app->make(SearchCustomersTool::class),

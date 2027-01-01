@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\AiAssistant\Tests\Unit;
 
+use GuzzleHttp\Psr7\Response as GuzzleResponse;
+use Illuminate\Http\Client\Response as HttpResponse;
 use InvoiceShelf\Modules\Ai\Exceptions\AiException;
 use Modules\AiAssistant\Drivers\OpenRouterDriver;
 use PHPUnit\Framework\TestCase;
@@ -35,5 +37,25 @@ final class OpenRouterDriverTest extends TestCase
         self::assertSame('search_invoices', $response->toolCalls[0]['name']);
         self::assertSame(5, $response->toolCalls[0]['arguments']['limit']);
         self::assertSame(['tokens_in' => 11, 'tokens_out' => 7], $response->usage);
+    }
+
+    public function test_html_gateway_errors_are_not_returned_to_the_user(): void
+    {
+        $driver = new class('key') extends OpenRouterDriver
+        {
+            public function inspect(HttpResponse $response): void
+            {
+                $this->throwIfUnsuccessful($response, 'request');
+            }
+        };
+        $response = new HttpResponse(new GuzzleResponse(403, ['Content-Type' => 'text/html'], '<html><body>Blocked by network policy</body></html>'));
+
+        try {
+            $driver->inspect($response);
+            self::fail('Expected provider error.');
+        } catch (AiException $exception) {
+            self::assertStringNotContainsString('<html>', $exception->getMessage());
+            self::assertStringContainsString('network gateway or provider', $exception->getMessage());
+        }
     }
 }

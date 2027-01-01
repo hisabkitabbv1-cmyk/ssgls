@@ -13,11 +13,17 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\LrReceipts\Http\Controllers\ConsignmentLookupController;
+use Modules\LrReceipts\Http\Controllers\DeliveryController;
+use Modules\LrReceipts\Http\Controllers\DispatchOperationsController;
 use Modules\LrReceipts\Http\Controllers\LorryPartyProfileController;
 use Modules\LrReceipts\Http\Controllers\LrDispatchController;
 use Modules\LrReceipts\Http\Controllers\LrDocumentsController;
 use Modules\LrReceipts\Http\Controllers\LrTrackingController;
 use Modules\LrReceipts\Http\Controllers\LrWorkspaceController;
+use Modules\LrReceipts\Http\Controllers\TripController;
+use Modules\LrReceipts\Http\Controllers\TripFinanceReportController;
+use Modules\LrReceipts\Http\Controllers\TripTrackingController;
+use Modules\LrReceipts\Http\Controllers\VehicleController;
 use Modules\LrReceipts\Http\Middleware\CompanyModuleEnabled;
 
 Route::prefix('api/v1')->middleware(['api', 'auth:sanctum', 'company', 'bouncer', CompanyModuleEnabled::class])->group(function (): void {
@@ -53,4 +59,38 @@ Route::prefix('api/v1')->middleware(['api', 'auth:sanctum', 'company', 'bouncer'
     Route::get('/invoices/{invoice}/pod/{media}', [LrDocumentsController::class, 'showPod'])->whereNumber('media');
     Route::post('/invoices/{invoice}/pod/{media}/review', [LrDocumentsController::class, 'reviewPod'])->whereNumber('media');
     Route::delete('/invoices/{invoice}/pod/{media}', [LrDocumentsController::class, 'destroyPod'])->whereNumber('media');
+
+    Route::prefix('lr-receipts')->group(function (): void {
+        Route::get('/dispatch/board', [DispatchOperationsController::class, 'board']);
+        Route::get('/lrs/eligible', [DispatchOperationsController::class, 'eligible']);
+        Route::get('/vehicles', [VehicleController::class, 'index']);
+        Route::post('/vehicles', [VehicleController::class, 'store']);
+        Route::patch('/vehicles/{vehicle}', [VehicleController::class, 'update'])->whereNumber('vehicle');
+        Route::get('/trips', [TripController::class, 'index']);
+        Route::post('/trips', [TripController::class, 'store']);
+        Route::get('/trips/{trip}', [TripController::class, 'show'])->whereNumber('trip');
+        Route::get('/trips/{trip}/lrs', [TripController::class, 'cards'])->whereNumber('trip');
+        Route::get('/trips/{trip}/hisabkitabb', [TripController::class, 'hisabkitabb'])->whereNumber('trip');
+        Route::get('/trips/{trip}/finance-report', TripFinanceReportController::class)->whereNumber('trip');
+        Route::patch('/trips/{trip}', [TripController::class, 'update'])->whereNumber('trip');
+        Route::post('/trips/{trip}/dispatch', [TripController::class, 'dispatchTrip'])->whereNumber('trip');
+        Route::post('/trips/{trip}/complete', [TripController::class, 'complete'])->whereNumber('trip');
+        Route::post('/trips/{trip}/cancel', [TripController::class, 'cancel'])->whereNumber('trip');
+        Route::put('/trips/{trip}/stops', [TripController::class, 'stops'])->whereNumber('trip');
+        Route::post('/trips/{trip}/assignments', [TripController::class, 'assignments'])->whereNumber('trip');
+        Route::get('/trips/{trip}/lorry-prefill', [TripController::class, 'lorryPrefill'])->whereNumber('trip');
+        Route::get('/trips/{trip}/lorry-details', [TripController::class, 'lorryDetails'])->whereNumber('trip');
+        Route::post('/trips/{trip}/expenses', [TripController::class, 'storeExpense'])->whereNumber('trip');
+        Route::post('/stops/{stop}/arrive', [DeliveryController::class, 'arrive'])->whereNumber('stop');
+        Route::post('/stops/{stop}/deliver', [DeliveryController::class, 'bulk'])->whereNumber('stop');
+        Route::get('/lrs/{lr}/journey', [DeliveryController::class, 'journey'])->whereNumber('lr');
+        Route::post('/lrs/{lr}/transfers', [DeliveryController::class, 'transfer'])->whereNumber('lr');
+        Route::post('/journey-legs/{leg}/delivery', [DeliveryController::class, 'record'])->whereNumber('leg');
+        Route::post('/journey-legs/{leg}/exception', [DeliveryController::class, 'exception'])->whereNumber('leg');
+        Route::get('/tracking/live', [TripTrackingController::class, 'live']);
+        Route::get('/trips/{trip}/tracking', [TripTrackingController::class, 'show'])->whereNumber('trip');
+        Route::post('/trips/{trip}/tracking/start', [TripTrackingController::class, 'start'])->whereNumber('trip');
+        Route::post('/trips/{trip}/tracking/stop', [TripTrackingController::class, 'stop'])->whereNumber('trip');
+        Route::get('/trips/{trip}/tracking/history', [TripTrackingController::class, 'history'])->whereNumber('trip');
+    });
 });

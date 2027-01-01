@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\LrReceipts\Models\JourneyLeg;
 use Modules\LrReceipts\Models\LorryReceiptLrLink;
 use Modules\LrReceipts\Models\LrDispatchEntry;
 use Modules\LrReceipts\Models\LrDispatchEvent;
@@ -117,10 +118,17 @@ final class LrDispatchService
         $hasEventMetadata = Schema::hasColumns('lr_dispatch_events', ['actor_id', 'source']);
 
         DB::transaction(function () use ($companyId, $facts, $actorId, $source, $hasEventMetadata): void {
+            $lrIds = array_keys($facts);
+            $activeLegs = JourneyLeg::query()->forCompany($companyId)->whereIn('lr_invoice_id', $lrIds)
+                ->active()->get()->keyBy('lr_invoice_id');
+            $closedStatuses = JourneyLeg::query()->forCompany($companyId)->whereIn('lr_invoice_id', $lrIds)
+                ->orderByDesc('leg_sequence')->orderByDesc('id')->get()->unique('lr_invoice_id')->keyBy('lr_invoice_id');
+
             foreach ($facts as $lrId => $fact) {
                 $stage = $this->stageFor($fact);
 
                 $entry = LrDispatchEntry::query()->where('invoice_id', $lrId)->lockForUpdate()->first();
+                $stage = $this->reconcileWithTripState($stage, $entry?->status, $activeLegs->get($lrId), $closedStatuses->get($lrId));
 
                 if ($entry !== null && $entry->status === $stage) {
                     continue;
@@ -163,29 +171,54 @@ final class LrDispatchService
     /**
      * The stage an LR is in, from its facts.
      *
-     * @param  array{lorries: list<int>, pod: bool, billed: bool, receipts_unpaid: bool, owners_unpaid: bool}  $fact
+     * @param  array{lorries: list<int>, lorry_advance_paid: bool, pod: bool, billed: bool, receipts_unpaid: bool, owners_unpaid: bool}  $fact
      */
     public function stageFor(array $fact): string
     {
-        if ($fact['pod'] && $fact['billed'] && ! $fact['receipts_unpaid'] && ! $fact['owners_unpaid']) {
+        if ($fact['billed'] && ! $fact['receipts_unpaid'] && ! $fact['owners_unpaid']) {
             return 'SETTLED';
         }
 
-        if ($fact['pod']) {
+        if ($fact['billed']) {
             return 'DELIVERED';
         }
 
-        if ($fact['lorries'] !== []) {
+        if ($fact['lorry_advance_paid'] ?? false) {
             return 'IN_TRANSIT';
         }
 
         return 'BOOKED';
     }
 
+    private function reconcileWithTripState(string $stage, ?string $currentStatus, ?JourneyLeg $activeLeg, ?JourneyLeg $latestLeg): string
+    {
+        if (in_array($currentStatus, [JourneyLeg::UNDELIVERED, JourneyLeg::RETURNED, JourneyLeg::CANCELLED], true)) {
+            return $currentStatus;
+        }
+
+        if ($stage === 'BOOKED') {
+            if ($activeLeg !== null && in_array($activeLeg->status, [JourneyLeg::ASSIGNED, JourneyLeg::IN_TRANSIT], true)) {
+                return $activeLeg->status;
+            }
+            if ($currentStatus === JourneyLeg::AWAITING_TRANSFER && $latestLeg?->status === JourneyLeg::TRANSFERRED) {
+                return JourneyLeg::AWAITING_TRANSFER;
+            }
+            if ($currentStatus === JourneyLeg::DELIVERED && $latestLeg?->status === JourneyLeg::DELIVERED) {
+                return JourneyLeg::DELIVERED;
+            }
+        }
+
+        if ($stage === 'IN_TRANSIT' && $currentStatus === JourneyLeg::DELIVERED && $latestLeg?->status === JourneyLeg::DELIVERED) {
+            return JourneyLeg::DELIVERED;
+        }
+
+        return $stage;
+    }
+
     /**
      * The facts each LR's stage depends on, read in batches.
      *
-     * @return array<int, array{lorries: list<int>, pod: bool, billed: bool, receipts_unpaid: bool, receipts_overdue: bool, owners_unpaid: bool}>
+     * @return array<int, array{lorries: list<int>, lorry_advance_paid: bool, pod: bool, billed: bool, receipts_unpaid: bool, receipts_overdue: bool, owners_unpaid: bool}>
      */
     private function facts(int $companyId, ?array $onlyLrIds = null): array
     {
@@ -199,28 +232,32 @@ final class LrDispatchService
 
         $lrIds = $lrQuery->pluck('id')->all();
 
-        $lorriesByLr = LorryReceiptLrLink::query()
+        $linkLorries = LorryReceiptLrLink::query()
             ->whereIn('lr_invoice_id', $lrIds)
-            ->get(['lr_invoice_id', 'lorry_invoice_id'])
+            ->get(['lr_invoice_id', 'lorry_invoice_id']);
+        $tripLorries = JourneyLeg::query()
+            ->join('lr_trips', 'lr_trips.id', '=', 'lr_journey_legs.trip_id')
+            ->where('lr_journey_legs.company_id', $companyId)
+            ->whereIn('lr_journey_legs.lr_invoice_id', $lrIds)
+            ->whereNotNull('lr_trips.lorry_invoice_id')
+            ->get(['lr_journey_legs.lr_invoice_id', 'lr_trips.lorry_invoice_id']);
+
+        $lorriesByLr = $linkLorries->concat($tripLorries)
             ->groupBy('lr_invoice_id')
-            ->map(fn ($rows) => $rows->pluck('lorry_invoice_id')->all());
+            ->map(fn ($rows) => $rows->pluck('lorry_invoice_id')->map(fn ($id): int => (int) $id)->unique()->values()->all());
 
         $allLorryIds = $lorriesByLr->flatten()->unique()->all();
 
-        $billByLorry = Invoice::query()
+        $lorryModels = Invoice::query()
             ->whereIn('id', $allLorryIds)
-            ->whereNotNull('tr_bill_id')
-            ->get(['id', 'tr_bill_id'])
-            ->mapWithKeys(fn (Invoice $lorry) => [$lorry->id => (int) $lorry->tr_bill_id]);
+            ->get(['id', 'tr_bill_id', 'tr_advance_amount', 'tr_final_amount_paid', 'tr_net_amount_payable', 'tr_lorry_hire_amount'])
+            ->keyBy('id');
 
-        $billDue = Bill::query()
-            ->whereIn('id', $billByLorry->values()->all())
-            ->get(['id', 'total'])
-            ->mapWithKeys(function (Bill $bill): array {
-                $paid = (int) SupplierPaymentAllocation::query()->where('bill_id', $bill->id)->sum('amount');
-
-                return [$bill->id => (int) $bill->total - $paid];
-            });
+        $billIds = $lorryModels->pluck('tr_bill_id')->filter()->unique()->all();
+        $billsById = Bill::query()
+            ->whereIn('id', $billIds)
+            ->get(['id', 'total', 'due_amount'])
+            ->keyBy('id');
 
         $podStates = $this->pods->reviewStates($lrIds);
         $podLrIds = array_flip($podStates['approved']);
@@ -240,8 +277,35 @@ final class LrDispatchService
             $lorries = $lorriesByLr->get($lrId, []);
             $receipts = $receiptDueByLr->get($lrId, collect());
 
+            $lorryAdvancePaid = collect($lorries)->contains(function (int $lorryId) use ($lorryModels, $billsById): bool {
+                $lorry = $lorryModels->get($lorryId);
+                if (! $lorry) {
+                    return false;
+                }
+                $bill = $lorry->tr_bill_id ? $billsById->get((int) $lorry->tr_bill_id) : null;
+
+                return (int) $lorry->tr_advance_amount > 0
+                    || (int) $lorry->tr_final_amount_paid > 0
+                    || ($bill !== null && (int) $bill->due_amount < (int) $bill->total);
+            });
+
+            $ownersUnpaid = collect($lorries)->contains(function (int $lorryId) use ($lorryModels, $billsById): bool {
+                $lorry = $lorryModels->get($lorryId);
+                if (! $lorry) {
+                    return false;
+                }
+                $bill = $lorry->tr_bill_id ? $billsById->get((int) $lorry->tr_bill_id) : null;
+                if ($bill !== null) {
+                    return (int) $bill->due_amount > 0;
+                }
+                $net = max((int) $lorry->tr_net_amount_payable, (int) $lorry->tr_lorry_hire_amount, 0);
+
+                return $net > ((int) $lorry->tr_advance_amount + (int) $lorry->tr_final_amount_paid);
+            });
+
             $facts[$lrId] = [
                 'lorries' => $lorries,
+                'lorry_advance_paid' => $lorryAdvancePaid,
                 'pod' => isset($podLrIds[$lrId]),
                 'pod_pending' => isset($pendingPodLrIds[$lrId]),
                 'billed' => $receipts->isNotEmpty(),
@@ -249,12 +313,7 @@ final class LrDispatchService
                 'receipts_overdue' => $receipts->contains(fn ($row) => (int) $row->due_amount > 0
                     && $row->due_date !== null
                     && Carbon::parse($row->due_date)->lt(today())),
-                'owners_unpaid' => collect($lorries)->contains(function (int $lorryId) use ($billByLorry, $billDue): bool {
-                    $billId = $billByLorry->get($lorryId);
-
-                    // A lorry with no owner bill owes nothing; an unpaid bill is what counts.
-                    return $billId !== null && (int) $billDue->get($billId, 0) > 0;
-                }),
+                'owners_unpaid' => $ownersUnpaid,
             ];
         }
 

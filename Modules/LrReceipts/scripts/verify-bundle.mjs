@@ -23,11 +23,16 @@ if (unresolvedFlags.length > 0) {
 }
 
 const requiredMarkers = [
-  '/api/v1/lr-dispatch/workspace',
-  'Trips & Manifests',
-  'Track Live',
-  'related-documents',
-  'This month',
+  '/api/v1/lr-receipts',
+  'Trips',
+  'Trip Board',
+  'Trip Detail',
+  'POD Center',
+  'Every LR in Sight. Every Action on Time.',
+  'This Month',
+  'Settled',
+  'NO_LORRY_RECEIPT',
+  'Back to Trip Board',
   'addMessages',
 ]
 for (const marker of requiredMarkers) {

@@ -79,6 +79,9 @@
 
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
+import { onMounted } from 'vue'
+import { client } from '@/scripts/api/client'
+import { API } from '@/scripts/api/endpoints'
 import { ExchangeRateConverter } from '../../../shared/document-form'
 import { useInvoiceStore } from '../store'
 import CustomFieldInput from '@/scripts/features/shared/custom-fields/CustomFieldInput.vue'
@@ -117,5 +120,26 @@ const customFields = useCustomFields({
   storeProp: 'newInvoice',
   type: 'Invoice',
   isEdit: () => props.isEdit === true,
+})
+
+onMounted(async () => {
+  const lrId = Number(route.query.lr_id)
+  if (props.isEdit || !Number.isInteger(lrId) || lrId < 1) return
+
+  const { data } = await client.get(`invoices/${lrId}`)
+  const lr = data.data
+  if (!lr?.invoice_number) return
+  await invoiceStore.selectCustomer(lr.customer_id)
+  const lookup = await client.get(API.CONSIGNMENT_LOOKUP, { params: { number: lr.invoice_number } })
+  const consignment = lookup.data.data?.[0]
+  if (!consignment) return
+  if (!invoiceStore.newInvoice.items.length) invoiceStore.addItem()
+  const item = invoiceStore.newInvoice.items[0] as unknown as Record<string, unknown>
+  Object.assign(item, consignment, {
+    name: consignment.tr_consignment_number,
+    quantity: 1,
+    price: Number(consignment.tr_rate || 0) + Number(consignment.tr_lr_charge || 0) + Number(consignment.tr_dd_charge || 0) + Number(consignment.tr_other_charge || 0),
+  })
+  item.total = item.price
 })
 </script>

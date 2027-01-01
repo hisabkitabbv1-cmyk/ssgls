@@ -152,8 +152,10 @@ test('create invoice receipt persists the consignment line with the package type
             InvoiceItem::factory()->raw(['name' => 'CN-4004', 'quantity' => 1, 'price' => 60000, 'total' => 60000, 'tr_consignment_number' => 'CN-4004']),
         ],
     ]))->assertOk();
+    $lr = Invoice::query()->where('invoice_number', 'CN-4004')->firstOrFail();
 
     $payload = Invoice::factory()->raw([
+        'customer_id' => $lr->customer_id,
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
         'items' => [
@@ -180,6 +182,7 @@ test('create invoice receipt persists the consignment line with the package type
     ]);
 
     $this->assertDatabaseHas('invoice_items', [
+        'source_lr_invoice_id' => $lr->id,
         'tr_consignment_number' => 'CN-4004',
         'tr_pkg' => 'Bags',
         'tr_pkg_weight' => '250 kg',

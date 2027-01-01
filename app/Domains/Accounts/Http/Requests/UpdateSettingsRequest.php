@@ -89,10 +89,9 @@ class UpdateSettingsRequest extends FormRequest
     }
 
     /**
-     * An emptied setting arrives as null (ConvertEmptyStringsToNull),
-     * and `company_settings.value` cannot hold null (including payment link
-     * and PDF filename format), so normalize null values back to an empty
-     * string before saving.
+     * An emptied setting arrives as null (ConvertEmptyStringsToNull), and
+     * `company_settings.value` cannot hold null, including payment links and
+     * PDF filename formats, so normalize null values back to empty strings.
      */
     protected function passedValidation(): void
     {

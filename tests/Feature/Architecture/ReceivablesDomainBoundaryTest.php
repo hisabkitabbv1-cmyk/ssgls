@@ -77,7 +77,6 @@ test('the receivables domain preserves company payment routes and middleware', f
         'GET|HEAD api/v1/payment-methods/{payment_method}',
         'GET|HEAD api/v1/payments',
         'GET|HEAD api/v1/payments/{payment}',
-        'GET|HEAD api/v1/payments/{payment}/audit-events',
         'GET|HEAD api/v1/payments/{payment}/send/preview',
         'POST api/v1/customers/{customer}/credit-allocations',
         'POST api/v1/payment-methods',
@@ -90,10 +89,7 @@ test('the receivables domain preserves company payment routes and middleware', f
     ])->sort()->values()->all());
 
     foreach ($routes as $route) {
-        expect(
-            str_starts_with($route->getActionName(), 'App\\Domains\\Receivables\\Http\\Controllers\\Company\\')
-            || str_starts_with($route->getActionName(), 'App\\Platform\\Audit\\Http\\Controllers\\Company\\')
-        )->toBeTrue()
+        expect(str_starts_with($route->getActionName(), 'App\\Domains\\Receivables\\Http\\Controllers\\Company\\'))->toBeTrue()
             ->and($route->gatherMiddleware())->toContain('auth:sanctum', 'company', 'bouncer');
     }
 });

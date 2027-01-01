@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\LrReceipts\Listeners\SynchronizeDispatchRecords;
 use Modules\LrReceipts\Models\LorryReceiptLrLink;
+use Modules\LrReceipts\Models\Trip;
 
 /**
  * Ties invoice receipts and lorry receipts to the LR receipts they use.
@@ -31,7 +32,7 @@ final class LrLinkService
      *
      * @throws ValidationException
      */
-    public function prepareInvoiceReceiptItems(int $companyId, ?int $invoiceId, array $items): array
+    public function prepareInvoiceReceiptItems(int $companyId, ?int $invoiceId, array $items, ?int $customerId = null): array
     {
         $seen = [];
 
@@ -49,6 +50,15 @@ final class LrLinkService
             if ($lr === null) {
                 throw ValidationException::withMessages([
                     "items.{$index}.tr_consignment_number" => ['lr_number_not_found'],
+                ]);
+            }
+            $allowedCustomers = array_values(array_filter([
+                (int) $lr->customer_id,
+                (int) ($lr->consignee_customer_id ?? 0),
+            ]));
+            if ($customerId !== null && ! in_array($customerId, $allowedCustomers, true)) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.tr_consignment_number" => ['lr_customer_mismatch'],
                 ]);
             }
 
@@ -109,17 +119,36 @@ final class LrLinkService
                 ]);
             }
 
-            if ($this->carriedOnLorry($lr->id, $exceptLorryId)) {
-                throw ValidationException::withMessages([
-                    'tr_received_no_bilties' => ['lr_already_on_lorry'],
-                ]);
-            }
-
             $seen[$lr->id] = true;
             $lrs[] = $lr;
         }
 
         return $lrs;
+    }
+
+    /** @return list<Invoice> */
+    public function resolveTripLorryLrs(Trip $trip, string $typed): array
+    {
+        $lrs = $this->resolveLorryLrs((int) $trip->company_id, $typed);
+        $actual = collect($lrs)->pluck('id')->sort()->values();
+        $expected = $trip->legs()->pluck('lr_invoice_id')->unique()->sort()->values();
+        if ($actual->all() !== $expected->all()) {
+            throw ValidationException::withMessages([
+                'tr_received_no_bilties' => 'The financial LR list must match the Trip manifest. Change the manifest through Trip planning instead.',
+            ]);
+        }
+
+        return $lrs;
+    }
+
+    public function attachToTrip(Trip $trip, Invoice $lorry): void
+    {
+        $occupied = Trip::query()->forCompany((int) $trip->company_id)->where('lorry_invoice_id', $lorry->id)
+            ->whereKeyNot($trip->id)->exists();
+        if ($occupied || ($trip->lorry_invoice_id !== null && (int) $trip->lorry_invoice_id !== (int) $lorry->id)) {
+            throw ValidationException::withMessages(['lr_trip_id' => 'A Trip and Lorry Receipt can only be linked one-to-one.']);
+        }
+        $trip->forceFill(['lorry_invoice_id' => $lorry->id])->save();
     }
 
     /**

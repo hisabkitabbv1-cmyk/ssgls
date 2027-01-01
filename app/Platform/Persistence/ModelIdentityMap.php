@@ -67,6 +67,8 @@ use Modules\LrReceipts\Models\LorryReceiptLrLink;
 use Modules\LrReceipts\Models\LrDispatchEntry;
 use Modules\LrReceipts\Models\LrDispatchEvent;
 use Modules\LrReceipts\Models\LrTrackingDevice;
+use Modules\LrReceipts\Models\Trip;
+use Modules\LrReceipts\Models\Vehicle;
 use Silber\Bouncer\Database\Ability;
 use Silber\Bouncer\Database\Role;
 
@@ -116,6 +118,8 @@ final class ModelIdentityMap
             'lr_dispatch_entry' => LrDispatchEntry::class,
             'lr_dispatch_event' => LrDispatchEvent::class,
             'lr_tracking_device' => LrTrackingDevice::class,
+            'lr_trip' => Trip::class,
+            'lr_vehicle' => Vehicle::class,
             'marketplace_credential' => MarketplaceCredential::class,
             'marketplace_operation' => MarketplaceOperation::class,
             'mcp_activity' => McpActivity::class,

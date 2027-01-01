@@ -7,6 +7,7 @@ use App\Domains\Contacts\Http\Resources\CustomerPortal\CustomerResource;
 use App\Domains\Metadata\Http\Resources\CustomerPortal\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CustomerPortal\CurrencyResource;
 use App\Domains\Sales\Http\Resources\CustomerPortal\InvoiceResource;
+use App\Domains\Sales\Models\Invoice;
 use App\Support\Modules\ModuleSwitch;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -179,7 +180,9 @@ class PaymentResource extends JsonResource
                     'base_other_deduction_amount' => $baseOtherDeductionAmount,
                     'total_amount' => (int) $allocation->amount + $tdsAmount + $otherDeductionAmount,
                 ] : []),
-                'invoice' => $allocation->invoice ? new InvoiceResource($allocation->invoice) : null,
+                'invoice' => $allocation->invoice && $allocation->invoice->status !== Invoice::STATUS_DRAFT
+                    ? new InvoiceResource($allocation->invoice)
+                    : null,
             ];
         });
     }

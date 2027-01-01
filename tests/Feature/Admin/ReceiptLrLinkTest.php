@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Accounts\Models\User;
+use App\Domains\Contacts\Models\Customer;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use Illuminate\Support\Facades\Artisan;
@@ -60,7 +61,10 @@ function createLrReceipt(string $number): Invoice
  */
 function invoiceReceiptPayload(array $lrNumbers, ?string $invoiceNumber = null): array
 {
+    $firstLr = Invoice::query()->where('invoice_number', $lrNumbers[0] ?? null)->first();
+
     return Invoice::factory()->raw([
+        'customer_id' => $firstLr?->customer_id ?? Customer::factory()->create(['company_id' => test()->companyId])->id,
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
         'invoice_number' => $invoiceNumber ?? 'IR-'.uniqid(),
@@ -111,6 +115,26 @@ test('an invoice receipt line without an LR number is refused', function () {
     postJson('api/v1/invoices', invoiceReceiptPayload(['']))
         ->assertStatus(422)
         ->assertJsonValidationErrors(['items.0.tr_consignment_number']);
+});
+
+test('an LR update preserves an explicit POD exemption', function (): void {
+    $lr = createLrReceipt('LR-POD-EXEMPT');
+    $lr->forceFill(['tr_pod_required' => false])->save();
+
+    putJson("api/v1/invoices/{$lr->id}", Invoice::factory()->raw([
+        'customer_id' => $lr->customer_id,
+        'consignee_customer_id' => $lr->consignee_customer_id,
+        'type' => Invoice::TYPE_LR_RECEIPT,
+        'template_name' => 'lr_receipt',
+        'invoice_number' => $lr->invoice_number,
+        'tr_pod_required' => false,
+        'items' => [InvoiceItem::factory()->raw([
+            'name' => 'Consignment', 'quantity' => 1, 'price' => 50000, 'total' => 50000,
+            'tr_from_name' => 'Hubli', 'tr_to_name' => 'Bangalore',
+        ])],
+    ]))->assertOk();
+
+    expect($lr->fresh()->tr_pod_required)->toBeFalse();
 });
 
 test('an LR cannot be billed on a second invoice receipt', function () {
@@ -214,16 +238,13 @@ test('lookup reports found, not found and billed LR numbers', function () {
         ->assertJsonPath('billed_on', 'IR-LOOKUP');
 });
 
-test('an LR on one lorry receipt is refused on another lorry receipt', function () {
+test('an LR can have historical links on different lorry receipts', function () {
     createLrReceipt('LR-1012');
 
     postJson('api/v1/invoices', lorryPayload('LR-1012', 'LW-FIRST'))->assertOk();
+    postJson('api/v1/invoices', lorryPayload('LR-1012', 'LW-SECOND'))->assertOk();
 
-    postJson('api/v1/invoices', lorryPayload('LR-1012', 'LW-SECOND'))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['tr_received_no_bilties']);
-
-    expect(Invoice::query()->where('invoice_number', 'LW-SECOND')->exists())->toBeFalse();
+    expect(LorryReceiptLrLink::query()->where('lr_invoice_id', Invoice::query()->where('invoice_number', 'LR-1012')->value('id'))->count())->toBe(2);
 });
 
 test('a lorry receipt can be saved again with its own LRs', function () {

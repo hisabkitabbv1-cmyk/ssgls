@@ -15,6 +15,7 @@ use InvoiceShelf\Modules\Contracts\DataCleanup;
 use InvoiceShelf\Modules\Registry;
 use InvoiceShelf\Modules\Support\ModuleServiceProvider;
 use Modules\LrReceipts\Application\LrTransportDocumentAccess;
+use Modules\LrReceipts\Console\BackfillTrips;
 use Modules\LrReceipts\Console\DispatchDigest;
 use Modules\LrReceipts\Console\SyncDispatch;
 use Modules\LrReceipts\Events\LrFollowUpAssigned;
@@ -51,7 +52,7 @@ class LrReceiptsServiceProvider extends ModuleServiceProvider
         $modulePath = module_path($this->name);
 
         ModuleRegistration::register($modulePath);
-        $this->commands([SyncDispatch::class, DispatchDigest::class]);
+        $this->commands([SyncDispatch::class, DispatchDigest::class, BackfillTrips::class]);
         $this->app->make(SynchronizeDispatchRecords::class)->register();
         Event::listen(LrFollowUpAssigned::class, NotifyLrFollowUpAssignee::class);
         Event::listen(LrPodSubmitted::class, NotifyLrPodSubmitted::class);

@@ -356,11 +356,6 @@
 
       <ExtensionSlot name="entity" entity="invoice" area="panels" :context="extensionContext" />
 
-      <AuditTimeline
-        v-if="invoiceData?.id && (!isReceiptMode || invoiceData.invoice_pdf_url)"
-        :endpoint="`/api/v1/invoices/${invoiceData.id}/audit-events`"
-      />
-
       <BasePdfPreview
         ref="pdfPreview"
         :src="shareableLink"
@@ -479,7 +474,6 @@ import CreditNoteModal from '../components/CreditNoteModal.vue'
 import RecordListPane from '@/scripts/components/layout/RecordListPane.vue'
 import RecordListItem from '@/scripts/components/layout/RecordListItem.vue'
 import BasePdfPreview from '@/scripts/components/base/BasePdfPreview.vue'
-import AuditTimeline from '@/scripts/components/AuditTimeline.vue'
 import { useBreakpoints } from '@/scripts/composables/use-breakpoints'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'

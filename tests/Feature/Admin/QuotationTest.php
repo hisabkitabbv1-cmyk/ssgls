@@ -88,6 +88,34 @@ test('a quotation persists its rate card and terms', function () {
         ->and($line->total)->toBe(0);
 });
 
+test('a quotation retains its terms and capacity rates when updated', function () {
+    postJson('api/v1/estimates', quotationPayload())->assertStatus(201);
+    $quotation = Estimate::query()->where('template_name', 'quotation')->firstOrFail();
+
+    $payload = quotationPayload([
+        'tr_quotation_subject' => 'Updated freight rates',
+        'tr_validity_days' => 30,
+        'tr_payment_terms' => 'Payment within 45 days',
+        'tr_delivery_terms' => 'Delivery at the updated destination',
+    ]);
+    $payload['items'][0]['tr_station_name'] = 'Mumbai';
+    $payload['items'][0]['tr_rate_9mt'] = 1000000;
+    $payload['items'][0]['tr_rate_30mt'] = 2500000;
+
+    putJson("api/v1/estimates/{$quotation->id}", $payload)->assertOk();
+
+    $quotation->refresh();
+    expect($quotation->tr_quotation_subject)->toBe('Updated freight rates')
+        ->and($quotation->tr_validity_days)->toBe(30)
+        ->and($quotation->tr_payment_terms)->toBe('Payment within 45 days')
+        ->and($quotation->tr_delivery_terms)->toBe('Delivery at the updated destination');
+
+    $line = $quotation->items()->firstOrFail();
+    expect($line->tr_station_name)->toBe('Mumbai')
+        ->and((int) $line->tr_rate_9mt)->toBe(1000000)
+        ->and((int) $line->tr_rate_30mt)->toBe(2500000);
+});
+
 test('a quotation numbers in its own series', function () {
     postJson('api/v1/estimates', quotationPayload())->assertStatus(201);
 

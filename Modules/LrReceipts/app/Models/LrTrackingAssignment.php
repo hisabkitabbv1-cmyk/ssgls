@@ -36,6 +36,11 @@ class LrTrackingAssignment extends Model
         return $this->belongsTo(LrTrackingDevice::class, 'device_id');
     }
 
+    public function trip(): BelongsTo
+    {
+        return $this->belongsTo(Trip::class, 'trip_id');
+    }
+
     public function lorry(): BelongsTo
     {
         return $this->belongsTo(Invoice::class, 'lorry_invoice_id');

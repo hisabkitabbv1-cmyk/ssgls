@@ -56,6 +56,13 @@ final class AiToolRegistry
             return false;
         }
 
+        $alternatives = $tool->requiredAnyOfAbilities();
+        if ($alternatives !== []) {
+            return collect($alternatives)->contains(
+                fn (array $ability): bool => $this->authorization->allows($userId, $companyId, $ability[0], $ability[1]),
+            );
+        }
+
         $required = $tool->requiredAbility();
 
         return $required === null || $this->authorization->allows($userId, $companyId, $required[0], $required[1]);

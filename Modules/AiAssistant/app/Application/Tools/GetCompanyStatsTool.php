@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\AiAssistant\Application\Tools;
 
 use InvoiceShelf\Modules\Contracts\Host\CompanyDataReader;
+use InvoiceShelf\Modules\Contracts\Host\ModuleAuthorization;
 use Modules\AiAssistant\Application\CompanyData\SalesDocumentReader;
 use Modules\AiAssistant\Application\CompanyModeResolver;
 use Modules\AiAssistant\Application\Tools\Concerns\FormatsToolMoney;
@@ -21,6 +22,7 @@ final class GetCompanyStatsTool extends AiTool
         private readonly CompanyDataReader $data,
         private readonly ?SalesDocumentReader $salesReader = null,
         private readonly ?CompanyModeResolver $modeResolver = null,
+        private readonly ?ModuleAuthorization $authorization = null,
     ) {}
 
     public function name(): string
@@ -56,12 +58,22 @@ final class GetCompanyStatsTool extends AiTool
 
         $isTransport = $this->modeResolver?->isTransport($companyId) ?? false;
         if ($isTransport && $this->salesReader !== null) {
+            $stats = $this->salesReader->transportStats($companyId, $startStr, $endStr);
+            if ($this->authorization !== null) {
+                if (! $this->authorization->allows($userId, $companyId, 'lr-receipts:view-transport-revenue')) {
+                    unset($stats['invoice_receipts']['total'], $stats['invoice_receipts']['outstanding'], $stats['payments_received']['total']);
+                }
+                if (! $this->authorization->allows($userId, $companyId, 'lr-receipts:view-transport-costs')) {
+                    unset($stats['lorry_receipts']['total_hire']);
+                }
+            }
+
             return [
                 'mode' => CompanyModeResolver::MODE_TRANSPORT,
                 'period' => $period,
                 'start' => $startStr,
                 'end' => $endStr,
-                ...$this->salesReader->transportStats($companyId, $startStr, $endStr),
+                ...$stats,
             ];
         }
 

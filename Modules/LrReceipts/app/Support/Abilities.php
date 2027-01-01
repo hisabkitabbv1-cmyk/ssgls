@@ -50,6 +50,16 @@ final class Abilities
 
     public const MANAGE_DISPATCH = 'manage-dispatch';
 
+    public const MANAGE_TRIPS = 'manage-trips';
+
+    public const MANAGE_VEHICLES = 'manage-vehicles';
+
+    public const RECORD_DELIVERY = 'record-delivery';
+
+    public const MANAGE_TRANSFERS = 'manage-transfers';
+
+    public const MANAGE_TRIP_EXPENSES = 'manage-trip-expenses';
+
     public const MANAGE_POD = 'manage-pod';
 
     public const REVIEW_POD = 'review-pod';

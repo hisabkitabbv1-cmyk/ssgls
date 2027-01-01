@@ -12,9 +12,10 @@ class TrackingDeviceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'label' => ['required', 'string', 'max:100'],
+            'label' => ['sometimes', 'nullable', 'string', 'max:100'],
             'driver_name' => ['nullable', 'string', 'max:255'],
             'driver_phone' => ['nullable', 'string', 'max:40'],
+            'driver_profile_id' => ['nullable', 'integer'],
         ];
     }
 

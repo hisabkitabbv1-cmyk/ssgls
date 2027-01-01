@@ -87,8 +87,6 @@
 
     <!-- Tablet and desktop -->
     <template v-else>
-      <slot name="header" />
-
       <!-- While rows are selected, their actions sit over the column headings -->
       <div
         v-if="selectedCount > 0 && $slots['bulk-actions']"
@@ -102,7 +100,9 @@
         </div>
       </div>
       <div class="overflow-x-auto">
-        <table :class="tableClass" :aria-busy="loading || isLoading ? 'true' : undefined">
+        <div class="relative inline-block min-w-full align-middle">
+          <slot name="header" />
+          <table :class="tableClass" :aria-busy="loading || isLoading ? 'true' : undefined">
           <caption v-if="caption" class="sr-only">{{ caption }}</caption>
           <thead :class="theadClass">
             <tr>
@@ -179,6 +179,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     </template>
 
@@ -301,6 +302,7 @@ interface Props {
   data: RowData[] | ServerDataFn
   sortBy?: string
   sortOrder?: string
+  initialPage?: number
   tableClass?: string
   theadClass?: string
   tbodyClass?: string
@@ -321,6 +323,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   sortBy: '',
   sortOrder: '',
+  initialPage: 1,
   tableClass: 'min-w-full',
   theadClass: 'bg-surface-secondary/60 border-b border-line-light',
   tbodyClass: '',
@@ -521,8 +524,8 @@ watch(
 )
 
 const sort = reactive<SortState>({
-  fieldName: '',
-  order: '',
+  fieldName: props.sortBy,
+  order: props.sortOrder === 'asc' || props.sortOrder === 'desc' ? props.sortOrder : '',
 })
 
 const pagination = ref<PaginationData | null>(null)
@@ -619,7 +622,7 @@ function prepareLocalData(): RowData[] {
 }
 
 async function fetchServerData(): Promise<RowData[] | null> {
-  const page = pagination.value?.currentPage ?? 1
+  const page = pagination.value?.currentPage ?? props.initialPage
 
   isLoading.value = true
 
@@ -629,7 +632,7 @@ async function fetchServerData(): Promise<RowData[] | null> {
       page,
     })
 
-    const currentPage = pagination.value?.currentPage ?? 1
+    const currentPage = pagination.value?.currentPage ?? props.initialPage
     if (page !== currentPage) {
       return null
     }

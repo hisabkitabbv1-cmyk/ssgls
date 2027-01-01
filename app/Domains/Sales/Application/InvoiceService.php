@@ -39,6 +39,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Modules\LrReceipts\Application\LrLinkService;
 use Modules\LrReceipts\Listeners\SynchronizeDispatchRecords;
+use Modules\LrReceipts\Models\Trip as LrTrip;
 use Throwable;
 
 class InvoiceService implements InvoicePdfDataProvider
@@ -90,6 +91,9 @@ class InvoiceService implements InvoicePdfDataProvider
         // the controller runs this save inside one transaction.
         $lorryLrs = null;
         $type = $attributes['type'] ?? Invoice::TYPE_INVOICE;
+        $lrTripId = (int) ($attributes['lr_trip_id'] ?? 0);
+        $lrTrip = null;
+        unset($attributes['lr_trip_id']);
         // HisabKitab feature — every receipt behavior below runs only while
         // the LrReceipts module is on; with it off, the save takes the vanilla
         // upstream path and a receipt behaves like any other document.
@@ -117,11 +121,16 @@ class InvoiceService implements InvoicePdfDataProvider
         }
 
         if ($receipts && $type === Invoice::TYPE_INVOICE_RECEIPT) {
-            $items = $this->lrLinks->prepareInvoiceReceiptItems((int) $attributes['company_id'], null, $items);
+            $items = $this->lrLinks->prepareInvoiceReceiptItems((int) $attributes['company_id'], null, $items, (int) $attributes['customer_id']);
         }
 
         if ($receipts && $type === Invoice::TYPE_LORRY_RECEIPT) {
-            $lorryLrs = $this->lrLinks->resolveLorryLrs((int) $attributes['company_id'], (string) ($attributes['tr_received_no_bilties'] ?? ''));
+            if ($lrTripId > 0) {
+                $lrTrip = LrTrip::query()->forCompany((int) $attributes['company_id'])->findOrFail($lrTripId);
+                $lorryLrs = $this->lrLinks->resolveTripLorryLrs($lrTrip, (string) ($attributes['tr_received_no_bilties'] ?? ''));
+            } else {
+                $lorryLrs = $this->lrLinks->resolveLorryLrs((int) $attributes['company_id'], (string) ($attributes['tr_received_no_bilties'] ?? ''));
+            }
             $attributes['tr_received_no_bilties'] = $lorryLrs === [] ? null : $this->lrLinks->numberList($lorryLrs);
         }
 
@@ -129,6 +138,9 @@ class InvoiceService implements InvoicePdfDataProvider
 
         if ($lorryLrs !== null) {
             $this->lrLinks->syncLorryLinks($invoice, $lorryLrs);
+        }
+        if ($lrTrip !== null) {
+            $this->lrLinks->attachToTrip($lrTrip, $invoice);
         }
 
         $serial = (new SerialNumberService)
@@ -190,15 +202,14 @@ class InvoiceService implements InvoicePdfDataProvider
 
         // Hisabkitab feature — LR links are checked before anything is written.
         $lorryLrs = null;
-
-        // Hisabkitabb v1 — every LR receipt requires a proof of delivery.
+        unset($attributes['lr_trip_id']);
         // HisabKitab feature — an LR receipt is not a receivable: it stays
         // owing nothing through edits, and its status is left alone (it is
         // not a paid/unpaid sales document). Only while the module is on.
         $lrReceipt = ModuleSwitch::lrReceipts() && $invoice->type === Invoice::TYPE_LR_RECEIPT;
 
         if ($lrReceipt) {
-            $attributes['tr_pod_required'] = true;
+            $attributes['tr_pod_required'] = (bool) ($attributes['tr_pod_required'] ?? $invoice->tr_pod_required);
             $attributes['tr_docket_charge'] = empty($attributes['tr_docket_charge'])
                 ? 10000
                 : $attributes['tr_docket_charge'];
@@ -207,11 +218,14 @@ class InvoiceService implements InvoicePdfDataProvider
         }
 
         if ($invoice->type === Invoice::TYPE_INVOICE_RECEIPT) {
-            $items = $this->lrLinks->prepareInvoiceReceiptItems((int) $invoice->company_id, (int) $invoice->id, $items);
+            $items = $this->lrLinks->prepareInvoiceReceiptItems((int) $invoice->company_id, (int) $invoice->id, $items, (int) ($attributes['customer_id'] ?? $invoice->customer_id));
         }
 
         if ($invoice->type === Invoice::TYPE_LORRY_RECEIPT) {
-            $lorryLrs = $this->lrLinks->resolveLorryLrs((int) $invoice->company_id, (string) ($attributes['tr_received_no_bilties'] ?? ''), (int) $invoice->id);
+            $lrTrip = LrTrip::query()->forCompany((int) $invoice->company_id)->where('lorry_invoice_id', $invoice->id)->first();
+            $lorryLrs = $lrTrip !== null
+                ? $this->lrLinks->resolveTripLorryLrs($lrTrip, (string) ($attributes['tr_received_no_bilties'] ?? ''))
+                : $this->lrLinks->resolveLorryLrs((int) $invoice->company_id, (string) ($attributes['tr_received_no_bilties'] ?? ''), (int) $invoice->id);
             $attributes['tr_received_no_bilties'] = $lorryLrs === [] ? null : $this->lrLinks->numberList($lorryLrs);
         }
 

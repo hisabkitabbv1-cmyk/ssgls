@@ -16,8 +16,8 @@ class InvoicesController extends Controller
     /**
      * Page through the billing documents the signed-in contact has received.
      *
-     * Drafts are withheld; the whole query string is handed to the filter
-     * scope, so anything the model knows how to narrow by is accepted here.
+     * Drafts are withheld, and only the filters named below are accepted: the
+     * scope knows others that are meant for staff.
      *
      * @return Response
      */
@@ -33,7 +33,15 @@ class InvoicesController extends Controller
         $companyId = Auth::guard('customer')->user()->company_id;
         $transportMode = ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, $companyId);
         $documentType = $transportMode ? Invoice::TYPE_INVOICE_RECEIPT : Invoice::TYPE_INVOICE;
-        $filters = $request->all();
+        $filters = $request->only([
+            'status',
+            'paid_status',
+            'invoice_number',
+            'from_date',
+            'to_date',
+            'orderByField',
+            'orderBy',
+        ]);
 
         $page = Invoice::with(['items', 'customer', 'creator', 'taxes'])
             ->where('status', '<>', Invoice::STATUS_DRAFT)
@@ -73,6 +81,7 @@ class InvoicesController extends Controller
         $transportMode = ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, $company->id);
 
         $invoice = $company->invoices()->whereCustomer($contact)
+            ->where('status', '<>', Invoice::STATUS_DRAFT)
             ->when($transportMode, fn ($query) => $query->where('type', Invoice::TYPE_INVOICE_RECEIPT))
             ->where('id', $id)->first();
 

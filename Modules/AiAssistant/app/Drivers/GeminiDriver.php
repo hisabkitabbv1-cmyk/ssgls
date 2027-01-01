@@ -64,7 +64,7 @@ class GeminiDriver extends OpenAiCompatibleDriver
         }
 
         $status = $response->status();
-        $errorBody = (string) ($response->json('error.message') ?? $response->json('0.error.message') ?? $response->body());
+        $errorBody = $this->responseErrorBody($response);
         $lower = strtolower($errorBody);
 
         if (in_array($status, [401, 403], true)

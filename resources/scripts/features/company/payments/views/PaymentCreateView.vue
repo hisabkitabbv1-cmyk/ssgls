@@ -3,11 +3,13 @@
     <form class="flex flex-col gap-4 md:gap-5" @submit.prevent="submitPaymentData">
       <!-- On phones Save moves to the bottom bar, still submitting this form -->
       <BasePageHeader :help="$t('page_help.payments')" :title="pageTitle" phone-actions="bar">
-        <BaseBreadcrumb>
-          <BaseBreadcrumbItem :title="$t('general.home')" to="/admin/dashboard" />
-          <BaseBreadcrumbItem :title="$t('payments.payment', 2)" to="/admin/payments" />
-          <BaseBreadcrumbItem :title="pageTitle" to="#" active />
-        </BaseBreadcrumb>
+        <BaseLrReturnBreadcrumb :title="pageTitle">
+          <BaseBreadcrumb>
+            <BaseBreadcrumbItem :title="$t('general.home')" to="/admin/dashboard" />
+            <BaseBreadcrumbItem :title="$t('payments.payment', 2)" to="/admin/payments" />
+            <BaseBreadcrumbItem :title="pageTitle" to="#" active />
+          </BaseBreadcrumb>
+        </BaseLrReturnBreadcrumb>
 
         <template #actions>
           <BaseButton :loading="isSaving" :disabled="isSaving" :content-loading="isLoadingContent" variant="primary" type="submit">
@@ -245,9 +247,11 @@ import { customerService } from '../../../../api/services/customer.service'
 import { ExchangeRateConverter } from '../../../shared/document-form'
 import { lrReceiptsEnabled } from '../../../../utils/modules'
 import type { Invoice } from '../../../../types/domain/invoice'
+import { readTripReturn, tripReturnQuery } from '@/scripts/utils/lr-return'
 
 const route = useRoute()
 const router = useRouter()
+const tripReturn = computed(() => readTripReturn(route.query))
 const { t } = useI18n()
 const customFieldValidationScope = 'customFields'
 
@@ -561,7 +565,10 @@ async function submitPaymentData(): Promise<void> {
 
     try {
       const response = await (isEdit.value ? paymentStore.updatePayment(data) : paymentStore.addPayment(data))
-      await router.push(`/admin/payments/${response.data.data.id}/view`)
+      await router.push({
+        path: `/admin/payments/${response.data.data.id}/view`,
+        query: tripReturn.value ? tripReturnQuery(tripReturn.value) : {},
+      })
     } catch (error) {
       const normalized = handleApiError(error)
       const translationKey = getErrorTranslationKey(normalized.message)
@@ -614,7 +621,10 @@ async function submitPaymentData(): Promise<void> {
 
   try {
     const response = await (isEdit.value ? paymentStore.updatePayment(data) : paymentStore.addPayment(data))
-    await router.push(`/admin/payments/${response.data.data.id}/view`)
+    await router.push({
+      path: `/admin/payments/${response.data.data.id}/view`,
+      query: tripReturn.value ? tripReturnQuery(tripReturn.value) : {},
+    })
   } catch (error) {
     const normalized = handleApiError(error)
     const translationKey = getErrorTranslationKey(normalized.message)

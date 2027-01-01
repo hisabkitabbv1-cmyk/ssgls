@@ -77,12 +77,13 @@ function transportDocument(string $type, array $attributes = []): Invoice
 }
 
 test('invoice receipt creation is independent of ordinary invoices and other transport documents', function (): void {
-    transportDocument(Invoice::TYPE_LR_RECEIPT, ['invoice_number' => 'LR-CREATE-PERMISSION']);
+    $lr = transportDocument(Invoice::TYPE_LR_RECEIPT, ['invoice_number' => 'LR-CREATE-PERMISSION']);
     $member = actAsTransportMember(['lr-receipts:create-invoice-receipts']);
 
     postJson('api/v1/invoices', Invoice::factory()->raw([
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
+        'customer_id' => $lr->customer_id,
         'items' => [InvoiceItem::factory()->raw([
             'quantity' => 1, 'price' => 10000, 'total' => 10000, 'tr_consignment_number' => 'LR-CREATE-PERMISSION',
         ])],
@@ -157,6 +158,7 @@ test('revenue costs and profitability are independently visible in related docum
     $receipt = postJson('api/v1/invoices', Invoice::factory()->raw([
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
+        'customer_id' => $lr->customer_id,
         'items' => [InvoiceItem::factory()->raw([
             'quantity' => 1,
             'price' => 50000,
@@ -236,7 +238,7 @@ test('module catalogue offers operational defaults without financial visibility'
     $entries = collect(app(AbilityCatalog::class)->all())->keyBy('ability');
     $transport = $entries->filter(fn (array $entry, string $key): bool => str_starts_with($key, 'lr-receipts:'));
 
-    expect($transport)->toHaveCount(24)
+    expect($transport)->toHaveCount(29)
         ->and($transport['lr-receipts:create-invoice-receipts']['depends_on'])->not->toContain('create-invoice')
         ->and($transport['lr-receipts:view-dispatch-board']['presets'])->toBe(['manager', 'read-only'])
         ->and($transport['lr-receipts:view-transport-tracking']['presets'])->toBe(['manager', 'read-only'])

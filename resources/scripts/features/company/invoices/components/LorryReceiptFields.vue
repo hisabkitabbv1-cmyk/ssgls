@@ -547,6 +547,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { ExchangeRateConverter } from '../../../shared/document-form'
 import { client } from '@/scripts/api/client'
 import { API } from '@/scripts/api/endpoints'
@@ -575,6 +576,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const invoiceStore = useInvoiceStore()
+const route = useRoute()
 
 // Hisabkitab feature v1 changes — the LR numbers on this lorry receipt are
 // kept as tags and written to `tr_received_no_bilties` as one comma list. A
@@ -660,11 +662,6 @@ async function addLr(number: string): Promise<void> {
       return
     }
 
-    if (data.on_lorry) {
-      lrError.value = t('lorry_receipts.lr_already_on_lorry', { lorry: data.on_lorry })
-      return
-    }
-
     lrTags.value = [...lrTags.value, number]
     syncLrField()
   } catch {
@@ -745,7 +742,7 @@ async function fetchPartyProfiles(): Promise<void> {
   }
 }
 
-fetchPartyProfiles()
+void fetchPartyProfiles().then(() => applyTripPrefill())
 
 // The pickers carry their own search box; each keeps its query here.
 const ownerSearch = ref('')
@@ -1009,6 +1006,21 @@ function openProfileEditModal(kind: PartyKind): void {
     data: { type: kind, profile },
     refreshData: (saved: unknown) => partyModalSaved(kind, saved),
   })
+}
+
+async function applyTripPrefill(): Promise<void> {
+  const tripId = Number(route.query.trip_id)
+  if (props.isEdit || !Number.isInteger(tripId) || tripId < 1) return
+
+  const { data } = await client.get(`lr-receipts/trips/${tripId}/lorry-prefill`)
+  const prefill = data.data as Record<string, unknown>
+  if (prefill.customer_id) {
+    await invoiceStore.selectCustomer(Number(prefill.customer_id))
+  }
+  Object.assign(invoiceStore.newInvoice, prefill)
+  lrTags.value = splitLrNumbers(invoiceStore.newInvoice.tr_received_no_bilties)
+  selectedParty.value =
+    partyProfiles.value.find((profile) => profile.customer_id === invoiceStore.newInvoice.customer_id) ?? null
 }
 
 // ----------------------------------------------------------------

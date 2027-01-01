@@ -86,6 +86,17 @@ abstract class AiTool
     abstract public function requiredAbility(): ?array;
 
     /**
+     * Alternative abilities where any one grants access to the tool. Tools using
+     * this boundary must also filter their output for each individual ability.
+     *
+     * @return list<array{0: string, 1: string|null}>
+     */
+    public function requiredAnyOfAbilities(): array
+    {
+        return [];
+    }
+
+    /**
      * Company modes this tool applies to: `'invoice'` and/or `'transport'`.
      *
      * @return list<string>

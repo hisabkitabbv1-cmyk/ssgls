@@ -28,7 +28,7 @@ final class ModuleRegistration
         Registry::registerMenu('lr-receipts.dispatch-board', [
             // A plain string: the bootstrap translates menu titles through the
             // host's translator, which has no `lrreceipts::` namespace.
-            'title' => 'Dispatch Board',
+            'title' => 'Trips',
             'link' => '/admin/modules/lr-receipts/dispatch-board',
             'icon' => 'TruckIcon',
             'group' => 'main',
@@ -65,6 +65,11 @@ final class ModuleRegistration
             [Abilities::MANAGE_PARTY_PROFILES, 'Manage lorry party profiles', [$id(Abilities::VIEW_PARTY_PROFILES)]],
             [Abilities::VIEW_DISPATCH_BOARD, 'View dispatch board', [$id(Abilities::VIEW_LR_RECEIPTS)]],
             [Abilities::MANAGE_DISPATCH, 'Manage LR dispatch', [$id(Abilities::VIEW_DISPATCH_BOARD)]],
+            [Abilities::MANAGE_TRIPS, 'Manage transport Trips', [$id(Abilities::VIEW_DISPATCH_BOARD)]],
+            [Abilities::MANAGE_VEHICLES, 'Manage transport vehicles', [$id(Abilities::VIEW_DISPATCH_BOARD)]],
+            [Abilities::RECORD_DELIVERY, 'Record delivery outcomes', [$id(Abilities::VIEW_DISPATCH_BOARD)]],
+            [Abilities::MANAGE_TRANSFERS, 'Manage LR transfers', [$id(Abilities::VIEW_DISPATCH_BOARD)]],
+            [Abilities::MANAGE_TRIP_EXPENSES, 'Manage Trip expenses', [$id(Abilities::VIEW_TRANSPORT_COSTS)]],
             [Abilities::MANAGE_POD, 'Manage proof of delivery', [$id(Abilities::VIEW_LR_RECEIPTS)]],
             [Abilities::REVIEW_POD, 'Review proof of delivery', [$id(Abilities::VIEW_LR_RECEIPTS)]],
             [Abilities::VIEW_TRANSPORT_REVENUE, 'View Transport revenue', [$id(Abilities::VIEW_LR_RECEIPTS), $id(Abilities::VIEW_INVOICE_RECEIPTS)]],

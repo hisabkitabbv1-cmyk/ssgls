@@ -23,7 +23,7 @@ final class GetLrReceiptTool extends AiTool
 
     public function description(): string
     {
-        return 'Fetch full details for a single LR Receipt (bilty) by lr_number, including consignor, consignee, route, goods/weight, POD status, dispatch stage, linked Lorry Challans, and billed Invoice Receipts.';
+        return 'Fetch full details for a single LR Receipt (bilty) by lr_number, including consignor, consignee, route, goods/weight, independent POD and operational states, current Trip, complete journey legs, historical financial Lorry Challan links, and billed Invoice Receipts.';
     }
 
     public function parameterSchema(): array

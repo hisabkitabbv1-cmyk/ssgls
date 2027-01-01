@@ -44,7 +44,7 @@
 
     <!-- Avatar Not Selected -->
     <div v-if="!localFiles.length && avatar" class="">
-      <img :src="getDefaultAvatar()" class="rounded" alt="" />
+      <img v-if="showDefaultAvatar" :src="getDefaultAvatar()" class="rounded" alt="" />
 
       <button
         type="button"
@@ -441,6 +441,7 @@ interface Props {
   autoProcess?: boolean
   uploadUrl?: string
   preserveLocalFiles?: boolean
+  showDefaultAvatar?: boolean
   accept?: string
   inputFieldName?: string
   base64?: boolean
@@ -454,6 +455,7 @@ const props = withDefaults(defineProps<Props>(), {
   autoProcess: false,
   uploadUrl: '',
   preserveLocalFiles: false,
+  showDefaultAvatar: true,
   accept: 'image/*',
   inputFieldName: 'photos',
   base64: false,

@@ -14,7 +14,7 @@
       border rounded-2xl glass h-[calc(100dvh-var(--app-top-inset)-1.5rem)] overflow-hidden
     "
   >
-    <div class="flex items-center gap-2 p-3 border-b border-line-light">
+    <div v-if="showControls" class="flex items-center gap-2 p-3 border-b border-line-light">
       <BaseInput
         :model-value="search ?? ''"
         :placeholder="searchPlaceholder || $t('general.search')"
@@ -92,6 +92,7 @@ export interface SortOption {
 }
 
 interface Props {
+  showControls?: boolean
   search?: string | null
   searchPlaceholder?: string
   sortOptions?: SortOption[]
@@ -105,6 +106,7 @@ interface Props {
 }
 
 withDefaults(defineProps<Props>(), {
+  showControls: true,
   search: '',
   searchPlaceholder: '',
   sortOptions: () => [],

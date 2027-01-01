@@ -8,6 +8,10 @@ run `composer run ai-docs` to (re)create them.
 
 InvoiceShelf is an open-source invoicing and expense tracking application built with Laravel 13 (PHP 8.4+; the Docker image ships 8.5) and Vue 3. It supports multi-company tenancy, customer portals, recurring invoices, and PDF generation.
 
+## Current Testing Hold — 2026-12-31
+
+**Do not run tests, test suites, test databases, or test containers until the user explicitly announces that the application is complete and requests final testing.** This pauses the normal TDD and verification commands, including focused regression tests. Implementation and non-test code inspection may continue. Do not claim that unrun checks passed. The user will lift this hold explicitly.
+
 ## Common Commands
 
 ### Development

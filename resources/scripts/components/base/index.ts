@@ -50,6 +50,7 @@ export { default as BaseWizardNavigation } from './BaseWizardNavigation.vue'
 export { default as BaseWizardStep } from './BaseWizardStep.vue'
 
 // Status badge components
+export { default as BaseStatusPill } from './BaseStatusPill.vue'
 export { default as InvoiceStatusBadge } from './InvoiceStatusBadge.vue'
 export { default as EstimateStatusBadge } from './EstimateStatusBadge.vue'
 export { default as PaidStatusBadge } from './PaidStatusBadge.vue'

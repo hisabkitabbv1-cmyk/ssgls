@@ -64,6 +64,7 @@ test('related documents lists the invoice receipt, lorry receipt and payments of
     $receipt = postJson('api/v1/invoices', Invoice::factory()->raw([
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
+        'customer_id' => $lr->customer_id,
         'items' => [InvoiceItem::factory()->raw([
             'name' => 'LR-2001', 'quantity' => 1, 'price' => 50000, 'total' => 50000, 'tr_consignment_number' => 'LR-2001',
         ])],
@@ -116,10 +117,12 @@ test('related documents lists the invoice receipt, lorry receipt and payments of
 test('related documents uses the matching consignment line for each LR on a shared invoice receipt', function () {
     $first = chainLr('LR-SHARED-001');
     $second = chainLr('LR-SHARED-002');
+    $second->update(['customer_id' => $first->customer_id]);
 
     $receipt = postJson('api/v1/invoices', Invoice::factory()->raw([
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
+        'customer_id' => $first->customer_id,
         'items' => [
             InvoiceItem::factory()->raw([
                 'name' => 'LR-SHARED-001', 'quantity' => 1, 'price' => 1000000, 'total' => 1000000,
@@ -173,10 +176,12 @@ test('the route of the related documents page falls back to the LR when its firs
 test('trip analysis combines every LR on the trip without using unrelated receipt lines', function (): void {
     $first = chainLr('LR-TRIP-A');
     $second = chainLr('LR-TRIP-B');
+    $second->update(['customer_id' => $first->customer_id]);
 
     postJson('api/v1/invoices', Invoice::factory()->raw([
         'type' => Invoice::TYPE_INVOICE_RECEIPT,
         'template_name' => 'invoice_receipt',
+        'customer_id' => $first->customer_id,
         'invoice_number' => 'TRIP-BILLING',
         'items' => [
             InvoiceItem::factory()->raw([

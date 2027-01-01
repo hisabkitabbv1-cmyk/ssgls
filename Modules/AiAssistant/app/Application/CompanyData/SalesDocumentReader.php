@@ -14,10 +14,9 @@ use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
-use Modules\LrReceipts\Application\LrDispatchService;
+use Modules\AiAssistant\Contracts\TransportDataReader;
 use Modules\LrReceipts\Application\LrPodService;
 use Modules\LrReceipts\Models\LorryReceiptLrLink;
-use Modules\LrReceipts\Models\LrDispatchEntry;
 
 /**
  * Read-only, company-scoped queries for Estimates, Quotations, Invoice Receipts,
@@ -25,7 +24,10 @@ use Modules\LrReceipts\Models\LrDispatchEntry;
  */
 final class SalesDocumentReader
 {
-    public function __construct(private readonly MoneyPresenter $money) {}
+    public function __construct(
+        private readonly MoneyPresenter $money,
+        private readonly TransportDataReader $transport,
+    ) {}
 
     /** @return array<string, mixed> */
     public function transportStats(int $companyId, string $startDate, string $endDate): array
@@ -325,82 +327,48 @@ final class SalesDocumentReader
     /** @return list<array<string, mixed>> */
     public function searchLrReceipts(int $companyId, ?string $query, ?int $customerId, ?string $stage, int $limit): array
     {
-        if (Schema::hasTable('lr_dispatch_entries')) {
-            app(LrDispatchService::class)->sync($companyId, null, 'ai.search');
-        }
-
-        $builder = Invoice::query()
-            ->where('company_id', $companyId)
+        $board = $this->transport->dispatchBoard($companyId, [
+            'query' => $query,
+            'customer_id' => $customerId,
+            'stage' => $stage,
+            'limit' => $limit,
+        ]);
+        $cards = collect($board['cards'] ?? []);
+        $lrs = Invoice::query()->where('company_id', $companyId)
             ->where('type', Invoice::TYPE_LR_RECEIPT)
+            ->whereIn('id', $cards->pluck('id')->all())
             ->with(['customer:id,name', 'items' => fn ($q) => $q->orderBy('id')])
-            ->latest('invoice_date')
-            ->limit($limit);
+            ->get()->keyBy('id');
 
-        if ($query !== null && $query !== '') {
-            $builder->where(function ($q) use ($query): void {
-                $q->where('invoice_number', 'like', "%{$query}%")
-                    ->orWhere('tr_consignor', 'like', "%{$query}%")
-                    ->orWhere('tr_consignee', 'like', "%{$query}%")
-                    ->orWhere('tr_truck_no', 'like', "%{$query}%")
-                    ->orWhere('tr_from_name', 'like', "%{$query}%")
-                    ->orWhere('tr_to_name', 'like', "%{$query}%")
-                    ->orWhere('tr_eway_bill_no', 'like', "%{$query}%");
-            });
-        }
-
-        if ($customerId !== null) {
-            $builder->where(function ($q) use ($customerId): void {
-                $q->where('customer_id', $customerId)
-                    ->orWhere('consignee_customer_id', $customerId);
-            });
-        }
-
-        if ($stage !== null && $stage !== '' && Schema::hasTable('lr_dispatch_entries')) {
-            $stageIds = LrDispatchEntry::query()
-                ->where('company_id', $companyId)
-                ->where('status', strtoupper($stage))
-                ->pluck('invoice_id');
-            $builder->whereIn('id', $stageIds);
-        }
-
-        $lrs = $builder->get();
-        $ids = $lrs->pluck('id')->all();
-        if ($ids === []) {
-            return [];
-        }
-
-        $consignees = Customer::query()
-            ->whereIn('id', $lrs->pluck('consignee_customer_id')->filter()->all())
-            ->pluck('name', 'id');
-
-        $stages = Schema::hasTable('lr_dispatch_entries')
-            ? LrDispatchEntry::query()->whereIn('invoice_id', $ids)->pluck('status', 'invoice_id')
-            : collect();
-
-        $podStates = app(LrPodService::class)->reviewStates($ids);
-        $podIds = array_flip($podStates['approved']);
-        $pendingPodIds = array_flip($podStates['pending']);
-
-        return $lrs->map(function (Invoice $lr) use ($companyId, $consignees, $stages, $podIds, $pendingPodIds): array {
+        return $cards->map(function (array $card) use ($companyId, $lrs): ?array {
+            $lr = $lrs->get($card['id']);
+            if (! $lr instanceof Invoice) {
+                return null;
+            }
             $line = $lr->items->first();
 
             return [
                 'id' => $lr->id,
                 'lr_number' => $lr->invoice_number,
                 'date' => $this->asDate($lr->invoice_date),
-                'consignor' => $lr->tr_consignor ?: $lr->customer?->name,
-                'consignee' => $lr->tr_consignee ?: $consignees->get($lr->consignee_customer_id),
-                'from' => $lr->tr_from_name ?: $line?->tr_from_name,
-                'to' => $lr->tr_to_name ?: $line?->tr_to_name,
-                'truck_no' => $lr->tr_truck_no ?: $line?->tr_truck_no,
+                'consignor' => $card['consignor'],
+                'consignee' => $card['consignee'],
+                'from' => $card['from'],
+                'to' => $card['to'],
+                'truck_no' => $card['vehicle'],
+                'booked_truck_no' => $lr->tr_truck_no ?: $line?->tr_truck_no,
+                'current_trip' => $card['current_trip'],
+                'associated_trip' => $card['associated_trip'],
                 'payment_mode' => $lr->tr_mode_of_payment,
-                'dispatch_stage' => $stages->get($lr->id),
+                'dispatch_stage' => $card['status'],
+                'board_status' => $card['board_status'],
                 'pod_required' => (bool) $lr->tr_pod_required,
-                'has_pod' => isset($podIds[$lr->id]),
-                'pod_pending' => isset($pendingPodIds[$lr->id]),
+                'pod_status' => $card['pod_status'],
+                'has_pod' => $card['pod_status'] === 'APPROVED',
+                'pod_pending' => $card['pod_status'] === 'PENDING',
                 'total' => $this->money->ofCompany($companyId, $lr->total),
             ];
-        })->all();
+        })->filter()->values()->all();
     }
 
     /** @return array<string, mixed>|null */
@@ -417,9 +385,7 @@ final class SalesDocumentReader
             return null;
         }
 
-        if (Schema::hasTable('lr_dispatch_entries')) {
-            app(LrDispatchService::class)->syncLrs($companyId, [(int) $lr->id], null, 'ai.read');
-        }
+        $journey = $this->transport->lrJourney($companyId, $lrNumber);
 
         $consignee = $lr->consignee_customer_id
             ? Customer::query()->where('company_id', $companyId)->find($lr->consignee_customer_id, ['id', 'name', 'phone'])
@@ -458,11 +424,11 @@ final class SalesDocumentReader
         $approvedPodFiles = $podFiles->where('status', 'APPROVED')->pluck('name')->values()->all();
         $pendingPodFiles = $podFiles->where('status', 'PENDING')->pluck('name')->values()->all();
 
-        $dispatchStage = Schema::hasTable('lr_dispatch_entries')
-            ? LrDispatchEntry::query()->where('invoice_id', $lr->id)->value('status')
-            : null;
+        $dispatchStage = $journey['operational_status'] ?? 'BOOKED';
 
         $firstLine = $lr->items->first();
+        $currentLeg = collect($journey['journey_legs'] ?? [])->firstWhere('active', true);
+        $currentVehicle = $currentLeg['trip']['vehicle'] ?? null;
 
         return [
             'id' => $lr->id,
@@ -477,7 +443,8 @@ final class SalesDocumentReader
             'from' => $lr->tr_from_name ?: $firstLine?->tr_from_name,
             'to' => $lr->tr_to_name ?: $firstLine?->tr_to_name,
             'delivery_at' => $lr->tr_delivery_at,
-            'truck_no' => $lr->tr_truck_no ?: $firstLine?->tr_truck_no,
+            'truck_no' => $currentVehicle,
+            'booked_truck_no' => $lr->tr_truck_no ?: $firstLine?->tr_truck_no,
             'description_of_goods' => $lr->tr_description_goods,
             'packages' => $lr->tr_no_of_packages,
             'actual_weight' => $lr->tr_actual_weight,
@@ -491,10 +458,16 @@ final class SalesDocumentReader
             'gst_payable_by' => $lr->tr_gst_payable_by,
             'total' => $this->money->ofCompany($companyId, $lr->total),
             'dispatch_stage' => $dispatchStage,
+            'board_status' => $journey['board_status'] ?? 'BOOKED',
+            'current_trip' => $journey['current_trip'] ?? null,
+            'associated_trip' => $journey['associated_trip'] ?? null,
+            'journey_legs' => $journey['journey_legs'] ?? [],
+            'pod_status' => $journey['pod_status'] ?? null,
             'pod_required' => (bool) $lr->tr_pod_required,
             'pod_files' => $approvedPodFiles,
             'pending_pod_files' => $pendingPodFiles,
             'linked_lorries' => $linkedLorryNumbers,
+            'historical_lorry_receipt_links' => $linkedLorryNumbers,
             'billed_invoice_receipts' => $billedOn,
             'notes' => $lr->notes,
         ];
@@ -622,61 +595,12 @@ final class SalesDocumentReader
     /** @return array<string, mixed> */
     public function dispatchBoard(int $companyId, ?string $stage, bool $attentionOnly, ?string $query, int $limit): array
     {
-        if (! class_exists(LrDispatchService::class)) {
-            return ['error' => 'dispatch_board_unavailable'];
-        }
-
-        $columns = app(LrDispatchService::class)->board($companyId);
-        $needle = $query !== null ? mb_strtolower(trim($query)) : '';
-        $stageFilter = $stage !== null && $stage !== '' ? strtoupper(trim($stage)) : null;
-
-        $summary = [];
-        $attentionTotal = 0;
-        $cards = [];
-
-        foreach ($columns as $column) {
-            $colStatus = $column['status'];
-            $colCards = $column['cards'];
-            $summary[$colStatus] = count($colCards);
-
-            foreach ($colCards as $card) {
-                if (! empty($card['needs_attention'])) {
-                    $attentionTotal++;
-                }
-
-                if ($stageFilter !== null && $colStatus !== $stageFilter) {
-                    continue;
-                }
-
-                if ($attentionOnly && empty($card['needs_attention'])) {
-                    continue;
-                }
-
-                if ($needle !== '') {
-                    $haystack = mb_strtolower(implode(' ', [
-                        (string) ($card['number'] ?? ''),
-                        (string) ($card['from'] ?? ''),
-                        (string) ($card['to'] ?? ''),
-                        (string) ($card['consignor'] ?? ''),
-                        (string) ($card['consignee'] ?? ''),
-                        implode(' ', $card['lorry_numbers'] ?? []),
-                        (string) ($card['billed_on'] ?? ''),
-                    ]));
-
-                    if (! str_contains($haystack, $needle)) {
-                        continue;
-                    }
-                }
-
-                $cards[] = $card;
-            }
-        }
-
-        return [
-            'stage_counts' => $summary,
-            'attention_count' => $attentionTotal,
-            'cards' => array_slice($cards, 0, $limit),
-        ];
+        return $this->transport->dispatchBoard($companyId, [
+            'stage' => $stage,
+            'attention_only' => $attentionOnly,
+            'query' => $query,
+            'limit' => $limit,
+        ]);
     }
 
     /** @return array<string, mixed> */

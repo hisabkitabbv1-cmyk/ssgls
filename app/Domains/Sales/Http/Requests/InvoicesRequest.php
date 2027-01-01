@@ -11,6 +11,7 @@ use App\Domains\Sales\Models\Invoice;
 use App\Platform\Pdf\Rules\PdfTemplateExists;
 use App\Rules\BelongsToCompany;
 use App\Rules\PaymentLink;
+use App\Support\Http\ChecksForUpdate;
 use App\Support\Modules\ModuleSwitch;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -23,6 +24,7 @@ use Illuminate\Validation\Validator;
  */
 class InvoicesRequest extends FormRequest
 {
+    use ChecksForUpdate;
     use Concerns\ValidatesDocumentTaxPlaceholders;
     use ValidatesCustomFields;
 
@@ -51,6 +53,7 @@ class InvoicesRequest extends FormRequest
             ...(ModuleSwitch::lrReceipts()
                 ? ['type' => ['nullable', Rule::in(array_merge(Invoice::RECEIPT_TYPES, [Invoice::TYPE_CREDIT_NOTE]))]]
                 : []),
+            'lr_trip_id' => 'nullable|integer',
             'exchange_rate' => $this->foreignCurrency() ? 'required' : 'nullable',
             'discount' => 'numeric|required',
             'discount_val' => 'integer|required',
@@ -115,7 +118,7 @@ class InvoicesRequest extends FormRequest
             $rule->where('type', Invoice::TYPE_INVOICE);
         }
 
-        return $this->isMethod('PUT')
+        return $this->isUpdate()
             ? $rule->ignore($this->route('invoice')->id)
             : $rule;
     }

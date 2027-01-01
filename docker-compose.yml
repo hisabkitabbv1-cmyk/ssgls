@@ -11,8 +11,6 @@ services:
       - MYSQL_ROOT_PASSWORD=rootpass
     expose:
       - 3306
-    ports:
-      - "127.0.0.1:3306:3306"
     volumes:
       - ssgls_mysql:/var/lib/mysql
     networks:
@@ -35,8 +33,8 @@ services:
       - APP_ENV=production
       - APP_DEBUG=false
       - APP_KEY=base64:tu+xcVsAeEeciPFf2KnmBnzLQ9RQkvR9DB1qNjL2TS4=
-      - APP_URL=https://hisabkitabb.in
-      - FORCE_HTTPS=true
+      - APP_URL=http://localhost:8090
+      - FORCE_HTTPS=false
       - TRUSTED_PROXIES=*
       - INVOICESHELF_POWERED_BY=true
       - INVOICESHELF_POWERED_BY_NAME=HisabKitabb
@@ -58,7 +56,6 @@ services:
       - ssgls_modules:/var/www/html/Modules
     ports:
       - "8090:8080"
-      - "80:8080"
     networks:
       - ssgls
     restart: unless-stopped

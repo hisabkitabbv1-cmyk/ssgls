@@ -223,12 +223,29 @@ abstract class OpenAiCompatibleDriver extends AiDriver
             throw new AiException($this->providerName().' rate limit exceeded', 'rate_limited');
         }
 
-        $errorBody = $response->json('error.message') ?? $response->body();
+        $errorBody = $this->responseErrorBody($response);
 
         throw new AiException(
             $this->providerName().' returned '.$response->status().': '.$errorBody,
             'server_error',
         );
+    }
+
+    protected function responseErrorBody(HttpResponse $response): string
+    {
+        $message = $response->json('error.message');
+        if (is_string($message) && trim($message) !== '') {
+            return mb_strimwidth(trim((string) preg_replace('/\s+/', ' ', $message)), 0, 500, '…');
+        }
+        $body = trim($response->body());
+        if ($body === '') {
+            return 'No error details were provided.';
+        }
+        if ($body !== strip_tags($body)) {
+            return 'The request was rejected by a network gateway or provider. Check outbound access and provider configuration.';
+        }
+
+        return mb_strimwidth(trim((string) preg_replace('/\s+/', ' ', $body)), 0, 500, '…');
     }
 
     /**

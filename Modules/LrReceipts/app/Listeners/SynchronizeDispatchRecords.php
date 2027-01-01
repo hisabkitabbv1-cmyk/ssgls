@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\LrReceipts\Application\LrDispatchService;
 use Modules\LrReceipts\Application\LrPodService;
+use Modules\LrReceipts\Models\JourneyLeg;
 use Modules\LrReceipts\Models\LorryReceiptLrLink;
 use Modules\LrReceipts\Models\LrDispatchEntry;
 use Modules\LrReceipts\Models\LrPodReview;
@@ -95,8 +96,7 @@ class SynchronizeDispatchRecords
         $this->afterCommit($companyId, function (?int $actorId) use ($billId, $companyId): void {
             $lorryIds = Invoice::query()->where('company_id', $companyId)
                 ->where('type', Invoice::TYPE_LORRY_RECEIPT)->where('tr_bill_id', $billId)->pluck('id');
-            $lrIds = LorryReceiptLrLink::query()->whereIn('lorry_invoice_id', $lorryIds)->pluck('lr_invoice_id')->all();
-            $this->dispatch->syncLrs($companyId, $lrIds, $actorId, 'owner_bill.saved');
+            $this->dispatch->syncLrs($companyId, $this->lorryLrIds($companyId, $lorryIds->all()), $actorId, 'owner_bill.saved');
         });
     }
 
@@ -104,8 +104,7 @@ class SynchronizeDispatchRecords
     {
         $lorryIds = Invoice::query()->where('company_id', $bill->company_id)
             ->where('type', Invoice::TYPE_LORRY_RECEIPT)->where('tr_bill_id', $bill->id)->pluck('id');
-        $lrIds = LorryReceiptLrLink::query()->whereIn('lorry_invoice_id', $lorryIds)->pluck('lr_invoice_id')->all();
-        $this->scheduleIds((int) $bill->company_id, $lrIds, 'owner_bill.deleted');
+        $this->scheduleIds((int) $bill->company_id, $this->lorryLrIds((int) $bill->company_id, $lorryIds->all()), 'owner_bill.deleted');
     }
 
     private function schedulePod(Media $media): void
@@ -129,14 +128,34 @@ class SynchronizeDispatchRecords
     {
         $ids = match ($invoice->type) {
             Invoice::TYPE_LR_RECEIPT => [(int) $invoice->id],
-            Invoice::TYPE_LORRY_RECEIPT => LorryReceiptLrLink::query()
-                ->where('lorry_invoice_id', $invoice->id)->pluck('lr_invoice_id')->all(),
+            Invoice::TYPE_LORRY_RECEIPT => $this->lorryLrIds((int) $invoice->company_id, [(int) $invoice->id]),
             Invoice::TYPE_INVOICE_RECEIPT => $invoice->items()
                 ->whereNotNull('source_lr_invoice_id')->pluck('source_lr_invoice_id')->all(),
             default => [],
         };
 
         return array_values(array_unique(array_map('intval', $ids)));
+    }
+
+    /**
+     * @param  array<int, int>  $lorryIds
+     * @return list<int>
+     */
+    private function lorryLrIds(int $companyId, array $lorryIds): array
+    {
+        if ($lorryIds === []) {
+            return [];
+        }
+
+        $linked = LorryReceiptLrLink::query()->whereIn('lorry_invoice_id', $lorryIds)->pluck('lr_invoice_id')->all();
+        $tripLinked = JourneyLeg::query()
+            ->join('lr_trips', 'lr_trips.id', '=', 'lr_journey_legs.trip_id')
+            ->where('lr_journey_legs.company_id', $companyId)
+            ->whereIn('lr_trips.lorry_invoice_id', $lorryIds)
+            ->pluck('lr_journey_legs.lr_invoice_id')
+            ->all();
+
+        return array_values(array_unique(array_map('intval', array_merge($linked, $tripLinked))));
     }
 
     /** @param array<int, int> $lrIds */

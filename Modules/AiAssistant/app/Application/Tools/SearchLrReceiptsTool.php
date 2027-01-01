@@ -36,7 +36,7 @@ final class SearchLrReceiptsTool extends AiTool
             'type' => 'object',
             'properties' => [
                 'query' => ['type' => 'string', 'description' => 'Search LR number, consignor, consignee, route, truck number, or e-way bill.'],
-                'customer_id' => ['type' => 'integer', 'description' => 'Filter by consignor or consignee customer ID.'],
+                'customer_id' => ['type' => 'integer', 'description' => 'Filter by the LR billing customer ID.'],
                 'stage' => ['type' => 'string', 'enum' => ['BOOKED', 'IN_TRANSIT', 'DELIVERED', 'SETTLED']],
                 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::MAX_LIMIT],
             ],

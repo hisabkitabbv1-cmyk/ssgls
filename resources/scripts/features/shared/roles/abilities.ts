@@ -27,7 +27,7 @@ export function isViewAbility(key: string): boolean {
 
 function groupLabelFor(entry: AbilityDefinition): string {
   if (entry.ability.startsWith('lr-receipts:')) {
-    if (entry.ability.includes('dispatch')) return 'Dispatch Board'
+    if (entry.ability.includes('dispatch')) return 'Trip Board'
     if (entry.ability.includes('transport-tracking')) return 'Transport Tracking'
     if (entry.ability.includes('transport-')) return 'Transport Financials'
     if (entry.ability.includes('-pod')) return 'Proof of Delivery'

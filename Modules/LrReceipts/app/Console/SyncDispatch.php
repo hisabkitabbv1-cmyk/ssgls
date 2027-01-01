@@ -3,6 +3,7 @@
 namespace Modules\LrReceipts\Console;
 
 use App\Domains\Sales\Models\Invoice;
+use App\Support\Modules\ModuleSwitch;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 use Modules\LrReceipts\Application\LrDispatchService;
@@ -29,22 +30,28 @@ class SyncDispatch extends Command
 
         if ($company !== null) {
             $companyId = (int) $company;
-            $count = $lrIds !== []
-                ? $dispatch->syncLrs($companyId, $lrIds, null, 'console.repair')
-                : $dispatch->sync($companyId, null, 'console.repair');
+            if (ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, $companyId)) {
+                $count = $lrIds !== []
+                    ? $dispatch->syncLrs($companyId, $lrIds, null, 'console.repair')
+                    : $dispatch->sync($companyId, null, 'console.repair');
+            }
         } elseif ($lrIds !== []) {
             $groups = Invoice::query()->where('type', Invoice::TYPE_LR_RECEIPT)
                 ->whereIn('id', $lrIds)->pluck('company_id', 'id');
 
             foreach ($groups->groupBy(fn ($companyId) => $companyId) as $companyId => $rows) {
-                $count += $dispatch->syncLrs((int) $companyId, $rows->keys()->all(), null, 'console.repair');
+                if (ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, (int) $companyId)) {
+                    $count += $dispatch->syncLrs((int) $companyId, $rows->keys()->all(), null, 'console.repair');
+                }
             }
         } else {
             $companyIds = Invoice::query()->where('type', Invoice::TYPE_LR_RECEIPT)
                 ->distinct()->pluck('company_id');
 
             foreach ($companyIds as $companyId) {
-                $count += $dispatch->sync((int) $companyId, null, 'console.repair');
+                if (ModuleSwitch::on(ModuleSwitch::LR_RECEIPTS, (int) $companyId)) {
+                    $count += $dispatch->sync((int) $companyId, null, 'console.repair');
+                }
             }
         }
 

@@ -17,6 +17,16 @@ use Illuminate\Support\Arr;
 final class EstimateAttributes
 {
     /**
+     * Validated HisabKitabb rate-card fields stored on a Quotation header.
+     */
+    private const QUOTATION_INPUT_FIELDS = [
+        'tr_quotation_subject',
+        'tr_validity_days',
+        'tr_payment_terms',
+        'tr_delivery_terms',
+    ];
+
+    /**
      * Totals are recomputed from the submitted lines, and the estimate is
      * denominated in the customer's currency.
      *
@@ -42,7 +52,21 @@ final class EstimateAttributes
             $perItemDiscount
         );
 
-        return array_merge(Arr::except($input, ['items', 'taxes', 'customFields']), [
+        return array_merge(Arr::only($input, [
+            'estimate_date',
+            'expiry_date',
+            'estimate_number',
+            'customer_id',
+            'template_name',
+            'reference_number',
+            'notes',
+            'discount',
+            'discount_type',
+            'discount_val',
+            'tax_included',
+            'sales_tax_type',
+            'sales_tax_address_type',
+        ]), Arr::only($input, self::QUOTATION_INPUT_FIELDS), [
             'creator_id' => $creatorId,
             'status' => array_key_exists('estimateSend', $input) ? Estimate::STATUS_SENT : Estimate::STATUS_DRAFT,
             'company_id' => $companyId,

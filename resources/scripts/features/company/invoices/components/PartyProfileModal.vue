@@ -169,7 +169,7 @@ function closeModal(): void {
             <BaseInput v-model.trim="form.name" type="text" name="name" />
           </BaseInputGroup>
 
-          <BaseInputGroup v-if="!isDriver" :label="$t('lorry_receipts.profile_phone')">
+          <BaseInputGroup :label="$t('lorry_receipts.profile_phone')">
             <BaseInput v-model.trim="form.phone" type="text" name="phone" />
           </BaseInputGroup>
 

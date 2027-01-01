@@ -79,6 +79,7 @@ function createInvoiceItemStub(): DocumentItem {
 
 export interface InvoiceFormData {
   id: number | null
+  lr_trip_id?: number | null
   invoice_number: string
   customer: Customer | null
   customer_id: number | null
