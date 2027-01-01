@@ -7,6 +7,7 @@ use App\Platform\Http\Controller;
 use Illuminate\Http\Request;
 use InvoiceShelf\Modules\Registry;
 use Modules\LrReceipts\Application\DispatchBoardQuery;
+use Modules\LrReceipts\Application\TrackingQueryService;
 use Modules\LrReceipts\Application\TripAssignmentService;
 use Modules\LrReceipts\Application\TripDispatchService;
 use Modules\LrReceipts\Application\TripExpenseService;
@@ -35,6 +36,7 @@ class TripController extends Controller
         private readonly TripQuery $queries,
         private readonly TripDispatchService $dispatch,
         private readonly TripExpenseService $expenses,
+        private readonly TrackingQueryService $tracking,
     ) {}
 
     public function index(TripIndexRequest $request)
@@ -43,8 +45,16 @@ class TripController extends Controller
 
         $companyId = $this->company($request);
         $period = $request->reportingPeriod(CompanySetting::getSetting('fiscal_year', $companyId));
+        $paginator = $this->queries->paginate($companyId, $request->validated(), $period);
 
-        return TripResource::collection($this->queries->paginate($companyId, $request->validated(), $period))
+        if ($request->user()?->can(Registry::abilityId(Abilities::SLUG, Abilities::VIEW_TRANSPORT_TRACKING))) {
+            $statuses = $this->tracking->trackingStatusesForTrips($paginator->getCollection());
+            foreach ($paginator->getCollection() as $trip) {
+                $trip->setAttribute('tracking_status', $statuses[(int) $trip->id] ?? null);
+            }
+        }
+
+        return TripResource::collection($paginator)
             ->additional(['meta' => ['period' => ['from' => $period->from(), 'to' => $period->to()]]]);
     }
 

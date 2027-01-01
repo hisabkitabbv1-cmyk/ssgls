@@ -15,6 +15,7 @@
       ref="tableRef"
       :data="fetchTrips"
       :columns="tripColumns"
+      :row-to="tripPath"
       :selected-count="selectedTripIds.length"
       :placeholder-count="8"
       no-results-message="No Trips match these filters."
@@ -51,12 +52,19 @@
       <template #cell-vehicle_registration_number="{ row }">
         <span class="font-medium text-heading">{{ row.data.vehicle_registration_number }}</span>
       </template>
+      <template #cell-route="{ row }">
+        <span class="text-body">{{ formatRoute(row.data.route) }}</span>
+      </template>
       <template #cell-manifest="{ row }">
         <span class="font-medium text-heading">{{ row.data.legs_count ?? 0 }}</span>
         <span class="text-muted"> LRs · {{ row.data.stops_count ?? 0 }} stops</span>
       </template>
       <template #cell-status="{ row }">
         <TransportStatusBadge kind="operation" :status="row.data.status" />
+      </template>
+      <template #cell-tracking_status="{ row }">
+        <TransportStatusBadge v-if="row.data.tracking_status" kind="tracking" :status="row.data.tracking_status" />
+        <span v-else class="hidden md:inline text-muted">—</span>
       </template>
       <template #cell-transporter_document_status="{ row }">
         <TransportStatusBadge kind="transporter" :status="row.data.transporter_document_status" />
@@ -135,8 +143,10 @@ const tripColumns: TableColumn[] = [
   { key: 'planned_dispatch_at', label: 'Date', thClass: 'extra', sortable: true, mobile: 'subtitle' },
   { key: 'trip_number', label: 'Trip Number', sortable: true, mobile: 'title' },
   { key: 'vehicle_registration_number', label: 'Vehicle', sortable: true, mobile: 'subtitle' },
+  { key: 'route', label: 'Route', sortable: false, mobile: 'subtitle' },
   { key: 'manifest', label: 'LRs / Stops', sortable: false, mobile: 'trailing' },
   { key: 'status', label: 'Status', sortable: true, mobile: 'badge' },
+  { key: 'tracking_status', label: 'Tracking', sortable: false, mobile: 'trailing-sub' },
   { key: 'transporter_document_status', label: 'Document', sortable: false, mobile: 'trailing-sub' },
   { key: 'actions', tdClass: 'text-end text-sm font-medium w-12', thClass: 'text-end', sortable: false, mobile: 'actions' },
 ]
@@ -210,6 +220,11 @@ async function dispatch(): Promise<void> {
   } finally {
     dispatching.value = false
   }
+}
+
+function formatRoute(route: Trip['route']): string {
+  if (route?.from && route?.to) return `${route.from} → ${route.to}`
+  return route?.from || route?.to || '—'
 }
 
 function formatDate(value: string | null): string {

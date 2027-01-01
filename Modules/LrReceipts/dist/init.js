@@ -1,11 +1,11 @@
-const { Fragment: e, computed: t, createBlock: n, createCommentVNode: r, createElementBlock: i, createElementVNode: a, createSlots: o, createTextVNode: s, createVNode: c, defineComponent: l, effectScope: u, getCurrentInstance: d, getCurrentScope: f, h: p, hasInjectionContext: m, inject: h, isRef: g, normalizeClass: _, onMounted: v, onScopeDispose: y, openBlock: b, reactive: x, ref: S, renderList: C, renderSlot: w, resolveComponent: T, shallowRef: E, toDisplayString: D, toValue: O, unref: k, vModelText: A, vShow: j, watch: M, watchEffect: N, withCtx: P, withDirectives: F, withKeys: I, withModifiers: L } = window.__invoiceshelf_vue;
+const { Fragment: e, computed: t, createBlock: n, createCommentVNode: r, createElementBlock: i, createElementVNode: a, createSlots: o, createTextVNode: s, createVNode: c, defineComponent: l, effectScope: u, getCurrentInstance: d, getCurrentScope: f, h: p, hasInjectionContext: m, inject: h, isRef: g, normalizeClass: _, onBeforeUnmount: v, onMounted: y, onScopeDispose: b, openBlock: x, reactive: S, ref: C, renderList: w, renderSlot: T, resolveComponent: E, resolveDynamicComponent: D, shallowRef: O, toDisplayString: k, toValue: A, unref: j, vModelText: M, vShow: N, watch: P, watchEffect: F, withCtx: I, withDirectives: L, withKeys: R, withModifiers: z } = window.__invoiceshelf_vue;
 //#region resources/js/support/messages.ts
-function R(e) {
+function B(e) {
 	return e;
 }
 //#endregion
 //#region resources/js/messages.ts
-var z = R({
+var V = B({
 	lr_dispatch: {
 		search: "Search by LR number, party, lorry number or invoice",
 		search_placeholder: "LR number, party, lorry number or invoice",
@@ -178,11 +178,11 @@ var z = R({
 		seconds_ago: "{count} seconds ago",
 		minutes_ago: "{count} minutes ago"
 	}
-}), B = {
+}), H = {
 	class: "grid grid-cols-2 gap-1.5 md:hidden",
 	role: "group",
 	"aria-label": "Trip Board stages"
-}, V = ["aria-pressed", "onClick"], H = { class: "truncate" }, U = /* @__PURE__ */ l({
+}, U = ["aria-pressed", "onClick"], ee = { class: "truncate" }, W = /* @__PURE__ */ l({
 	__name: "BoardStageButtons",
 	props: {
 		modelValue: {},
@@ -219,18 +219,18 @@ var z = R({
 			}
 			s("update:modelValue", e);
 		}
-		return (n, o) => (b(), i("div", B, [(b(), i(e, null, C(c, (e) => a("button", {
+		return (n, o) => (x(), i("div", H, [(x(), i(e, null, w(c, (e) => a("button", {
 			key: e.key,
 			type: "button",
 			"aria-pressed": t.modelValue === e.key,
 			class: _(["flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors", t.modelValue === e.key ? "border-primary-500 bg-primary-50 text-primary-700" : "border-line-default bg-surface-secondary text-heading hover:bg-hover-strong"]),
 			onClick: (t) => l(e.key)
-		}, [a("span", H, D(e.label), 1), t.counts ? (b(), i("span", {
+		}, [a("span", ee, k(e.label), 1), t.counts ? (x(), i("span", {
 			key: 0,
 			class: _(["shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold", t.modelValue === e.key ? "bg-primary-100 text-primary-800" : "bg-surface text-muted"])
-		}, D(t.counts[e.key] ?? 0), 3)) : r("", !0)], 10, V)), 64))]));
+		}, k(t.counts[e.key] ?? 0), 3)) : r("", !0)], 10, U)), 64))]));
 	}
-}), W = {
+}), G = {
 	operation: {
 		BOOKED: "gray",
 		PLANNED: "gray",
@@ -274,15 +274,15 @@ var z = R({
 		OFFLINE: "red"
 	}
 };
-function G(e, t, n = !1) {
-	return e === "billing" && n ? "red" : e === "neutral" ? "gray" : W[e][t] ?? "gray";
+function K(e, t, n = !1) {
+	return e === "billing" && n ? "red" : e === "neutral" ? "gray" : G[e][t] ?? "gray";
 }
-function K(e) {
+function q(e) {
 	return e.replaceAll("_", " ");
 }
 //#endregion
 //#region resources/js/components/TransportStatusBadge.vue
-var q = /* @__PURE__ */ l({
+var J = /* @__PURE__ */ l({
 	__name: "TransportStatusBadge",
 	props: {
 		kind: {},
@@ -294,98 +294,104 @@ var q = /* @__PURE__ */ l({
 		}
 	},
 	setup(e) {
-		let r = e, i = t(() => G(r.kind, r.status, r.overdue)), a = t(() => `${r.label ? `${r.label} ` : ""}${K(r.status)}`);
+		let r = e, i = t(() => K(r.kind, r.status, r.overdue)), a = t(() => `${r.label ? `${r.label} ` : ""}${q(r.status)}`);
 		return (e, t) => {
-			let r = T("BaseStatusPill");
-			return b(), n(r, { tone: i.value }, {
-				default: P(() => [w(e.$slots, "default", {}, () => [s(D(a.value), 1)])]),
+			let r = E("BaseStatusPill");
+			return x(), n(r, { tone: i.value }, {
+				default: I(() => [T(e.$slots, "default", {}, () => [s(k(a.value), 1)])]),
 				_: 3
 			}, 8, ["tone"]);
 		};
 	}
-}), J = { class: "flex items-start justify-between gap-2" }, ee = { class: "min-w-0" }, Y = ["title"], X = { class: "mt-2 space-y-0.5 text-xs text-body" }, Z = { key: 0 }, te = { class: "font-medium" }, ne = { key: 0 }, re = { key: 1 }, ie = { class: "mt-2 flex flex-wrap gap-1" }, ae = {
+}), Y = { class: "flex items-start justify-between gap-2" }, X = { class: "min-w-0" }, te = ["title"], ne = { class: "mt-2 space-y-0.5 text-xs text-body" }, re = { key: 0 }, ie = { class: "font-medium" }, Z = { key: 0 }, ae = { key: 1 }, oe = { class: "mt-2 flex flex-wrap gap-1" }, se = {
 	key: 0,
 	class: "mt-2 text-xs text-status-yellow"
-}, oe = /* @__PURE__ */ l({
+}, ce = /* @__PURE__ */ l({
 	__name: "TransportCard",
 	props: { card: {} },
 	emits: ["open-trip"],
 	setup(e, { emit: o }) {
-		let l = e, u = o, d = t(() => l.card.current_trip || l.card.associated_trip);
-		function f() {
-			d.value && u("open-trip", l.card);
+		let l = e, u = o, d = t(() => l.card.current_trip || l.card.associated_trip), f = t(() => d.value ? `/admin/modules/lr-receipts/trips/${d.value.id}` : void 0);
+		function p(e) {
+			d.value && (e.preventDefault(), u("open-trip", l.card));
 		}
 		return (t, o) => {
-			let l = T("BaseCard");
-			return b(), n(l, {
-				"container-class": "px-3 py-2",
-				class: _([{ "border-alert-warning-text": e.card.billing_overdue }, d.value ? "cursor-pointer hover:border-primary-500" : ""]),
-				role: d.value ? "link" : void 0,
-				tabindex: d.value ? 0 : void 0,
-				"aria-label": d.value ? `Open Trip ${d.value.number} for LR ${e.card.number}` : void 0,
-				onClick: f,
-				onKeydown: [I(L(f, ["prevent"]), ["enter"]), I(L(f, ["prevent"]), ["space"])]
+			let l = E("BaseCard");
+			return x(), n(l, {
+				"container-class": "p-0",
+				class: _([{ "border-alert-warning-text": e.card.billing_overdue }, d.value ? "cursor-pointer hover:border-primary-500 active:bg-hover" : ""])
 			}, {
-				default: P(() => [
-					a("div", J, [a("div", ee, [a("span", { class: _(["text-sm font-semibold", d.value ? "text-primary-600" : "text-heading"]) }, D(e.card.number), 3), a("p", {
-						class: "mt-0.5 truncate text-xs font-medium text-heading",
-						title: `${e.card.from || "—"} → ${e.card.to || "—"}`
-					}, D(e.card.from || "—") + " → " + D(e.card.to || "—"), 9, Y)]), c(q, {
-						kind: "operation",
-						status: e.card.board_status
-					}, null, 8, ["status"])]),
-					a("div", X, [d.value ? (b(), i("p", Z, [
-						o[0] ||= s("Trip: ", -1),
-						a("span", te, D(d.value.number), 1),
-						e.card.current_trip ? (b(), i("span", ne, " · " + D(e.card.vehicle || "No vehicle"), 1)) : r("", !0)
-					])) : (b(), i("p", re, "Unassigned"))]),
-					a("div", ie, [
-						e.card.pod_status ? (b(), n(q, {
-							key: 0,
-							kind: "pod",
-							status: e.card.pod_status,
-							label: "POD"
-						}, null, 8, ["status"])) : r("", !0),
-						c(q, {
-							kind: "billing",
-							status: e.card.billing_status,
-							overdue: e.card.billing_overdue,
-							label: "Billing"
-						}, null, 8, ["status", "overdue"]),
-						e.card.lorry_receipt_status ? (b(), n(q, {
-							key: 1,
-							kind: "transporter",
-							status: e.card.lorry_receipt_status,
-							label: "Transporter"
-						}, null, 8, ["status"])) : r("", !0),
-						e.card.tracking_status ? (b(), n(q, {
-							key: 2,
-							kind: "tracking",
-							status: e.card.tracking_status,
-							label: "Tracking"
-						}, null, 8, ["status"])) : r("", !0)
+				default: I(() => [(x(), n(D(d.value ? "a" : "div"), {
+					href: d.value ? f.value : void 0,
+					"aria-label": d.value ? `Open Trip ${d.value.number} for LR ${e.card.number}` : void 0,
+					class: _(["block px-3 py-2", d.value ? "rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" : ""]),
+					onClick: o[0] ||= (e) => d.value && p(e)
+				}, {
+					default: I(() => [
+						a("div", Y, [a("div", X, [a("span", { class: _(["text-sm font-semibold", d.value ? "text-primary-600" : "text-heading"]) }, k(e.card.number), 3), a("p", {
+							class: "mt-0.5 truncate text-xs font-medium text-heading",
+							title: `${e.card.from || "—"} → ${e.card.to || "—"}`
+						}, k(e.card.from || "—") + " → " + k(e.card.to || "—"), 9, te)]), c(J, {
+							kind: "operation",
+							status: e.card.board_status
+						}, null, 8, ["status"])]),
+						a("div", ne, [d.value ? (x(), i("p", re, [
+							o[1] ||= s("Trip: ", -1),
+							a("span", ie, k(d.value.number), 1),
+							e.card.current_trip ? (x(), i("span", Z, " · " + k(e.card.vehicle || "No vehicle"), 1)) : r("", !0)
+						])) : (x(), i("p", ae, "Unassigned"))]),
+						a("div", oe, [
+							e.card.pod_status ? (x(), n(J, {
+								key: 0,
+								kind: "pod",
+								status: e.card.pod_status,
+								label: "POD"
+							}, null, 8, ["status"])) : r("", !0),
+							c(J, {
+								kind: "billing",
+								status: e.card.billing_status,
+								overdue: e.card.billing_overdue,
+								label: "Billing"
+							}, null, 8, ["status", "overdue"]),
+							e.card.lorry_receipt_status ? (x(), n(J, {
+								key: 1,
+								kind: "transporter",
+								status: e.card.lorry_receipt_status,
+								label: "Transporter"
+							}, null, 8, ["status"])) : r("", !0),
+							e.card.tracking_status ? (x(), n(J, {
+								key: 2,
+								kind: "tracking",
+								status: e.card.tracking_status,
+								label: "Tracking"
+							}, null, 8, ["status"])) : r("", !0)
+						]),
+						e.card.follow_up && !e.card.follow_up.resolved_at ? (x(), i("p", se, "Follow-up " + k(e.card.follow_up.due_date || "required"), 1)) : r("", !0)
 					]),
-					e.card.follow_up && !e.card.follow_up.resolved_at ? (b(), i("p", ae, "Follow-up " + D(e.card.follow_up.due_date || "required"), 1)) : r("", !0)
-				]),
+					_: 1
+				}, 8, [
+					"href",
+					"aria-label",
+					"class"
+				]))]),
 				_: 1
-			}, 8, [
-				"class",
-				"role",
-				"tabindex",
-				"aria-label",
-				"onKeydown"
-			]);
+			}, 8, ["class"]);
 		};
 	}
-}), se = { class: "space-y-3" }, ce = { class: "grid gap-2 md:grid-cols-2 xl:grid-cols-4" }, le = { class: "mb-1.5 flex items-center justify-between px-1" }, ue = { class: "font-semibold text-heading" }, de = { class: "rounded-full bg-surface px-2 py-0.5 text-xs text-muted" }, fe = { class: "space-y-1" }, pe = {
+}), le = { class: "space-y-3" }, ue = { class: "grid gap-2 md:grid-cols-2 xl:grid-cols-4" }, de = { class: "mb-1.5 flex items-center justify-between px-1" }, fe = { class: "font-semibold text-heading" }, pe = { class: "rounded-full bg-surface px-2 py-0.5 text-xs text-muted" }, me = { class: "space-y-1" }, he = {
 	key: 0,
 	class: "p-4 text-center text-sm text-subtle"
-}, me = /* @__PURE__ */ l({
+}, ge = /* @__PURE__ */ l({
 	__name: "DispatchBoard",
-	props: { cards: {} },
-	emits: ["open-trip"],
+	props: {
+		cards: {},
+		initialStage: {}
+	},
+	emits: ["open-trip", "stage-change"],
 	setup(o, { emit: s }) {
-		let l = o, u = s, d = S("BOOKED"), f = t(() => [
+		let l = o, u = s, d = C(l.initialStage || "BOOKED");
+		P(d, (e) => u("stage-change", e));
+		let f = t(() => [
 			{
 				key: "BOOKED",
 				label: "Booked",
@@ -412,18 +418,18 @@ var q = /* @__PURE__ */ l({
 			DELIVERED: f.value[2].cards.length,
 			SETTLED: f.value[3].cards.length
 		}));
-		return (t, o) => (b(), i("div", se, [c(U, {
+		return (t, o) => (x(), i("div", le, [c(W, {
 			modelValue: d.value,
 			"onUpdate:modelValue": o[0] ||= (e) => d.value = e,
 			counts: p.value
-		}, null, 8, ["modelValue", "counts"]), a("section", ce, [(b(!0), i(e, null, C(f.value, (t) => (b(), i("div", {
+		}, null, 8, ["modelValue", "counts"]), a("section", ue, [(x(!0), i(e, null, w(f.value, (t) => (x(), i("div", {
 			key: t.key,
 			class: _(["min-w-0 rounded-lg bg-surface-secondary p-1.5", d.value === t.key ? "block" : "hidden md:block"])
-		}, [a("div", le, [a("h2", ue, D(t.label), 1), a("span", de, D(t.cards.length), 1)]), a("div", fe, [(b(!0), i(e, null, C(t.cards, (e) => (b(), n(oe, {
+		}, [a("div", de, [a("h2", fe, k(t.label), 1), a("span", pe, k(t.cards.length), 1)]), a("div", me, [(x(!0), i(e, null, w(t.cards, (e) => (x(), n(ce, {
 			key: e.id,
 			card: e,
 			onOpenTrip: o[1] ||= (e) => u("open-trip", e)
-		}, null, 8, ["card"]))), 128)), t.cards.length ? r("", !0) : (b(), i("p", pe, "No LRs in this group."))])], 2))), 128))])]));
+		}, null, 8, ["card"]))), 128)), t.cards.length ? r("", !0) : (x(), i("p", he, "No LRs in this group."))])], 2))), 128))])]));
 	}
 }), Q = "/api/v1/lr-receipts", $ = {
 	async board(e, t = {}) {
@@ -481,96 +487,99 @@ var q = /* @__PURE__ */ l({
 		let r = new FormData();
 		return r.append("file", n), (await e.post(`/api/v1/invoices/${t}/pod`, r)).data;
 	}
-}, he = [
+};
+//#endregion
+//#region resources/js/support/period.ts
+function _e(e) {
+	let t = e.getDay(), n = t === 0 ? -6 : 1 - t;
+	return new Date(e.getFullYear(), e.getMonth(), e.getDate() + n);
+}
+var ve = [
+	{
+		key: "this_week",
+		label: "This Week",
+		range: () => {
+			let e = _e(/* @__PURE__ */ new Date()), t = new Date(e.getFullYear(), e.getMonth(), e.getDate() + 6);
+			return {
+				from: Ee(e),
+				to: Ee(t)
+			};
+		}
+	},
+	{
+		key: "last_15_days",
+		label: "Last 15 Days",
+		range: () => {
+			let e = /* @__PURE__ */ new Date();
+			return {
+				from: Ee(new Date(e.getFullYear(), e.getMonth(), e.getDate() - 14)),
+				to: Ee(e)
+			};
+		}
+	},
 	{
 		key: "this_month",
 		label: "This Month",
 		range: () => {
 			let e = /* @__PURE__ */ new Date();
 			return {
-				from: Ce(new Date(e.getFullYear(), e.getMonth(), 1)),
-				to: Ce(e)
-			};
-		}
-	},
-	{
-		key: "previous_month",
-		label: "Previous Month",
-		range: () => {
-			let e = /* @__PURE__ */ new Date();
-			return {
-				from: Ce(new Date(e.getFullYear(), e.getMonth() - 1, 1)),
-				to: Ce(new Date(e.getFullYear(), e.getMonth(), 0))
+				from: Ee(new Date(e.getFullYear(), e.getMonth(), 1)),
+				to: Ee(e)
 			};
 		}
 	},
 	{
 		key: "this_year",
-		label: "This year"
-	},
-	{
-		key: "previous_year",
-		label: "Previous year"
-	},
-	{
-		key: "last_12_months",
-		label: "Last 12 months",
-		range: () => {
-			let e = /* @__PURE__ */ new Date();
-			return {
-				from: Ce(new Date(e.getFullYear(), e.getMonth() - 11, 1)),
-				to: Ce(e)
-			};
-		}
+		label: "This Year"
 	}
-], ge = "invoiceshelf.lr_receipts.period";
-function _e(e = "this_month") {
-	let t = he.find((t) => t.key === e) || he[0], n = t.range?.();
+], ye = "invoiceshelf.lr_receipts.period";
+function be(e = "this_month") {
+	let t = ve.find((t) => t.key === e) || ve.find((e) => e.key === "this_month") || ve[0], n = t.range?.();
 	return {
 		preset: t.key,
 		from: n?.from ?? null,
 		to: n?.to ?? null
 	};
 }
-function ve() {
+function xe() {
 	try {
-		let e = window.localStorage.getItem(ge);
+		let e = window.localStorage.getItem(ye);
 		if (!e) return null;
 		let t = JSON.parse(e);
-		if (!t || typeof t.preset != "string") return null;
+		if (!t || typeof t.preset != "string" || t.preset !== "custom" && !ve.some((e) => e.key === t.preset)) return null;
 		let n = typeof t.from == "string" && t.from ? t.from : null, r = typeof t.to == "string" && t.to ? t.to : null;
 		return n && r ? {
 			preset: t.preset,
 			from: n,
 			to: r
-		} : _e(t.preset);
+		} : be(t.preset);
 	} catch {
 		return null;
 	}
 }
-function ye(e) {
+function Se(e) {
 	try {
-		window.localStorage.setItem(ge, JSON.stringify({
+		window.localStorage.setItem(ye, JSON.stringify({
 			preset: e.preset,
 			from: e.from || null,
 			to: e.to || null
 		}));
 	} catch {}
 }
-function be(e) {
+function Ce(e) {
 	return e.from && e.to ? {
 		from_date: e.from,
 		to_date: e.to
 	} : e.preset === "previous_year" ? { previous_year: 1 } : {};
 }
-function xe(e) {
+function we(e) {
 	return {
 		period: e.preset,
 		from_date: e.from || void 0,
 		to_date: e.to || void 0
 	};
 }
-function Se(e, t) {
+function Te(e, t) {
 	let n = new Intl.DateTimeFormat(void 0, {
 		day: "numeric",
 		month: "short",
@@ -578,13 +587,13 @@ function Se(e, t) {
 	});
 	return `${n.format(/* @__PURE__ */ new Date(`${e}T00:00:00`))} – ${n.format(/* @__PURE__ */ new Date(`${t}T00:00:00`))}`;
 }
-function Ce(e) {
+function Ee(e) {
 	let t = String(e.getMonth() + 1).padStart(2, "0"), n = String(e.getDate()).padStart(2, "0");
 	return `${e.getFullYear()}-${t}-${n}`;
 }
 //#endregion
 //#region resources/js/support/table.ts
-function we(e, t = "-") {
+function De(e, t = "-") {
 	if (!e) return t;
 	let n = /^\d{4}-\d{2}-\d{2}$/.test(e) ? `${e}T00:00:00` : e, r = new Date(n);
 	return Number.isNaN(r.getTime()) ? e : new Intl.DateTimeFormat("en-GB", {
@@ -593,13 +602,13 @@ function we(e, t = "-") {
 		year: "numeric"
 	}).format(r);
 }
-function Te(e) {
+function Oe(e) {
 	return e.fieldName ? {
 		orderByField: e.fieldName,
 		orderBy: e.order || "desc"
 	} : {};
 }
-function Ee(e, t, n) {
+function ke(e, t, n) {
 	return {
 		currentPage: e.current_page,
 		totalPages: e.last_page,
@@ -610,13 +619,13 @@ function Ee(e, t, n) {
 }
 //#endregion
 //#region resources/js/pages/DispatchOperationsPage.vue?vue&type=script&setup=true&lang.ts
-var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2 xl:grid-cols-4" }, ke = { class: "flex shrink-0 flex-wrap gap-2" }, Ae = {
+var Ae = { class: "space-y-4" }, je = { class: "grid flex-1 gap-4 md:grid-cols-2 xl:grid-cols-4" }, Me = { class: "flex shrink-0 flex-wrap gap-2" }, Ne = {
 	key: 0,
 	class: "rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, je = { class: "flex items-center justify-between text-sm text-muted" }, Me = { class: "flex gap-2" }, Ne = {
+}, Pe = { class: "flex items-center justify-between text-sm text-muted" }, Fe = { class: "flex gap-2" }, Ie = {
 	key: 2,
 	class: "space-y-3"
-}, Pe = { class: "absolute items-center start-6 top-3.5 z-10 select-none" }, Fe = { class: "font-medium text-heading" }, Ie = { class: "font-medium text-heading md:block" }, Le = { class: "text-xs text-muted md:mt-0.5 md:block" }, Re = { class: "text-body" }, ze = ["aria-label", "onClick"], Be = { key: 1 }, Ve = { class: "text-xs text-muted md:mt-0.5 md:block" }, He = { class: "flex flex-wrap justify-end gap-1.5 md:justify-start" }, Ue = /* @__PURE__ */ l({
+}, Le = { class: "absolute items-center start-6 top-3.5 z-10 select-none" }, Re = { class: "font-medium text-heading" }, ze = { class: "font-medium text-heading md:block" }, Be = { class: "text-xs text-muted md:mt-0.5 md:block" }, Ve = { class: "text-body" }, He = ["aria-label", "onClick"], Ue = { key: 1 }, We = { class: "text-xs text-muted md:mt-0.5 md:block" }, Ge = { class: "flex flex-wrap justify-end gap-1.5 md:justify-start" }, Ke = /* @__PURE__ */ l({
 	__name: "DispatchOperationsPage",
 	props: {
 		client: { type: [Function, Object] },
@@ -628,14 +637,14 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 	},
 	emits: ["period-resolved"],
 	setup(o, { emit: l }) {
-		let u = o, d = l, f = u.router, p = f.currentRoute.value.query, m = t(() => u.view), h = t(() => u.showFilters), g = S([]), _ = S(!1), y = S(""), C = S(!1), w = Number(p.page), E = Number.isInteger(w) && w > 0 ? w : 1, O = p.order === "asc" || p.order === "desc" ? p.order : "", A = {
+		let u = o, d = l, f = u.router, p = f.currentRoute.value.query, m = t(() => u.view), h = t(() => u.showFilters), g = C([]), _ = C(!1), v = C(""), b = C(!1), w = Number(p.page), T = Number.isInteger(w) && w > 0 ? w : 1, D = p.order === "asc" || p.order === "desc" ? p.order : "", O = {
 			fieldName: [
 				"invoice_date",
 				"invoice_number",
 				"dispatch_status"
 			].includes(String(p.orderByField)) ? String(p.orderByField) : "",
-			order: O
-		}, j = x({ ...A }), N = S(null), F = S([]), L = S([]), R = x({
+			order: D
+		}, A = S({ ...O }), M = C(null), N = C([]), F = C([]), L = S({
 			current_page: 1,
 			last_page: 1,
 			total: 0
@@ -646,7 +655,7 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 			route: "",
 			trip_id: "",
 			pod_status: ""
-		}), B = x(z());
+		}), B = S(z());
 		for (let e of Object.keys(B)) typeof p[e] == "string" && (B[e] = p[e]);
 		let V = [
 			"BOOKED",
@@ -656,12 +665,17 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 		].map((e) => ({
 			id: e,
 			label: e.replaceAll("_", " ")
-		})), H = t(() => [
+		})), H = C([
 			"BOOKED",
 			"IN_TRANSIT",
 			"DELIVERED",
 			"SETTLED"
-		].includes(B.dispatch_status) ? B.dispatch_status : ""), W = [
+		].includes(String(p.stage)) ? p.stage : "BOOKED"), U = t(() => [
+			"BOOKED",
+			"IN_TRANSIT",
+			"DELIVERED",
+			"SETTLED"
+		].includes(B.dispatch_status) ? B.dispatch_status : ""), ee = [
 			"MISSING",
 			"PENDING",
 			"APPROVED",
@@ -714,119 +728,131 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 				mobile: "trailing-sub"
 			}
 		], K = t({
-			get: () => F.value.length > 0 && F.value.every((e) => L.value.includes(e.id)),
+			get: () => N.value.length > 0 && N.value.every((e) => F.value.includes(e.id)),
 			set: (e) => {
-				L.value = e ? F.value.map((e) => e.id) : [];
+				F.value = e ? N.value.map((e) => e.id) : [];
 			}
-		}), J = 0;
-		function ee(e) {
-			d("period-resolved", e.meta.period), Object.assign(R, {
+		}), q = 0;
+		function Y(e) {
+			d("period-resolved", e.meta.period), Object.assign(L, {
 				current_page: e.meta.current_page,
 				last_page: e.meta.last_page,
 				total: e.meta.total
 			});
 		}
-		async function Y(e = 1) {
-			let t = ++J;
-			_.value = !0, y.value = "";
+		async function X(e = 1) {
+			let t = ++q;
+			_.value = !0, v.value = "";
 			try {
 				let n = await $.board(u.client, {
 					...B,
-					...be(u.period),
+					...Ce(u.period),
 					page: e,
 					per_page: 100
 				});
-				if (t !== J) return;
-				g.value = n.data, ee(n);
+				if (t !== q) return;
+				g.value = n.data, Y(n);
 			} catch (e) {
-				t === J && (y.value = e?.response?.data?.message || "The Trip Board could not be loaded.");
+				t === q && (v.value = e?.response?.data?.message || "The Trip Board could not be loaded.");
 			} finally {
-				t === J && (_.value = !1);
+				t === q && (_.value = !1);
 			}
 		}
-		async function X({ page: e, sort: t }) {
-			Object.assign(j, t);
-			let n = ++J;
-			y.value = "";
+		async function te({ page: e, sort: t }) {
+			Object.assign(A, t);
+			let n = ++q;
+			v.value = "";
 			try {
 				let r = await $.board(u.client, {
 					...B,
-					...be(u.period),
-					...Te(t),
+					...Ce(u.period),
+					...Oe(t),
 					page: e,
 					per_page: 7
 				});
-				return n === J ? (F.value = r.data, L.value = [], ee(r), {
+				return n === q ? (N.value = r.data, F.value = [], Y(r), {
 					data: r.data,
-					pagination: Ee(r.meta, r.data.length, 7)
+					pagination: ke(r.meta, r.data.length, 7)
 				}) : {
-					data: F.value,
-					pagination: Ee(R, F.value.length, 7)
+					data: N.value,
+					pagination: ke(L, N.value.length, 7)
 				};
 			} catch (e) {
-				throw n === J && (y.value = e?.response?.data?.message || "The Trip Board could not be loaded."), e;
+				throw n === q && (v.value = e?.response?.data?.message || "The Trip Board could not be loaded."), e;
 			}
 		}
-		function Z(e = 1) {
-			m.value === "list" ? N.value?.refresh(e > 1) : Y(e);
+		function ne(e = 1) {
+			m.value === "list" ? M.value?.refresh(e > 1) : X(e);
 		}
-		function te(e) {
-			B.dispatch_status = e, Z();
+		function re(e) {
+			B.dispatch_status = e, ne();
 		}
-		function ne() {
-			Object.assign(B, z()), Z();
+		function ie() {
+			Object.assign(B, z()), ne();
 		}
-		async function re(e, t) {
+		function Z(e, t) {
 			let n = {
-				...xe(u.period),
+				...we(u.period),
 				view: m.value,
-				page: String(R.current_page || E),
-				orderByField: j.fieldName || void 0,
-				order: j.order || void 0
+				stage: m.value === "board" ? H.value : void 0,
+				page: String(L.current_page || T),
+				orderByField: A.fieldName || void 0,
+				order: A.order || void 0
 			};
 			for (let [e, t] of Object.entries(B)) t && (n[e] = t);
-			await f.replace({ query: n }), await f.push({
+			let r = f.resolve({
+				path: f.currentRoute.value.path,
+				query: n
+			}).fullPath;
+			return {
 				path: `/admin/modules/lr-receipts/trips/${e}`,
 				query: {
 					from_dispatch: "1",
-					dispatch_return: f.currentRoute.value.fullPath,
+					dispatch_return: r,
 					lr: t ? String(t) : void 0
 				}
-			});
+			};
 		}
-		function ie(e) {
+		function ae(e) {
 			let t = e.current_trip || e.associated_trip;
-			t && re(t.id, e.id);
+			return t ? Z(t.id, e.id) : null;
 		}
-		return M(() => u.showFilters, (e, t) => {
-			t && !e && ne();
-		}), M(() => u.period, () => Z(), { deep: !0 }), M(m, (e) => {
-			e === "board" && Y(1);
-		}), v(() => {
-			m.value === "board" && Y(E);
+		function oe(e, t) {
+			f.push(Z(e, t));
+		}
+		function se(e) {
+			let t = e.current_trip || e.associated_trip;
+			t && oe(t.id, e.id);
+		}
+		return P(() => u.showFilters, (e, t) => {
+			t && !e && ie();
+		}), P(() => u.period, () => ne(), { deep: !0 }), P(m, (e) => {
+			e === "board" && X(1);
+		}), y(() => {
+			m.value === "board" && X(T);
 		}), (t, o) => {
-			let l = T("BaseInput"), u = T("BaseInputGroup"), d = T("BaseSelectInput"), f = T("BaseButton"), p = T("BaseFilterWrapper"), v = T("BaseCard"), x = T("BaseCheckbox"), S = T("BaseTable");
-			return b(), i("div", De, [
+			let l = E("BaseInput"), u = E("BaseInputGroup"), d = E("BaseSelectInput"), f = E("BaseButton"), p = E("BaseFilterWrapper"), y = E("BaseCard"), S = E("BaseCheckbox"), C = E("BaseTable");
+			return x(), i("div", Ae, [
 				c(p, {
 					show: h.value,
 					"row-on-xl": !0,
-					onClear: ne
+					onClear: ie
 				}, {
-					default: P(() => [a("div", Oe, [
+					default: I(() => [a("div", je, [
 						c(u, { label: "LR, party, or route" }, {
-							default: P(() => [c(l, {
+							default: I(() => [c(l, {
 								modelValue: B.search,
 								"onUpdate:modelValue": o[0] ||= (e) => B.search = e,
 								type: "search",
-								onKeyup: o[1] ||= I((e) => Z(), ["enter"])
+								onKeyup: o[1] ||= R((e) => ne(), ["enter"])
 							}, null, 8, ["modelValue"])]),
 							_: 1
 						}),
 						c(u, { label: "Operational state" }, {
-							default: P(() => [c(d, {
+							default: I(() => [c(d, {
 								modelValue: B.dispatch_status,
 								"onUpdate:modelValue": o[2] ||= (e) => B.dispatch_status = e,
-								options: k(V),
+								options: j(V),
 								"value-prop": "id",
 								"label-key": "label",
 								placeholder: "All states"
@@ -834,106 +860,109 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 							_: 1
 						}),
 						c(u, { label: "Vehicle" }, {
-							default: P(() => [c(l, {
+							default: I(() => [c(l, {
 								modelValue: B.vehicle,
 								"onUpdate:modelValue": o[3] ||= (e) => B.vehicle = e
 							}, null, 8, ["modelValue"])]),
 							_: 1
 						}),
 						c(u, { label: "Route / destination" }, {
-							default: P(() => [c(l, {
+							default: I(() => [c(l, {
 								modelValue: B.route,
 								"onUpdate:modelValue": o[4] ||= (e) => B.route = e
 							}, null, 8, ["modelValue"])]),
 							_: 1
 						}),
-						C.value ? (b(), i(e, { key: 0 }, [c(u, { label: "Trip ID" }, {
-							default: P(() => [c(l, {
+						b.value ? (x(), i(e, { key: 0 }, [c(u, { label: "Trip ID" }, {
+							default: I(() => [c(l, {
 								modelValue: B.trip_id,
 								"onUpdate:modelValue": o[5] ||= (e) => B.trip_id = e,
 								type: "number"
 							}, null, 8, ["modelValue"])]),
 							_: 1
 						}), c(u, { label: "POD" }, {
-							default: P(() => [c(d, {
+							default: I(() => [c(d, {
 								modelValue: B.pod_status,
 								"onUpdate:modelValue": o[6] ||= (e) => B.pod_status = e,
-								options: k(W),
+								options: j(ee),
 								"value-prop": "id",
 								"label-key": "label",
 								placeholder: "Any POD state"
 							}, null, 8, ["modelValue", "options"])]),
 							_: 1
 						})], 64)) : r("", !0)
-					]), a("div", ke, [c(f, { onClick: o[7] ||= (e) => Z() }, {
-						default: P(() => [...o[14] ||= [s("Apply filters", -1)]]),
+					]), a("div", Me, [c(f, { onClick: o[7] ||= (e) => ne() }, {
+						default: I(() => [...o[15] ||= [s("Apply filters", -1)]]),
 						_: 1
 					}), c(f, {
 						variant: "primary-outline",
-						onClick: o[8] ||= (e) => C.value = !C.value
+						onClick: o[8] ||= (e) => b.value = !b.value
 					}, {
-						default: P(() => [s(D(C.value ? "Fewer filters" : "Advanced filters"), 1)]),
+						default: I(() => [s(k(b.value ? "Fewer filters" : "Advanced filters"), 1)]),
 						_: 1
 					})])]),
 					_: 1
 				}, 8, ["show"]),
-				y.value ? (b(), i("p", Ae, D(y.value), 1)) : r("", !0),
-				m.value === "board" ? (b(), i(e, { key: 1 }, [_.value ? (b(), n(v, { key: 0 }, {
-					default: P(() => [...o[15] ||= [a("p", { class: "text-sm text-muted" }, "Loading outstanding work…", -1)]]),
+				v.value ? (x(), i("p", Ne, k(v.value), 1)) : r("", !0),
+				m.value === "board" ? (x(), i(e, { key: 1 }, [_.value ? (x(), n(y, { key: 0 }, {
+					default: I(() => [...o[16] ||= [a("p", { class: "text-sm text-muted" }, "Loading outstanding work…", -1)]]),
 					_: 1
-				})) : (b(), n(me, {
+				})) : (x(), n(ge, {
 					key: 1,
 					cards: g.value,
-					onOpenTrip: ie
-				}, null, 8, ["cards"])), a("div", je, [a("span", null, D(R.total) + " LRs", 1), a("div", Me, [c(f, {
+					"initial-stage": H.value,
+					onStageChange: o[9] ||= (e) => H.value = e,
+					onOpenTrip: se
+				}, null, 8, ["cards", "initial-stage"])), a("div", Pe, [a("span", null, k(L.total) + " LRs", 1), a("div", Fe, [c(f, {
 					variant: "primary-outline",
-					disabled: R.current_page <= 1,
-					onClick: o[9] ||= (e) => Y(R.current_page - 1)
+					disabled: L.current_page <= 1,
+					onClick: o[10] ||= (e) => X(L.current_page - 1)
 				}, {
-					default: P(() => [...o[16] ||= [s("Previous", -1)]]),
+					default: I(() => [...o[17] ||= [s("Previous", -1)]]),
 					_: 1
 				}, 8, ["disabled"]), c(f, {
 					variant: "primary-outline",
-					disabled: R.current_page >= R.last_page,
-					onClick: o[10] ||= (e) => Y(R.current_page + 1)
+					disabled: L.current_page >= L.last_page,
+					onClick: o[11] ||= (e) => X(L.current_page + 1)
 				}, {
-					default: P(() => [...o[17] ||= [s("Next", -1)]]),
+					default: I(() => [...o[18] ||= [s("Next", -1)]]),
 					_: 1
-				}, 8, ["disabled"])])])], 64)) : (b(), i("div", Ne, [c(U, {
-					"model-value": H.value,
+				}, 8, ["disabled"])])])], 64)) : (x(), i("div", Ie, [c(W, {
+					"model-value": U.value,
 					"allow-clear": !0,
-					"onUpdate:modelValue": te
-				}, null, 8, ["model-value"]), c(S, {
+					"onUpdate:modelValue": re
+				}, null, 8, ["model-value"]), c(C, {
 					ref_key: "listTableRef",
-					ref: N,
-					data: X,
+					ref: M,
+					data: te,
 					columns: G,
-					"selected-count": L.value.length,
+					"row-to": ae,
+					"selected-count": F.value.length,
 					"placeholder-count": 7,
-					"sort-by": A.fieldName,
-					"sort-order": A.order,
-					"initial-page": k(E),
+					"sort-by": O.fieldName,
+					"sort-order": O.order,
+					"initial-page": j(T),
 					"no-results-message": "No LRs match these filters.",
 					caption: "Trip Board LRs"
 				}, {
-					"bulk-actions": P(() => [c(f, {
+					"bulk-actions": I(() => [c(f, {
 						size: "xs",
 						variant: "white",
-						onClick: o[11] ||= (e) => L.value = []
+						onClick: o[12] ||= (e) => F.value = []
 					}, {
-						default: P(() => [...o[18] ||= [s("Clear selection", -1)]]),
+						default: I(() => [...o[19] ||= [s("Clear selection", -1)]]),
 						_: 1
 					})]),
-					header: P(() => [a("div", Pe, [c(x, {
+					header: I(() => [a("div", Le, [c(S, {
 						modelValue: K.value,
-						"onUpdate:modelValue": o[12] ||= (e) => K.value = e,
+						"onUpdate:modelValue": o[13] ||= (e) => K.value = e,
 						"aria-label": "Select all LRs on this page",
 						variant: "primary"
 					}, null, 8, ["modelValue"])])]),
-					"cell-checkbox": P(({ row: e }) => [c(x, {
+					"cell-checkbox": I(({ row: e }) => [c(S, {
 						id: e.data.id,
-						modelValue: L.value,
-						"onUpdate:modelValue": o[13] ||= (e) => L.value = e,
+						modelValue: F.value,
+						"onUpdate:modelValue": o[14] ||= (e) => F.value = e,
 						"aria-label": `Select ${e.data.number}`,
 						value: e.data.id
 					}, null, 8, [
@@ -942,35 +971,35 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 						"aria-label",
 						"value"
 					])]),
-					"cell-invoice_date": P(({ row: e }) => [s(D(k(we)(e.data.date)), 1)]),
-					"cell-invoice_number": P(({ row: e }) => [a("span", Fe, D(e.data.number), 1)]),
-					"cell-parties": P(({ row: e }) => [a("span", Ie, D(e.data.consignor || "-"), 1), a("span", Le, [o[19] ||= a("span", { class: "md:hidden" }, " → ", -1), s(D(e.data.consignee || "-"), 1)])]),
-					"cell-route": P(({ row: e }) => [a("span", Re, D(e.data.from || "—") + " → " + D(e.data.to || "—"), 1)]),
-					"cell-current_trip": P(({ row: e }) => [e.data.current_trip ? (b(), i("button", {
+					"cell-invoice_date": I(({ row: e }) => [s(k(j(De)(e.data.date)), 1)]),
+					"cell-invoice_number": I(({ row: e }) => [a("span", Re, k(e.data.number), 1)]),
+					"cell-parties": I(({ row: e }) => [a("span", ze, k(e.data.consignor || "-"), 1), a("span", Be, [o[20] ||= a("span", { class: "md:hidden" }, " → ", -1), s(k(e.data.consignee || "-"), 1)])]),
+					"cell-route": I(({ row: e }) => [a("span", Ve, k(e.data.from || "—") + " → " + k(e.data.to || "—"), 1)]),
+					"cell-current_trip": I(({ row: e }) => [e.data.current_trip ? (x(), i("button", {
 						key: 0,
 						type: "button",
 						class: "font-medium text-primary-600 hover:text-primary-700",
 						"aria-label": `Open Trip ${e.data.current_trip.number}`,
-						onClick: (t) => re(e.data.current_trip.id, e.data.id)
-					}, D(e.data.current_trip.number), 9, ze)) : (b(), i("span", Be, "Unassigned")), a("span", Ve, [o[20] ||= a("span", { class: "md:hidden" }, " · ", -1), s(D(e.data.vehicle || "No vehicle"), 1)])]),
-					"cell-status_summary": P(({ row: e }) => [a("div", He, [
-						c(q, {
+						onClick: (t) => oe(e.data.current_trip.id, e.data.id)
+					}, k(e.data.current_trip.number), 9, He)) : (x(), i("span", Ue, "Unassigned")), a("span", We, [o[21] ||= a("span", { class: "md:hidden" }, " · ", -1), s(k(e.data.vehicle || "No vehicle"), 1)])]),
+					"cell-status_summary": I(({ row: e }) => [a("div", Ge, [
+						c(J, {
 							kind: "operation",
 							status: e.data.board_status
 						}, null, 8, ["status"]),
-						c(q, {
+						c(J, {
 							kind: "billing",
 							status: e.data.billing_status,
 							overdue: e.data.billing_overdue,
 							label: "Billing"
 						}, null, 8, ["status", "overdue"]),
-						e.data.lorry_receipt_status ? (b(), n(q, {
+						e.data.lorry_receipt_status ? (x(), n(J, {
 							key: 0,
 							kind: "transporter",
 							status: e.data.lorry_receipt_status,
 							label: "Lorry"
 						}, null, 8, ["status"])) : r("", !0),
-						e.data.pod_status ? (b(), n(q, {
+						e.data.pod_status ? (x(), n(J, {
 							key: 1,
 							kind: "pod",
 							status: e.data.pod_status,
@@ -987,16 +1016,19 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 			]);
 		};
 	}
-}), We = { class: "space-y-5" }, Ge = {
+}), qe = { class: "space-y-5" }, Je = {
 	class: "flex gap-1 overflow-x-auto border-b border-line-default",
 	"aria-label": "Trip status"
-}, Ke = ["aria-current", "onClick"], qe = { class: "absolute items-center start-6 top-3.5 z-10 select-none" }, Je = { class: "relative block" }, Ye = ["href", "onClick"], Xe = { class: "font-medium text-heading" }, Ze = { class: "font-medium text-heading" }, Qe = { class: "text-muted" }, $e = { class: "inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-hover-strong hover:text-heading" }, et = {
+}, Ye = ["aria-current", "onClick"], Xe = { class: "absolute items-center start-6 top-3.5 z-10 select-none" }, Ze = { class: "relative block" }, Qe = ["href", "onClick"], $e = { class: "font-medium text-heading" }, et = { class: "text-body" }, tt = { class: "font-medium text-heading" }, nt = { class: "text-muted" }, rt = {
+	key: 1,
+	class: "hidden md:inline text-muted"
+}, it = { class: "inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-hover-strong hover:text-heading" }, at = {
 	key: 0,
 	class: "space-y-4 p-6"
-}, tt = { class: "grid grid-cols-2 gap-3 text-sm" }, nt = {
+}, ot = { class: "grid grid-cols-2 gap-3 text-sm" }, st = {
 	key: 0,
 	class: "rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, rt = { class: "flex justify-end gap-2" }, it = /* @__PURE__ */ l({
+}, ct = { class: "flex justify-end gap-2" }, lt = /* @__PURE__ */ l({
 	__name: "TripsIndexPage",
 	props: {
 		client: { type: [Function, Object] },
@@ -1005,7 +1037,7 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 	},
 	emits: ["period-resolved"],
 	setup(o, { emit: l }) {
-		let u = o, d = l, f = u.router, p = S(null), m = S([]), h = S(null), g = S(!1), v = S(""), y = S([]), w = x({ status: "" }), E = [
+		let u = o, d = l, f = u.router, p = C(null), m = C([]), h = C(null), g = C(!1), v = C(""), y = C([]), b = S({ status: "" }), T = [
 			{
 				id: "",
 				label: "All"
@@ -1026,7 +1058,7 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 				id: "CANCELLED",
 				label: "Cancelled"
 			}
-		], O = [
+		], D = [
 			{
 				key: "checkbox",
 				thClass: "extra w-10",
@@ -1053,6 +1085,12 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 				mobile: "subtitle"
 			},
 			{
+				key: "route",
+				label: "Route",
+				sortable: !1,
+				mobile: "subtitle"
+			},
+			{
 				key: "manifest",
 				label: "LRs / Stops",
 				sortable: !1,
@@ -1063,6 +1101,12 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 				label: "Status",
 				sortable: !0,
 				mobile: "badge"
+			},
+			{
+				key: "tracking_status",
+				label: "Tracking",
+				sortable: !1,
+				mobile: "trailing-sub"
 			},
 			{
 				key: "transporter_document_status",
@@ -1077,7 +1121,7 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 				sortable: !1,
 				mobile: "actions"
 			}
-		], k = t({
+		], O = t({
 			get: () => m.value.length > 0 && m.value.every((e) => y.value.includes(e.id)),
 			set: (e) => {
 				y.value = e ? m.value.map((e) => e.id) : [];
@@ -1085,34 +1129,34 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 		});
 		async function A({ page: e, sort: t }) {
 			let n = await $.trips(u.client, {
-				...w,
-				...be(u.period),
-				...Te(t),
+				...b,
+				...Ce(u.period),
+				...Oe(t),
 				page: e,
 				per_page: 8
 			});
 			return m.value = n.data, d("period-resolved", n.meta.period || null), y.value = [], {
 				data: n.data,
-				pagination: Ee(n.meta, n.data.length, 8)
+				pagination: ke(n.meta, n.data.length, 8)
 			};
 		}
 		function j(e) {
-			w.status !== e && (w.status = e, N());
+			b.status !== e && (b.status = e, M());
 		}
-		function N() {
+		function M() {
 			p.value?.refresh();
 		}
-		M(() => u.period, N, { deep: !0 });
-		function F(e) {
+		P(() => u.period, M, { deep: !0 });
+		function N(e) {
 			return `/admin/modules/lr-receipts/trips/${e.id}`;
 		}
-		function I(e) {
-			f.push(F(e));
+		function F(e) {
+			f.push(N(e));
+		}
+		function L(e) {
+			f.push(`${N(e)}/edit`);
 		}
 		function R(e) {
-			f.push(`${F(e)}/edit`);
-		}
-		function z(e) {
 			f.push(`/admin/lorry-receipts/create?trip_id=${e.id}`);
 		}
 		function B(e) {
@@ -1125,7 +1169,7 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 			if (h.value) {
 				g.value = !0, v.value = "";
 				try {
-					await $.transition(u.client, h.value.id, "dispatch"), h.value = null, N();
+					await $.transition(u.client, h.value.id, "dispatch"), h.value = null, M();
 				} catch (e) {
 					v.value = e?.response?.data?.message || "Dispatch failed.";
 				} finally {
@@ -1134,6 +1178,9 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 			}
 		}
 		function U(e) {
+			return e?.from && e?.to ? `${e.from} → ${e.to}` : e?.from || e?.to || "—";
+		}
+		function ee(e) {
 			if (!e) return "Unscheduled";
 			let t = new Date(e);
 			return Number.isNaN(t.getTime()) ? e : new Intl.DateTimeFormat("en-GB", {
@@ -1143,40 +1190,41 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 			}).format(t);
 		}
 		return (t, o) => {
-			let l = T("BaseButton"), u = T("BaseCheckbox"), d = T("BaseIcon"), f = T("BaseDropdownItem"), m = T("BaseDropdown"), x = T("BaseTable"), S = T("BaseModal");
-			return b(), i("div", We, [
-				a("nav", Ge, [(b(), i(e, null, C(E, (e) => a("button", {
+			let l = E("BaseButton"), u = E("BaseCheckbox"), d = E("BaseIcon"), f = E("BaseDropdownItem"), m = E("BaseDropdown"), S = E("BaseTable"), C = E("BaseModal");
+			return x(), i("div", qe, [
+				a("nav", Je, [(x(), i(e, null, w(T, (e) => a("button", {
 					key: e.id || "ALL",
 					type: "button",
-					class: _(["border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap", w.status === e.id ? "border-primary-500 text-primary-600" : "border-transparent text-muted"]),
-					"aria-current": w.status === e.id ? "page" : void 0,
+					class: _(["border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap", b.status === e.id ? "border-primary-500 text-primary-600" : "border-transparent text-muted"]),
+					"aria-current": b.status === e.id ? "page" : void 0,
 					onClick: (t) => j(e.id)
-				}, D(e.label), 11, Ke)), 64))]),
-				c(x, {
+				}, k(e.label), 11, Ye)), 64))]),
+				c(S, {
 					ref_key: "tableRef",
 					ref: p,
 					data: A,
-					columns: O,
+					columns: D,
+					"row-to": N,
 					"selected-count": y.value.length,
 					"placeholder-count": 8,
 					"no-results-message": "No Trips match these filters.",
 					caption: "Trips"
 				}, {
-					"bulk-actions": P(() => [c(l, {
+					"bulk-actions": I(() => [c(l, {
 						size: "xs",
 						variant: "white",
 						onClick: o[0] ||= (e) => y.value = []
 					}, {
-						default: P(() => [...o[5] ||= [s("Clear selection", -1)]]),
+						default: I(() => [...o[5] ||= [s("Clear selection", -1)]]),
 						_: 1
 					})]),
-					header: P(() => [a("div", qe, [c(u, {
-						modelValue: k.value,
-						"onUpdate:modelValue": o[1] ||= (e) => k.value = e,
+					header: I(() => [a("div", Xe, [c(u, {
+						modelValue: O.value,
+						"onUpdate:modelValue": o[1] ||= (e) => O.value = e,
 						"aria-label": "Select all Trips on this page",
 						variant: "primary"
 					}, null, 8, ["modelValue"])])]),
-					"cell-checkbox": P(({ row: e }) => [a("div", Je, [c(u, {
+					"cell-checkbox": I(({ row: e }) => [a("div", Ze, [c(u, {
 						id: e.data.id,
 						modelValue: y.value,
 						"onUpdate:modelValue": o[2] ||= (e) => y.value = e,
@@ -1188,69 +1236,75 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 						"aria-label",
 						"value"
 					])])]),
-					"cell-planned_dispatch_at": P(({ row: e }) => [s(D(U(e.data.planned_dispatch_at)), 1)]),
-					"cell-trip_number": P(({ row: e }) => [a("a", {
-						href: F(e.data),
+					"cell-planned_dispatch_at": I(({ row: e }) => [s(k(ee(e.data.planned_dispatch_at)), 1)]),
+					"cell-trip_number": I(({ row: e }) => [a("a", {
+						href: N(e.data),
 						class: "font-medium text-primary-600 hover:text-primary-700",
-						onClick: L((t) => I(e.data), ["prevent"])
-					}, D(e.data.trip_number), 9, Ye)]),
-					"cell-vehicle_registration_number": P(({ row: e }) => [a("span", Xe, D(e.data.vehicle_registration_number), 1)]),
-					"cell-manifest": P(({ row: e }) => [a("span", Ze, D(e.data.legs_count ?? 0), 1), a("span", Qe, " LRs · " + D(e.data.stops_count ?? 0) + " stops", 1)]),
-					"cell-status": P(({ row: e }) => [c(q, {
+						onClick: z((t) => F(e.data), ["prevent"])
+					}, k(e.data.trip_number), 9, Qe)]),
+					"cell-vehicle_registration_number": I(({ row: e }) => [a("span", $e, k(e.data.vehicle_registration_number), 1)]),
+					"cell-route": I(({ row: e }) => [a("span", et, k(U(e.data.route)), 1)]),
+					"cell-manifest": I(({ row: e }) => [a("span", tt, k(e.data.legs_count ?? 0), 1), a("span", nt, " LRs · " + k(e.data.stops_count ?? 0) + " stops", 1)]),
+					"cell-status": I(({ row: e }) => [c(J, {
 						kind: "operation",
 						status: e.data.status
 					}, null, 8, ["status"])]),
-					"cell-transporter_document_status": P(({ row: e }) => [c(q, {
+					"cell-tracking_status": I(({ row: e }) => [e.data.tracking_status ? (x(), n(J, {
+						key: 0,
+						kind: "tracking",
+						status: e.data.tracking_status
+					}, null, 8, ["status"])) : (x(), i("span", rt, "—"))]),
+					"cell-transporter_document_status": I(({ row: e }) => [c(J, {
 						kind: "transporter",
 						status: e.data.transporter_document_status
 					}, null, 8, ["status"])]),
-					"cell-actions": P(({ row: e }) => [c(m, { label: `Actions for ${e.data.trip_number}` }, {
-						activator: P(() => [a("span", $e, [c(d, {
+					"cell-actions": I(({ row: e }) => [c(m, { label: `Actions for ${e.data.trip_number}` }, {
+						activator: I(() => [a("span", it, [c(d, {
 							name: "EllipsisHorizontalIcon",
 							class: "size-5"
 						})])]),
-						default: P(() => [
-							c(f, { onClick: (t) => I(e.data) }, {
-								default: P(() => [c(d, {
+						default: I(() => [
+							c(f, { onClick: (t) => F(e.data) }, {
+								default: I(() => [c(d, {
 									name: "EyeIcon",
 									class: "size-5 me-3 text-body"
 								}), o[6] ||= s("View Trip ", -1)]),
 								_: 1
 							}, 8, ["onClick"]),
-							e.data.status === "PLANNED" ? (b(), n(f, {
+							e.data.status === "PLANNED" ? (x(), n(f, {
 								key: 0,
 								onClick: (t) => V(e.data)
 							}, {
-								default: P(() => [c(d, {
+								default: I(() => [c(d, {
 									name: "TruckIcon",
 									class: "size-5 me-3 text-body"
 								}), o[7] ||= s("Dispatch Trip ", -1)]),
 								_: 1
 							}, 8, ["onClick"])) : r("", !0),
-							["PLANNED", "DISPATCHED"].includes(e.data.status) ? (b(), n(f, {
+							["PLANNED", "DISPATCHED"].includes(e.data.status) ? (x(), n(f, {
 								key: 1,
-								onClick: (t) => R(e.data)
+								onClick: (t) => L(e.data)
 							}, {
-								default: P(() => [c(d, {
+								default: I(() => [c(d, {
 									name: "PencilIcon",
 									class: "size-5 me-3 text-body"
 								}), o[8] ||= s("Edit Trip ", -1)]),
 								_: 1
 							}, 8, ["onClick"])) : r("", !0),
-							e.data.lorry_receipt_id ? (b(), n(f, {
+							e.data.lorry_receipt_id ? (x(), n(f, {
 								key: 3,
 								onClick: (t) => B(e.data)
 							}, {
-								default: P(() => [c(d, {
+								default: I(() => [c(d, {
 									name: "DocumentTextIcon",
 									class: "size-5 me-3 text-body"
 								}), o[10] ||= s("View Lorry Receipt ", -1)]),
 								_: 1
-							}, 8, ["onClick"])) : (b(), n(f, {
+							}, 8, ["onClick"])) : (x(), n(f, {
 								key: 2,
-								onClick: (t) => z(e.data)
+								onClick: (t) => R(e.data)
 							}, {
-								default: P(() => [c(d, {
+								default: I(() => [c(d, {
 									name: "DocumentTextIcon",
 									class: "size-5 me-3 text-body"
 								}), o[9] ||= s("Create Lorry Receipt ", -1)]),
@@ -1261,32 +1315,32 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 					}, 1032, ["label"])]),
 					_: 1
 				}, 8, ["selected-count"]),
-				c(S, {
+				c(C, {
 					show: !!h.value,
 					closable: "",
 					onClose: o[4] ||= (e) => h.value = null
 				}, {
-					header: P(() => [s("Dispatch " + D(h.value?.trip_number), 1)]),
-					default: P(() => [h.value ? (b(), i("div", et, [
+					header: I(() => [s("Dispatch " + k(h.value?.trip_number), 1)]),
+					default: I(() => [h.value ? (x(), i("div", at, [
 						o[17] ||= a("p", { class: "text-sm text-muted" }, "Confirm vehicle, driver, manifest, stops, and phone. A pending Lorry Receipt does not block dispatch.", -1),
-						a("dl", tt, [
-							a("div", null, [o[11] ||= a("dt", { class: "text-xs text-subtle" }, "Vehicle / driver", -1), a("dd", null, D(h.value.vehicle_registration_number || "None") + " · " + D(h.value.driver_name || "None"), 1)]),
-							a("div", null, [o[12] ||= a("dt", { class: "text-xs text-subtle" }, "LRs / stops", -1), a("dd", null, D(h.value.legs_count || 0) + " / " + D(h.value.stops_count || 0), 1)]),
-							a("div", null, [o[13] ||= a("dt", { class: "text-xs text-subtle" }, "Tracking phone", -1), a("dd", null, D(h.value.selected_device?.label || "None — start later"), 1)]),
-							a("div", null, [o[14] ||= a("dt", { class: "text-xs text-subtle" }, "Lorry Receipt", -1), a("dd", null, D(h.value.lorry_receipt_id ? "Linked" : "DOCUMENT PENDING"), 1)])
+						a("dl", ot, [
+							a("div", null, [o[11] ||= a("dt", { class: "text-xs text-subtle" }, "Vehicle / driver", -1), a("dd", null, k(h.value.vehicle_registration_number || "None") + " · " + k(h.value.driver_name || "None"), 1)]),
+							a("div", null, [o[12] ||= a("dt", { class: "text-xs text-subtle" }, "LRs / stops", -1), a("dd", null, k(h.value.legs_count || 0) + " / " + k(h.value.stops_count || 0), 1)]),
+							a("div", null, [o[13] ||= a("dt", { class: "text-xs text-subtle" }, "Tracking phone", -1), a("dd", null, k(h.value.selected_device?.label || "None — start later"), 1)]),
+							a("div", null, [o[14] ||= a("dt", { class: "text-xs text-subtle" }, "Lorry Receipt", -1), a("dd", null, k(h.value.lorry_receipt_id ? "Linked" : "DOCUMENT PENDING"), 1)])
 						]),
-						v.value ? (b(), i("p", nt, D(v.value), 1)) : r("", !0),
-						a("div", rt, [c(l, {
+						v.value ? (x(), i("p", st, k(v.value), 1)) : r("", !0),
+						a("div", ct, [c(l, {
 							variant: "primary-outline",
 							onClick: o[3] ||= (e) => h.value = null
 						}, {
-							default: P(() => [...o[15] ||= [s("Review again", -1)]]),
+							default: I(() => [...o[15] ||= [s("Review again", -1)]]),
 							_: 1
 						}), c(l, {
 							loading: g.value,
 							onClick: H
 						}, {
-							default: P(() => [...o[16] ||= [s("Dispatch Trip", -1)]]),
+							default: I(() => [...o[16] ||= [s("Dispatch Trip", -1)]]),
 							_: 1
 						}, 8, ["loading"])])
 					])) : r("", !0)]),
@@ -1295,10 +1349,10 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 			]);
 		};
 	}
-}), at = {
+}), ut = {
 	"data-overflow": "",
 	class: "inline-flex size-11 items-center justify-center rounded-lg border border-line-default bg-surface text-body hover:bg-hover md:size-9"
-}, ot = /* @__PURE__ */ l({
+}, dt = /* @__PURE__ */ l({
 	__name: "PodCenterActions",
 	props: { card: {} },
 	emits: [
@@ -1309,35 +1363,35 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 	setup(e, { emit: t }) {
 		let i = t;
 		return (t, o) => {
-			let l = T("BaseIcon"), u = T("BaseDropdownItem"), d = T("BaseDropdown");
-			return b(), n(d, { label: `Actions for ${e.card.number}` }, {
-				activator: P(() => [a("span", at, [c(l, {
+			let l = E("BaseIcon"), u = E("BaseDropdownItem"), d = E("BaseDropdown");
+			return x(), n(d, { label: `Actions for ${e.card.number}` }, {
+				activator: I(() => [a("span", ut, [c(l, {
 					name: "EllipsisHorizontalIcon",
 					class: "size-5"
 				})])]),
-				default: P(() => [
+				default: I(() => [
 					c(u, { onClick: o[0] ||= (t) => i("upload", e.card) }, {
-						default: P(() => [c(l, {
+						default: I(() => [c(l, {
 							name: "ArrowUpTrayIcon",
 							class: "me-3 size-5 text-subtle group-hover:text-muted"
 						}), o[3] ||= s("Upload POD ", -1)]),
 						_: 1
 					}),
-					e.card.pdf_url ? (b(), n(u, {
+					e.card.pdf_url ? (x(), n(u, {
 						key: 0,
 						onClick: o[1] ||= (t) => i("download", e.card)
 					}, {
-						default: P(() => [c(l, {
+						default: I(() => [c(l, {
 							name: "ArrowDownTrayIcon",
 							class: "me-3 size-5 text-subtle group-hover:text-muted"
 						}), o[4] ||= s("Download LR ", -1)]),
 						_: 1
 					})) : r("", !0),
-					e.card.current_trip ? (b(), n(u, {
+					e.card.current_trip ? (x(), n(u, {
 						key: 1,
 						onClick: o[2] ||= (t) => i("viewTrip", e.card)
 					}, {
-						default: P(() => [c(l, {
+						default: I(() => [c(l, {
 							name: "TruckIcon",
 							class: "me-3 size-5 text-subtle group-hover:text-muted"
 						}), o[5] ||= s("View Trip ", -1)]),
@@ -1351,38 +1405,38 @@ var De = { class: "space-y-4" }, Oe = { class: "grid flex-1 gap-4 md:grid-cols-2
 });
 //#endregion
 //#region resources/js/support/download.ts
-function st(e, t) {
+function ft(e, t) {
 	return e?.match(/filename="?([^";]+)"?/i)?.[1] || t;
 }
-async function ct(e, t, n) {
+async function pt(e, t, n) {
 	let r = await e.get(t, { responseType: "blob" }), i = URL.createObjectURL(r.data), a = document.createElement("a");
-	a.href = i, a.download = st(r.headers["content-disposition"], n), a.style.display = "none", document.body.appendChild(a), a.click(), a.remove(), window.setTimeout(() => URL.revokeObjectURL(i), 1e3);
+	a.href = i, a.download = ft(r.headers["content-disposition"], n), a.style.display = "none", document.body.appendChild(a), a.click(), a.remove(), window.setTimeout(() => URL.revokeObjectURL(i), 1e3);
 }
 //#endregion
 //#region ../../resources/scripts/features/company/invoices/components/LrPodPanel.vue?vue&type=script&setup=true&lang.ts
-var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut = { class: "font-semibold text-section text-heading" }, dt = {
+var mt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ht = { class: "font-semibold text-section text-heading" }, gt = {
 	key: 0,
 	class: "text-xs font-medium text-danger"
-}, ft = {
+}, _t = {
 	key: 0,
 	class: "text-sm text-muted"
-}, pt = { class: "flex flex-wrap items-center gap-2" }, mt = ["onClick"], ht = ["onClick"], gt = {
+}, vt = { class: "flex flex-wrap items-center gap-2" }, yt = ["onClick"], bt = ["onClick"], xt = {
 	key: 0,
 	class: "mt-2 text-sm text-status-red"
-}, _t = {
+}, St = {
 	key: 1,
 	class: "mt-2 flex flex-wrap gap-2"
-}, vt = {
+}, Ct = {
 	key: 2,
 	class: "mt-2"
-}, yt = {
+}, wt = {
 	key: 3,
 	class: "mt-3 rounded-md bg-surface-secondary p-3"
-}, bt = { class: "block text-xs font-medium text-body" }, xt = ["placeholder"], St = { class: "mt-2 flex gap-2" }, Ct = {
+}, Tt = { class: "block text-xs font-medium text-body" }, Et = ["placeholder"], Dt = { class: "mt-2 flex gap-2" }, Ot = {
 	key: 3,
 	role: "status",
 	class: "mt-2 text-sm text-muted"
-}, wt = { class: "p-6" }, Tt = { class: "text-sm text-muted" }, Et = { class: "mt-5 flex justify-end gap-2" }, Dt = /* @__PURE__ */ l({
+}, kt = { class: "p-6" }, At = { class: "text-sm text-muted" }, jt = { class: "mt-5 flex justify-end gap-2" }, Mt = /* @__PURE__ */ l({
 	__name: "LrPodPanel",
 	props: {
 		files: {},
@@ -1399,17 +1453,17 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 	},
 	emits: ["changed", "error"],
 	setup(t, { emit: o }) {
-		let l = t, u = o, f = d()?.appContext.config.globalProperties.$t, p = S(!1), m = S(0), h = S(null), g = S(null), v = S(null), y = S(""), x = S(null);
-		function w(e) {
+		let l = t, u = o, f = d()?.appContext.config.globalProperties.$t, p = C(!1), m = C(0), h = C(null), g = C(null), v = C(null), y = C(""), b = C(null);
+		function S(e) {
 			return f(e === "APPROVED" ? "lr_receipts.pod_approved" : e === "REJECTED" ? "lr_receipts.pod_rejected" : "lr_receipts.pod_pending_review");
 		}
-		function E(e) {
+		function T(e) {
 			return e === "APPROVED" ? "bg-alert-success-bg text-alert-success-text" : e === "REJECTED" ? "bg-alert-error-bg text-alert-error-text" : "bg-alert-warning-bg text-alert-warning-text";
 		}
-		function O(e) {
+		function D(e) {
 			v.value = e, y.value = "";
 		}
-		async function k(e, t) {
+		async function O(e, t) {
 			if (g.value !== null) return;
 			let n = y.value.trim();
 			if (!(t === "REJECTED" && !n)) {
@@ -1423,10 +1477,10 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 				}
 			}
 		}
-		function j(e, t) {
+		function A(e, t) {
 			h.value = t instanceof File ? t : null;
 		}
-		async function M() {
+		async function j() {
 			if (!(!h.value || p.value)) {
 				p.value = !0;
 				try {
@@ -1445,11 +1499,11 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 				u("error", e);
 			}
 		}
-		async function I() {
-			if (!(!x.value || p.value)) {
+		async function P() {
+			if (!(!b.value || p.value)) {
 				p.value = !0;
 				try {
-					await l.removeFile(x.value), x.value = null, u("changed");
+					await l.removeFile(b.value), b.value = null, u("changed");
 				} catch (e) {
 					u("error", e);
 				} finally {
@@ -1458,68 +1512,68 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 			}
 		}
 		return (o, l) => {
-			let u = T("BaseButton"), d = T("BaseFileUploader"), f = T("BaseInputGroup"), S = T("BaseCard"), L = T("BaseModal");
-			return b(), i(e, null, [c(S, { "container-class": "p-4 md:p-5" }, {
-				default: P(() => [
-					a("div", lt, [a("h2", ut, D(o.$t("lr_receipts.pod")), 1), t.required && !t.files.length ? (b(), i("span", dt, D(o.$t("lr_receipts.pod_missing")), 1)) : r("", !0)]),
-					t.files.length ? r("", !0) : (b(), i("p", ft, D(o.$t("lr_receipts.no_pod")), 1)),
-					(b(!0), i(e, null, C(t.files, (e) => (b(), i("div", {
+			let u = E("BaseButton"), d = E("BaseFileUploader"), f = E("BaseInputGroup"), C = E("BaseCard"), F = E("BaseModal");
+			return x(), i(e, null, [c(C, { "container-class": "p-4 md:p-5" }, {
+				default: I(() => [
+					a("div", mt, [a("h2", ht, k(o.$t("lr_receipts.pod")), 1), t.required && !t.files.length ? (x(), i("span", gt, k(o.$t("lr_receipts.pod_missing")), 1)) : r("", !0)]),
+					t.files.length ? r("", !0) : (x(), i("p", _t, k(o.$t("lr_receipts.no_pod")), 1)),
+					(x(!0), i(e, null, w(t.files, (e) => (x(), i("div", {
 						key: e.id,
 						class: "border-b border-line-light py-3 last:border-b-0"
 					}, [
-						a("div", pt, [
+						a("div", vt, [
 							a("button", {
 								type: "button",
 								class: "min-w-0 flex-1 truncate text-start text-sm text-primary-600",
 								onClick: (t) => N(e)
-							}, D(e.name), 9, mt),
-							a("span", { class: _(["rounded-full px-2 py-0.5 text-xs font-medium", E(e.status)]) }, D(w(e.status)), 3),
-							t.canEdit ? (b(), i("button", {
+							}, k(e.name), 9, yt),
+							a("span", { class: _(["rounded-full px-2 py-0.5 text-xs font-medium", T(e.status)]) }, k(S(e.status)), 3),
+							t.canEdit ? (x(), i("button", {
 								key: 0,
 								type: "button",
 								class: "shrink-0 text-sm text-subtle hover:text-heading",
-								onClick: (t) => x.value = e
-							}, D(o.$t("lr_receipts.remove_pod")), 9, ht)) : r("", !0)
+								onClick: (t) => b.value = e
+							}, k(o.$t("lr_receipts.remove_pod")), 9, bt)) : r("", !0)
 						]),
-						e.status === "REJECTED" && e.rejection_reason ? (b(), i("p", gt, D(e.rejection_reason), 1)) : r("", !0),
-						t.canReview && e.status !== "REJECTED" ? (b(), i("div", _t, [e.status === "APPROVED" ? r("", !0) : (b(), n(u, {
+						e.status === "REJECTED" && e.rejection_reason ? (x(), i("p", xt, k(e.rejection_reason), 1)) : r("", !0),
+						t.canReview && e.status !== "REJECTED" ? (x(), i("div", St, [e.status === "APPROVED" ? r("", !0) : (x(), n(u, {
 							key: 0,
 							size: "sm",
 							loading: g.value === e.id,
-							onClick: (t) => k(e, "APPROVED")
+							onClick: (t) => O(e, "APPROVED")
 						}, {
-							default: P(() => [s(D(o.$t("lr_receipts.approve_pod")), 1)]),
+							default: I(() => [s(k(o.$t("lr_receipts.approve_pod")), 1)]),
 							_: 1
 						}, 8, ["loading", "onClick"])), c(u, {
 							size: "sm",
 							variant: "white",
 							disabled: g.value !== null,
-							onClick: (t) => O(e.id)
+							onClick: (t) => D(e.id)
 						}, {
-							default: P(() => [s(D(o.$t("lr_receipts.reject_pod")), 1)]),
+							default: I(() => [s(k(o.$t("lr_receipts.reject_pod")), 1)]),
 							_: 1
 						}, 8, ["disabled", "onClick"])])) : r("", !0),
-						e.status === "REJECTED" && t.canReview ? (b(), i("div", vt, [c(u, {
+						e.status === "REJECTED" && t.canReview ? (x(), i("div", Ct, [c(u, {
 							size: "sm",
 							loading: g.value === e.id,
-							onClick: (t) => k(e, "APPROVED")
+							onClick: (t) => O(e, "APPROVED")
 						}, {
-							default: P(() => [s(D(o.$t("lr_receipts.approve_pod")), 1)]),
+							default: I(() => [s(k(o.$t("lr_receipts.approve_pod")), 1)]),
 							_: 1
 						}, 8, ["loading", "onClick"])])) : r("", !0),
-						v.value === e.id ? (b(), i("div", yt, [a("label", bt, [s(D(o.$t("lr_receipts.pod_rejection_reason")) + " ", 1), F(a("textarea", {
+						v.value === e.id ? (x(), i("div", wt, [a("label", Tt, [s(k(o.$t("lr_receipts.pod_rejection_reason")) + " ", 1), L(a("textarea", {
 							"onUpdate:modelValue": l[0] ||= (e) => y.value = e,
 							rows: "2",
 							class: "mt-1 w-full",
 							placeholder: o.$t("lr_receipts.pod_rejection_placeholder")
-						}, null, 8, xt), [[A, y.value]])]), a("div", St, [c(u, {
+						}, null, 8, Et), [[M, y.value]])]), a("div", Dt, [c(u, {
 							size: "sm",
 							variant: "danger",
 							loading: g.value === e.id,
 							disabled: !y.value.trim() || g.value !== null,
-							onClick: (t) => k(e, "REJECTED")
+							onClick: (t) => O(e, "REJECTED")
 						}, {
-							default: P(() => [s(D(o.$t("lr_receipts.confirm_reject_pod")), 1)]),
+							default: I(() => [s(k(o.$t("lr_receipts.confirm_reject_pod")), 1)]),
 							_: 1
 						}, 8, [
 							"loading",
@@ -1530,78 +1584,78 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 							variant: "white",
 							onClick: l[1] ||= (e) => v.value = null
 						}, {
-							default: P(() => [s(D(o.$t("general.cancel")), 1)]),
+							default: I(() => [s(k(o.$t("general.cancel")), 1)]),
 							_: 1
 						})])])) : r("", !0)
 					]))), 128)),
-					t.canEdit && !t.files.length ? (b(), n(f, {
+					t.canEdit && !t.files.length ? (x(), n(f, {
 						key: 1,
 						label: o.$t("lr_receipts.upload_pod"),
 						class: "mt-3"
 					}, {
-						default: P(() => [(b(), n(d, {
+						default: I(() => [(x(), n(d, {
 							key: m.value,
 							avatar: !0,
 							"show-default-avatar": !1,
 							accept: ".pdf,.jpg,.jpeg,.png,.webp",
-							onChange: j,
+							onChange: A,
 							onRemove: l[2] ||= (e) => h.value = null
 						}))]),
 						_: 1
 					}, 8, ["label"])) : r("", !0),
-					t.canEdit && !t.files.length ? (b(), n(u, {
+					t.canEdit && !t.files.length ? (x(), n(u, {
 						key: 2,
 						class: "mt-5 w-auto self-start",
 						loading: p.value,
 						disabled: !h.value || p.value,
-						onClick: M
+						onClick: j
 					}, {
-						default: P(() => [s(D(o.$t("lr_receipts.upload_pod")), 1)]),
+						default: I(() => [s(k(o.$t("lr_receipts.upload_pod")), 1)]),
 						_: 1
 					}, 8, ["loading", "disabled"])) : r("", !0),
-					p.value ? (b(), i("p", Ct, D(o.$t("lr_receipts.loading")), 1)) : r("", !0)
+					p.value ? (x(), i("p", Ot, k(o.$t("lr_receipts.loading")), 1)) : r("", !0)
 				]),
 				_: 1
-			}), c(L, {
-				show: !!x.value,
+			}), c(F, {
+				show: !!b.value,
 				closable: "",
 				size: "lg",
-				onClose: l[4] ||= (e) => x.value = null
+				onClose: l[4] ||= (e) => b.value = null
 			}, {
-				header: P(() => [s(D(o.$t("general.are_you_sure")), 1)]),
-				default: P(() => [a("div", wt, [a("p", Tt, D(o.$t("lr_receipts.confirm_remove_pod")), 1), a("div", Et, [c(u, {
+				header: I(() => [s(k(o.$t("general.are_you_sure")), 1)]),
+				default: I(() => [a("div", kt, [a("p", At, k(o.$t("lr_receipts.confirm_remove_pod")), 1), a("div", jt, [c(u, {
 					variant: "white",
 					disabled: p.value,
-					onClick: l[3] ||= (e) => x.value = null
+					onClick: l[3] ||= (e) => b.value = null
 				}, {
-					default: P(() => [s(D(o.$t("general.cancel")), 1)]),
+					default: I(() => [s(k(o.$t("general.cancel")), 1)]),
 					_: 1
 				}, 8, ["disabled"]), c(u, {
 					variant: "danger",
 					loading: p.value,
-					onClick: I
+					onClick: P
 				}, {
-					default: P(() => [s(D(o.$t("general.ok")), 1)]),
+					default: I(() => [s(k(o.$t("general.ok")), 1)]),
 					_: 1
 				}, 8, ["loading"])])])]),
 				_: 1
 			}, 8, ["show"])], 64);
 		};
 	}
-}), Ot = { class: "space-y-5" }, kt = {
+}), Nt = { class: "space-y-5" }, Pt = {
 	class: "flex gap-1 overflow-x-auto border-b border-line-default",
 	"aria-label": "POD queues"
-}, At = ["aria-current", "onClick"], jt = {
+}, Ft = ["aria-current", "onClick"], It = {
 	key: 0,
 	class: "rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, Mt = { class: "font-medium text-heading" }, Nt = { class: "text-body" }, Pt = ["aria-label", "onClick"], Ft = { key: 1 }, It = { class: "mt-0.5 block text-xs text-muted" }, Lt = { key: 1 }, Rt = { class: "p-5" }, zt = {
+}, Lt = { class: "font-medium text-heading" }, Rt = { class: "text-body" }, zt = ["aria-label", "onClick"], Bt = { key: 1 }, Vt = { class: "mt-0.5 block text-xs text-muted" }, Ht = { key: 1 }, Ut = { class: "p-5" }, Wt = {
 	key: 0,
 	class: "flex justify-center py-10",
 	role: "status"
-}, Bt = {
+}, Gt = {
 	key: 0,
 	class: "mb-4 rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, Vt = 8, Ht = /* @__PURE__ */ l({
+}, Kt = 8, qt = /* @__PURE__ */ l({
 	__name: "PodCenterPage",
 	props: {
 		client: { type: [Function, Object] },
@@ -1610,14 +1664,14 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 	},
 	emits: ["period-resolved"],
 	setup(t, { emit: o }) {
-		let l = t, u = o, d = l.router, f = S(null), p = S("MISSING"), m = S([]), h = x({
+		let l = t, u = o, d = l.router, f = C(null), p = C("MISSING"), m = C([]), h = S({
 			current_page: 1,
 			last_page: 1,
 			total: 0
-		}), g = S(""), v = S(null), y = S(null), w = S([]), E = S(!1), O = S(!1), k = S(""), A = S(!1), j = x({
+		}), g = C(""), v = C(null), y = C(null), b = C([]), T = C(!1), D = C(!1), O = C(""), A = C(!1), j = S({
 			edit: !1,
 			review: !1
-		}), N = 0, F = 0, I = [
+		}), M = 0, N = 0, F = [
 			{
 				id: "ALL",
 				label: "All"
@@ -1669,13 +1723,13 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 			}
 		];
 		async function R({ page: e, sort: t }) {
-			let n = ++N;
+			let n = ++M;
 			g.value = "";
 			let r = {
-				...Te(t),
-				...be(l.period),
+				...Oe(t),
+				...Ce(l.period),
 				page: e,
-				per_page: Vt,
+				per_page: Kt,
 				include_closed: 1
 			};
 			[
@@ -1685,12 +1739,12 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 			].includes(p.value) && (r.pod_status = p.value);
 			try {
 				let e = await $.board(l.client, r);
-				return n === N ? (m.value = e.data, u("period-resolved", e.meta.period), Object.assign(h, e.meta), {
+				return n === M ? (m.value = e.data, u("period-resolved", e.meta.period), Object.assign(h, e.meta), {
 					data: e.data,
-					pagination: Ee(e.meta, e.data.length, Vt)
+					pagination: ke(e.meta, e.data.length, Kt)
 				}) : {
 					data: m.value,
-					pagination: Ee(h, m.value.length, Vt)
+					pagination: ke(h, m.value.length, Kt)
 				};
 			} catch (e) {
 				throw g.value = e?.response?.data?.message || "Could not load POD records.", e;
@@ -1699,7 +1753,7 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 		function z() {
 			f.value?.refresh();
 		}
-		M(() => l.period, z, { deep: !0 });
+		P(() => l.period, z, { deep: !0 });
 		function B(e) {
 			p.value !== e && (p.value = e, z());
 		}
@@ -1710,7 +1764,7 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 			if (!(!e.pdf_url || v.value !== null)) {
 				v.value = e.id, g.value = "";
 				try {
-					await ct(l.client, e.pdf_url, `${e.number}.pdf`);
+					await pt(l.client, e.pdf_url, `${e.number}.pdf`);
 				} catch (e) {
 					g.value = e?.response?.data?.message || "The LR Receipt could not be downloaded.";
 				} finally {
@@ -1719,58 +1773,58 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 			}
 		}
 		async function U(e) {
-			y.value = e, w.value = [], O.value = !1, A.value = !1, j.edit = !1, j.review = !1, await G(!0);
+			y.value = e, b.value = [], D.value = !1, A.value = !1, j.edit = !1, j.review = !1, await W(!0);
 		}
-		function W() {
-			F++, y.value = null, w.value = [], E.value = !1, O.value = !1, k.value = "";
+		function ee() {
+			N++, y.value = null, b.value = [], T.value = !1, D.value = !1, O.value = "";
 		}
-		async function G(e = !1) {
+		async function W(e = !1) {
 			if (!y.value) return;
-			let t = ++F;
-			e && (E.value = !0), k.value = "";
+			let t = ++N;
+			e && (T.value = !0), O.value = "";
 			try {
 				let e = await l.client.get(`/api/v1/invoices/${y.value.id}/related-documents`);
-				if (t !== F || !y.value) return;
+				if (t !== N || !y.value) return;
 				let n = e.data.data;
-				w.value = n?.pod?.files || [], A.value = !!n?.pod?.required, j.edit = !!n?.capabilities?.manage_pod, j.review = !!n?.capabilities?.review_pod, O.value = !0;
+				b.value = n?.pod?.files || [], A.value = !!n?.pod?.required, j.edit = !!n?.capabilities?.manage_pod, j.review = !!n?.capabilities?.review_pod, D.value = !0;
 			} catch (n) {
-				t === F && (k.value = n?.response?.data?.message || "Could not load proof of delivery.", e && (O.value = !1));
+				t === N && (O.value = n?.response?.data?.message || "Could not load proof of delivery.", e && (D.value = !1));
 			} finally {
-				t === F && (E.value = !1);
+				t === N && (T.value = !1);
 			}
 		}
-		async function K() {
-			await G(), z();
+		async function G() {
+			await W(), z();
 		}
-		function J(e) {
-			k.value = e?.response?.data?.message || "The POD action could not be completed.";
+		function K(e) {
+			O.value = e?.response?.data?.message || "The POD action could not be completed.";
 		}
-		async function ee(e) {
-			y.value && (k.value = "", await $.uploadPod(l.client, y.value.id, e));
+		async function q(e) {
+			y.value && (O.value = "", await $.uploadPod(l.client, y.value.id, e));
 		}
 		async function Y(e, t, n) {
-			y.value && (k.value = "", await l.client.post(`/api/v1/invoices/${y.value.id}/pod/${e.id}/review`, {
+			y.value && (O.value = "", await l.client.post(`/api/v1/invoices/${y.value.id}/pod/${e.id}/review`, {
 				status: t,
 				rejection_reason: n
 			}));
 		}
 		async function X(e) {
-			k.value = "", await ct(l.client, e.url, e.name);
+			O.value = "", await pt(l.client, e.url, e.name);
 		}
-		async function Z(e) {
-			y.value && (k.value = "", await l.client.delete(`/api/v1/invoices/${y.value.id}/pod/${e.id}`));
+		async function te(e) {
+			y.value && (O.value = "", await l.client.delete(`/api/v1/invoices/${y.value.id}/pod/${e.id}`));
 		}
 		return (t, o) => {
-			let l = T("BaseTable"), u = T("BaseSpinner"), d = T("BaseButton"), m = T("BaseModal");
-			return b(), i("div", Ot, [
-				a("nav", kt, [(b(), i(e, null, C(I, (e) => a("button", {
+			let l = E("BaseTable"), u = E("BaseSpinner"), d = E("BaseButton"), m = E("BaseModal");
+			return x(), i("div", Nt, [
+				a("nav", Pt, [(x(), i(e, null, w(F, (e) => a("button", {
 					key: e.id,
 					type: "button",
 					class: _(["border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap", p.value === e.id ? "border-primary-500 text-primary-600" : "border-transparent text-muted"]),
 					"aria-current": p.value === e.id ? "page" : void 0,
 					onClick: (t) => B(e.id)
-				}, D(e.label), 11, At)), 64))]),
-				g.value ? (b(), i("p", jt, D(g.value), 1)) : r("", !0),
+				}, k(e.label), 11, Ft)), 64))]),
+				g.value ? (x(), i("p", It, k(g.value), 1)) : r("", !0),
 				c(l, {
 					ref_key: "tableRef",
 					ref: f,
@@ -1780,21 +1834,21 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 					"no-results-message": "No records in this queue.",
 					caption: "POD Center records"
 				}, {
-					"cell-invoice_number": P(({ row: e }) => [a("span", Mt, D(e.data.number), 1)]),
-					"cell-parties": P(({ row: e }) => [a("span", Nt, D(e.data.consignor || "—") + " / " + D(e.data.consignee || "—"), 1)]),
-					"cell-current_trip": P(({ row: e }) => [e.data.current_trip ? (b(), i("button", {
+					"cell-invoice_number": I(({ row: e }) => [a("span", Lt, k(e.data.number), 1)]),
+					"cell-parties": I(({ row: e }) => [a("span", Rt, k(e.data.consignor || "—") + " / " + k(e.data.consignee || "—"), 1)]),
+					"cell-current_trip": I(({ row: e }) => [e.data.current_trip ? (x(), i("button", {
 						key: 0,
 						type: "button",
 						class: "font-medium text-primary-600 hover:text-primary-700",
 						"aria-label": `Open Trip ${e.data.current_trip.number}`,
 						onClick: (t) => V(e.data)
-					}, D(e.data.current_trip.number), 9, Pt)) : (b(), i("span", Ft, "No current Trip")), a("span", It, D(e.data.status.replaceAll("_", " ")), 1)]),
-					"cell-pod_status": P(({ row: e }) => [e.data.pod_status ? (b(), n(q, {
+					}, k(e.data.current_trip.number), 9, zt)) : (x(), i("span", Bt, "No current Trip")), a("span", Vt, k(e.data.status.replaceAll("_", " ")), 1)]),
+					"cell-pod_status": I(({ row: e }) => [e.data.pod_status ? (x(), n(J, {
 						key: 0,
 						kind: "pod",
 						status: e.data.pod_status
-					}, null, 8, ["status"])) : (b(), i("span", Lt, "—"))]),
-					"cell-actions": P(({ row: e }) => [c(ot, {
+					}, null, 8, ["status"])) : (x(), i("span", Ht, "—"))]),
+					"cell-actions": I(({ row: e }) => [c(dt, {
 						card: e.data,
 						onUpload: U,
 						onDownload: H,
@@ -1806,33 +1860,33 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 					show: !!y.value,
 					closable: "",
 					size: "sm",
-					onClose: W
+					onClose: ee
 				}, {
-					header: P(() => [s("Proof of Delivery · " + D(y.value?.number), 1)]),
-					default: P(() => [a("div", Rt, [E.value ? (b(), i("div", zt, [c(u, { class: "size-7 text-subtle" }), o[1] ||= a("span", { class: "sr-only" }, "Loading proof of delivery", -1)])) : y.value ? (b(), i(e, { key: 1 }, [k.value ? (b(), i("p", Bt, D(k.value), 1)) : r("", !0), O.value ? (b(), n(Dt, {
+					header: I(() => [s("Proof of Delivery · " + k(y.value?.number), 1)]),
+					default: I(() => [a("div", Ut, [T.value ? (x(), i("div", Wt, [c(u, { class: "size-7 text-subtle" }), o[1] ||= a("span", { class: "sr-only" }, "Loading proof of delivery", -1)])) : y.value ? (x(), i(e, { key: 1 }, [O.value ? (x(), i("p", Gt, k(O.value), 1)) : r("", !0), D.value ? (x(), n(Mt, {
 						key: y.value.id,
-						files: w.value,
+						files: b.value,
 						required: A.value,
 						"can-edit": j.edit,
 						"can-review": j.review,
-						"upload-file": ee,
+						"upload-file": q,
 						"review-file": Y,
 						"download-file": X,
-						"remove-file": Z,
-						onChanged: K,
-						onError: J
+						"remove-file": te,
+						onChanged: G,
+						onError: K
 					}, null, 8, [
 						"files",
 						"required",
 						"can-edit",
 						"can-review"
-					])) : (b(), n(d, {
+					])) : (x(), n(d, {
 						key: 1,
 						variant: "white",
 						size: "sm",
-						onClick: o[0] ||= (e) => G(!0)
+						onClick: o[0] ||= (e) => W(!0)
 					}, {
-						default: P(() => [...o[2] ||= [s("Retry", -1)]]),
+						default: I(() => [...o[2] ||= [s("Retry", -1)]]),
 						_: 1
 					}))], 64)) : r("", !0)])]),
 					_: 1
@@ -1840,13 +1894,148 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 			]);
 		};
 	}
-}), Ut = { class: "space-y-5 p-4 md:p-6" }, Wt = { class: "flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line-default" }, Gt = {
+});
+//#endregion
+//#region ../../node_modules/@vueuse/shared/dist/index.js
+function Jt(e, t) {
+	return f() ? (b(e, t), !0) : !1;
+}
+var Yt = /* @__PURE__ */ new WeakMap(), Xt = (...e) => {
+	let t = e[0], n = d()?.proxy ?? f();
+	if (n == null && !m()) throw Error("injectLocal must be called in setup");
+	return n && Yt.has(n) && t in Yt.get(n) ? Yt.get(n)[t] : h(...e);
+}, Zt = typeof window < "u" && typeof document < "u";
+typeof WorkerGlobalScope < "u" && globalThis instanceof WorkerGlobalScope;
+var Qt = Object.prototype.toString, $t = (e) => Qt.call(e) === "[object Object]", en = () => {};
+function tn(e, t) {
+	function n(...n) {
+		return new Promise((r, i) => {
+			Promise.resolve(e(() => t.apply(this, n), {
+				fn: t,
+				thisArg: this,
+				args: n
+			})).then(r).catch(i);
+		});
+	}
+	return n;
+}
+var nn = (e) => e();
+function rn(e, t = {}) {
+	let n, r, i = en, a = (e) => {
+		clearTimeout(e), i(), i = en;
+	}, o;
+	return (s) => {
+		let c = A(e), l = A(t.maxWait);
+		return n && a(n), c <= 0 || l !== void 0 && l <= 0 ? (r &&= (a(r), void 0), Promise.resolve(s())) : new Promise((e, u) => {
+			i = t.rejectOnCancel ? u : e, o = s, l && !r && (r = setTimeout(() => {
+				n && a(n), r = void 0, e(o());
+			}, l)), n = setTimeout(() => {
+				r && a(r), r = void 0, e(s());
+			}, c);
+		});
+	};
+}
+function an(e) {
+	return e.endsWith("rem") ? Number.parseFloat(e) * 16 : Number.parseFloat(e);
+}
+function on(e) {
+	return Array.isArray(e) ? e : [e];
+}
+function sn(e) {
+	if (!Zt) return e;
+	let t = 0, n, r, i = () => {
+		--t, r && t <= 0 && (r.stop(), n = void 0, r = void 0);
+	};
+	return ((...a) => (t += 1, r || (r = u(!0), n = r.run(() => e(...a))), Jt(i), n));
+}
+function cn(e, t, n = {}) {
+	let { eventFilter: r = nn, ...i } = n;
+	return P(e, tn(r, t), i);
+}
+function ln(e, t, n = {}) {
+	let { debounce: r = 0, maxWait: i = void 0, ...a } = n;
+	return cn(e, t, {
+		...a,
+		eventFilter: rn(r, { maxWait: i })
+	});
+}
+var un = ln;
+function dn(e, t, n) {
+	return P(e, t, {
+		...n,
+		immediate: !0
+	});
+}
+//#endregion
+//#region ../../node_modules/@vueuse/core/dist/index.js
+var fn = Zt ? window : void 0;
+Zt && window.document, Zt && window.navigator, Zt && window.location;
+function pn(e) {
+	let t = A(e);
+	return t?.$el ?? t;
+}
+function mn(...e) {
+	let n = (e, t, n, r) => (e.addEventListener(t, n, r), () => e.removeEventListener(t, n, r)), r = t(() => {
+		let t = on(A(e[0])).filter((e) => e != null);
+		return t.every((e) => typeof e != "string") ? t : void 0;
+	});
+	return dn(() => [
+		r.value?.map((e) => pn(e)) ?? [fn].filter((e) => e != null),
+		on(A(r.value ? e[1] : e[0])),
+		on(j(r.value ? e[2] : e[1])),
+		A(r.value ? e[3] : e[2])
+	], ([e, t, r, i], a, o) => {
+		if (!e?.length || !t?.length || !r?.length) return;
+		let s = $t(i) ? { ...i } : i, c = e.flatMap((e) => t.flatMap((t) => r.map((r) => n(e, t, r, s))));
+		o(() => {
+			c.forEach((e) => e());
+		});
+	}, { flush: "post" });
+}
+function hn() {
+	let e = O(!1), t = d();
+	return t && y(() => {
+		e.value = !0;
+	}, t), e;
+}
+/* @__NO_SIDE_EFFECTS__ */
+function gn(e) {
+	let n = hn();
+	return t(() => (n.value, !!e()));
+}
+var _n = Symbol("vueuse-ssr-width");
+/* @__NO_SIDE_EFFECTS__ */
+function vn() {
+	let e = m() ? Xt(_n, null) : null;
+	return typeof e == "number" ? e : void 0;
+}
+function yn(e, n = {}) {
+	let { window: r = fn, ssrWidth: i = /* @__PURE__ */ vn() } = n, a = /* @__PURE__ */ gn(() => r && "matchMedia" in r && typeof r.matchMedia == "function"), o = O(typeof i == "number"), s = O(), c = O(!1);
+	return F(() => {
+		if (o.value) {
+			o.value = !a.value, c.value = A(e).split(",").some((e) => {
+				let t = e.includes("not all"), n = e.match(/\(\s*min-width:\s*(-?\d+(?:\.\d*)?[a-z]+\s*)\)/), r = e.match(/\(\s*max-width:\s*(-?\d+(?:\.\d*)?[a-z]+\s*)\)/), a = !!(n || r);
+				return n && a && (a = i >= an(n[1])), r && a && (a = i <= an(r[1])), t ? !a : a;
+			});
+			return;
+		}
+		a.value && (s.value = r.matchMedia(A(e)), c.value = s.value.matches);
+	}), mn(s, "change", (e) => {
+		c.value = e.matches;
+	}, { passive: !0 }), t(() => c.value);
+}
+//#endregion
+//#region ../../resources/scripts/composables/use-breakpoints.ts
+var bn = sn(() => ({
+	isPhone: yn("(max-width: 767.98px)"),
+	isDesktop: yn("(min-width: 1024px)")
+})), xn = { class: "space-y-5 p-4 md:p-6" }, Sn = { class: "flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line-default" }, Cn = {
 	class: "flex gap-1 overflow-x-auto",
 	"aria-label": "Transport sections"
-}, Kt = ["aria-current", "onClick"], qt = {
+}, wn = ["aria-current", "onClick"], Tn = {
 	key: 0,
 	class: "flex shrink-0 flex-wrap gap-2 pb-2"
-}, Jt = /* @__PURE__ */ l({
+}, En = /* @__PURE__ */ l({
 	__name: "DispatchOperationsLayout",
 	props: {
 		client: { type: [Function, Object] },
@@ -1854,7 +2043,7 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 		notify: { type: Function }
 	},
 	setup(o) {
-		let l = o, u = l.client, d = l.router, f = l.notify, p = [
+		let l = o, { isPhone: u } = bn(), d = l.client, f = l.router, p = l.notify, m = [
 			{
 				id: "board",
 				label: "Trip Board",
@@ -1870,93 +2059,98 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 				label: "POD Center",
 				path: "/admin/modules/lr-receipts/pod-center"
 			}
-		], m = t(() => {
-			let e = d.currentRoute.value.path;
+		], h = t(() => {
+			let e = f.currentRoute.value.path;
 			return /\/trips\/?$/.test(e) ? "trips" : /\/pod-center\/?$/.test(e) ? "pod" : "board";
-		}), h = d.currentRoute.value.query, g = S(h.view === "list" ? "list" : "board"), v = S(!1), y = ve(), x = typeof h.period == "string" ? h.period : y?.preset || "this_month", w = S(typeof h.from_date == "string" && typeof h.to_date == "string" ? {
-			preset: x,
-			from: h.from_date,
-			to: h.to_date
-		} : typeof h.period == "string" ? _e(x) : y || _e("this_month"));
-		ye(w.value);
-		let E = S(null), O = t(() => {
-			let e = E.value || (w.value.from && w.value.to ? {
-				from: w.value.from,
-				to: w.value.to
+		}), g = f.currentRoute.value.query, v = C(g.view === "list" ? "list" : "board"), y = C(!1), b = xe(), S = typeof g.period == "string" ? g.period : b?.preset || "this_month", T = C(typeof g.from_date == "string" && typeof g.to_date == "string" ? {
+			preset: S,
+			from: g.from_date,
+			to: g.to_date
+		} : typeof g.period == "string" ? be(S) : b || be("this_month"));
+		Se(T.value);
+		let D = C(null), O = t(() => {
+			let e = D.value || (T.value.from && T.value.to ? {
+				from: T.value.from,
+				to: T.value.to
 			} : null);
-			return e ? Se(e.from, e.to) : "";
+			return e ? Te(e.from, e.to) : "";
 		});
 		async function A(e) {
-			ye(w.value), await d.push({
+			Se(T.value), await f.push({
 				path: e,
-				query: xe(w.value)
-			}), v.value = !1;
+				query: we(T.value)
+			}), y.value = !1;
 		}
-		return M(w, (e) => {
-			ye(e), E.value = null;
+		return P(T, (e) => {
+			Se(e), D.value = null;
 			let t = {
-				...d.currentRoute.value.query,
-				...xe(e)
+				...f.currentRoute.value.query,
+				...we(e)
 			};
-			JSON.stringify(t) !== JSON.stringify(d.currentRoute.value.query) && d.replace({ query: t });
+			JSON.stringify(t) !== JSON.stringify(f.currentRoute.value.query) && f.replace({ query: t });
 		}, { deep: !0 }), (t, o) => {
-			let l = T("BasePeriodPicker"), h = T("BaseButton"), y = T("BasePageHeader"), x = T("BaseIcon");
-			return b(), i("div", Ut, [
-				c(y, {
+			let l = E("BasePeriodPicker"), g = E("BaseIcon"), b = E("BaseButton"), S = E("BasePageHeader");
+			return x(), i("div", xn, [
+				c(S, {
 					title: "Trips",
 					"phone-actions": "inline"
 				}, {
-					actions: P(() => [c(l, {
-						modelValue: w.value,
-						"onUpdate:modelValue": o[0] ||= (e) => w.value = e,
-						presets: k(he),
+					actions: I(() => [c(l, {
+						modelValue: T.value,
+						"onUpdate:modelValue": o[0] ||= (e) => T.value = e,
+						presets: j(ve),
 						summary: O.value
 					}, null, 8, [
 						"modelValue",
 						"presets",
 						"summary"
-					]), c(h, { onClick: o[1] ||= (e) => k(d).push("/admin/modules/lr-receipts/trips/create") }, {
-						default: P(() => [...o[7] ||= [s("New Trip", -1)]]),
+					]), c(b, { onClick: o[1] ||= (e) => j(f).push("/admin/modules/lr-receipts/trips/create") }, {
+						left: I((e) => [c(g, {
+							name: "PlusIcon",
+							class: _(e.class)
+						}, null, 8, ["class"])]),
+						default: I(() => [o[7] ||= s(" New Trip ", -1)]),
 						_: 1
 					})]),
 					_: 1
 				}),
 				o[9] ||= a("p", { class: "-mt-3 text-sm text-muted" }, "Every LR in Sight. Every Action on Time.", -1),
-				a("div", Wt, [a("nav", Gt, [(b(), i(e, null, C(p, (e) => a("button", {
+				a("div", Sn, [a("nav", Cn, [(x(), i(e, null, w(m, (e) => a("button", {
 					key: e.id,
 					type: "button",
-					class: _(["shrink-0 border-b-2 px-4 py-2 text-sm font-medium", m.value === e.id ? "border-primary-500 text-primary-600" : "border-transparent text-muted hover:text-heading"]),
-					"aria-current": m.value === e.id ? "page" : void 0,
+					class: _(["shrink-0 border-b-2 px-4 py-2 text-sm font-medium", h.value === e.id ? "border-primary-500 text-primary-600" : "border-transparent text-muted hover:text-heading"]),
+					"aria-current": h.value === e.id ? "page" : void 0,
 					onClick: (t) => A(e.path)
-				}, D(e.label), 11, Kt)), 64))]), m.value === "board" ? (b(), i("div", qt, [c(h, {
+				}, k(e.label), 11, wn)), 64))]), h.value === "board" ? (x(), i("div", Tn, [j(u) ? r("", !0) : (x(), n(b, {
+					key: 0,
 					variant: "primary-outline",
 					size: "sm",
-					onClick: o[2] ||= (e) => g.value = g.value === "board" ? "list" : "board"
+					onClick: o[2] ||= (e) => v.value = v.value === "board" ? "list" : "board"
 				}, {
-					default: P(() => [s(D(g.value === "board" ? "List View" : "Board View"), 1)]),
+					default: I(() => [s(k(v.value === "board" ? "List View" : "Board View"), 1)]),
 					_: 1
-				}), c(h, {
+				})), c(b, {
 					variant: "primary-outline",
 					size: "sm",
-					"aria-expanded": v.value,
-					onClick: o[3] ||= (e) => v.value = !v.value
+					"aria-expanded": y.value,
+					onClick: o[3] ||= (e) => y.value = !y.value
 				}, {
-					right: P((e) => [c(x, {
-						name: v.value ? "XMarkIcon" : "FunnelIcon",
+					right: I((e) => [c(g, {
+						name: y.value ? "XMarkIcon" : "FunnelIcon",
 						class: _(e.class)
 					}, null, 8, ["name", "class"])]),
-					default: P(() => [o[8] ||= s(" Filter ", -1)]),
+					default: I(() => [o[8] ||= s(" Filter ", -1)]),
 					_: 1
 				}, 8, ["aria-expanded"])])) : r("", !0)]),
-				m.value === "board" ? (b(), n(Ue, {
+				h.value === "board" ? (x(), n(Ke, {
 					key: 0,
-					client: k(u),
-					router: k(d),
-					notify: k(f),
-					period: w.value,
-					view: g.value,
-					"show-filters": v.value,
-					onPeriodResolved: o[4] ||= (e) => E.value = e
+					client: j(d),
+					router: j(f),
+					notify: j(p),
+					period: T.value,
+					view: j(u) ? "board" : v.value,
+					"show-filters": y.value,
+					onPeriodResolved: o[4] ||= (e) => D.value = e
 				}, null, 8, [
 					"client",
 					"router",
@@ -1964,22 +2158,22 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 					"period",
 					"view",
 					"show-filters"
-				])) : m.value === "trips" ? (b(), n(it, {
+				])) : h.value === "trips" ? (x(), n(lt, {
 					key: 1,
-					client: k(u),
-					router: k(d),
-					period: w.value,
-					onPeriodResolved: o[5] ||= (e) => E.value = e
+					client: j(d),
+					router: j(f),
+					period: T.value,
+					onPeriodResolved: o[5] ||= (e) => D.value = e
 				}, null, 8, [
 					"client",
 					"router",
 					"period"
-				])) : (b(), n(Ht, {
+				])) : (x(), n(qt, {
 					key: 2,
-					client: k(u),
-					router: k(d),
-					period: w.value,
-					onPeriodResolved: o[6] ||= (e) => E.value = e
+					client: j(d),
+					router: j(f),
+					period: T.value,
+					onPeriodResolved: o[6] ||= (e) => D.value = e
 				}, null, 8, [
 					"client",
 					"router",
@@ -1988,13 +2182,13 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 			]);
 		};
 	}
-}), Yt = {
+}), Dn = {
 	key: 0,
 	class: "rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, Xt = { class: "grid gap-4 md:grid-cols-2" }, Zt = {
+}, On = { class: "grid gap-4 md:grid-cols-2" }, kn = {
 	key: 1,
 	class: "grid gap-4 md:grid-cols-2"
-}, Qt = { class: "grid gap-4 md:grid-cols-2" }, $t = { class: "flex justify-end gap-2" }, en = /* @__PURE__ */ l({
+}, An = { class: "grid gap-4 md:grid-cols-2" }, jn = { class: "flex justify-end gap-2" }, Mn = /* @__PURE__ */ l({
 	__name: "TripPartyProfileModal",
 	props: {
 		show: { type: Boolean },
@@ -2005,7 +2199,7 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 	},
 	emits: ["close", "saved"],
 	setup(o, { emit: l }) {
-		let u = o, d = l, f = S(!1), p = S(""), m = x({
+		let u = o, d = l, f = C(!1), p = C(""), m = S({
 			name: "",
 			phone: "",
 			code: "",
@@ -2026,7 +2220,7 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 				m[e] = u.profile[e] || "";
 			}) : m.name = u.initialName || "";
 		}
-		M(() => [
+		P(() => [
 			u.show,
 			u.profile?.id,
 			u.initialName
@@ -2047,74 +2241,74 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 			}
 		}
 		return (t, l) => {
-			let u = T("BaseInput"), d = T("BaseInputGroup"), g = T("BaseTextarea"), v = T("BaseButton"), y = T("BaseModal");
-			return b(), n(y, {
+			let u = E("BaseInput"), d = E("BaseInputGroup"), g = E("BaseTextarea"), v = E("BaseButton"), y = E("BaseModal");
+			return x(), n(y, {
 				show: o.show,
 				size: "md",
 				closable: "",
 				onClose: l[13] ||= (e) => t.$emit("close")
 			}, {
-				header: P(() => [s(D(o.profile ? "Edit" : "Add New Party") + " — " + D(h.value), 1)]),
-				default: P(() => [a("form", {
+				header: I(() => [s(k(o.profile ? "Edit" : "Add New Party") + " — " + k(h.value), 1)]),
+				default: I(() => [a("form", {
 					class: "space-y-4 p-6",
-					onSubmit: L(_, ["prevent"])
+					onSubmit: z(_, ["prevent"])
 				}, [
-					p.value ? (b(), i("p", Yt, D(p.value), 1)) : r("", !0),
+					p.value ? (x(), i("p", Dn, k(p.value), 1)) : r("", !0),
 					c(d, {
 						label: "Name",
 						required: ""
 					}, {
-						default: P(() => [c(u, {
+						default: I(() => [c(u, {
 							modelValue: m.name,
 							"onUpdate:modelValue": l[0] ||= (e) => m.name = e,
 							required: ""
 						}, null, 8, ["modelValue"])]),
 						_: 1
 					}),
-					a("div", Xt, [c(d, { label: "Phone" }, {
-						default: P(() => [c(u, {
+					a("div", On, [c(d, { label: "Phone" }, {
+						default: I(() => [c(u, {
 							modelValue: m.phone,
 							"onUpdate:modelValue": l[1] ||= (e) => m.phone = e
 						}, null, 8, ["modelValue"])]),
 						_: 1
 					}), c(d, { label: "Code" }, {
-						default: P(() => [c(u, {
+						default: I(() => [c(u, {
 							modelValue: m.code,
 							"onUpdate:modelValue": l[2] ||= (e) => m.code = e
 						}, null, 8, ["modelValue"])]),
 						_: 1
 					})]),
 					c(d, { label: "Address" }, {
-						default: P(() => [c(g, {
+						default: I(() => [c(g, {
 							modelValue: m.address,
 							"onUpdate:modelValue": l[3] ||= (e) => m.address = e,
 							rows: 2
 						}, null, 8, ["modelValue"])]),
 						_: 1
 					}),
-					o.kind === "driver" ? r("", !0) : (b(), i("div", Zt, [c(d, { label: "PAN" }, {
-						default: P(() => [c(u, {
+					o.kind === "driver" ? r("", !0) : (x(), i("div", kn, [c(d, { label: "PAN" }, {
+						default: I(() => [c(u, {
 							modelValue: m.pan_number,
 							"onUpdate:modelValue": l[4] ||= (e) => m.pan_number = e
 						}, null, 8, ["modelValue"])]),
 						_: 1
 					}), c(d, { label: "Bank account" }, {
-						default: P(() => [c(u, {
+						default: I(() => [c(u, {
 							modelValue: m.bank_account_no,
 							"onUpdate:modelValue": l[5] ||= (e) => m.bank_account_no = e
 						}, null, 8, ["modelValue"])]),
 						_: 1
 					})])),
-					o.kind === "driver" ? (b(), i(e, { key: 2 }, [a("div", Qt, [
+					o.kind === "driver" ? (x(), i(e, { key: 2 }, [a("div", An, [
 						c(d, { label: "Licence number" }, {
-							default: P(() => [c(u, {
+							default: I(() => [c(u, {
 								modelValue: m.licence_no,
 								"onUpdate:modelValue": l[6] ||= (e) => m.licence_no = e
 							}, null, 8, ["modelValue"])]),
 							_: 1
 						}),
 						c(d, { label: "Licence date" }, {
-							default: P(() => [c(u, {
+							default: I(() => [c(u, {
 								modelValue: m.licence_date,
 								"onUpdate:modelValue": l[7] ||= (e) => m.licence_date = e,
 								type: "date"
@@ -2122,14 +2316,14 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 							_: 1
 						}),
 						c(d, { label: "Licence issued by" }, {
-							default: P(() => [c(u, {
+							default: I(() => [c(u, {
 								modelValue: m.licence_issued_by,
 								"onUpdate:modelValue": l[8] ||= (e) => m.licence_issued_by = e
 							}, null, 8, ["modelValue"])]),
 							_: 1
 						}),
 						c(d, { label: "Valid until" }, {
-							default: P(() => [c(u, {
+							default: I(() => [c(u, {
 								modelValue: m.valid_up_to,
 								"onUpdate:modelValue": l[9] ||= (e) => m.valid_up_to = e,
 								type: "date"
@@ -2137,36 +2331,36 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 							_: 1
 						})
 					]), c(d, { label: "RTO address" }, {
-						default: P(() => [c(g, {
+						default: I(() => [c(g, {
 							modelValue: m.rto_address,
 							"onUpdate:modelValue": l[10] ||= (e) => m.rto_address = e,
 							rows: 2
 						}, null, 8, ["modelValue"])]),
 						_: 1
 					})], 64)) : r("", !0),
-					o.kind === "broker" ? (b(), n(d, {
+					o.kind === "broker" ? (x(), n(d, {
 						key: 3,
 						label: "Advice date"
 					}, {
-						default: P(() => [c(u, {
+						default: I(() => [c(u, {
 							modelValue: m.advice_date,
 							"onUpdate:modelValue": l[11] ||= (e) => m.advice_date = e,
 							type: "date"
 						}, null, 8, ["modelValue"])]),
 						_: 1
 					})) : r("", !0),
-					a("div", $t, [c(v, {
+					a("div", jn, [c(v, {
 						type: "button",
 						variant: "primary-outline",
 						onClick: l[12] ||= (e) => t.$emit("close")
 					}, {
-						default: P(() => [...l[14] ||= [s("Cancel", -1)]]),
+						default: I(() => [...l[14] ||= [s("Cancel", -1)]]),
 						_: 1
 					}), c(v, {
 						type: "submit",
 						loading: f.value
 					}, {
-						default: P(() => [...l[15] ||= [s("Save & Select", -1)]]),
+						default: I(() => [...l[15] ||= [s("Save & Select", -1)]]),
 						_: 1
 					}, 8, ["loading"])])
 				], 32)]),
@@ -2174,10 +2368,10 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 			}, 8, ["show"]);
 		};
 	}
-}), tn = {
+}), Nn = {
 	key: 0,
 	class: "mb-4 rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, nn = { class: "grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2 xl:grid-cols-3" }, rn = { class: "grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2 xl:grid-cols-5" }, an = /* @__PURE__ */ l({
+}, Pn = { class: "grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2 xl:grid-cols-3" }, Fn = { class: "grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2 xl:grid-cols-5" }, In = /* @__PURE__ */ l({
 	__name: "TripLorryDetails",
 	props: {
 		modelValue: {},
@@ -2193,22 +2387,22 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 			owner: "Owner",
 			driver: "Driver",
 			broker: "Broker"
-		}, p = S([]), m = x({
+		}, p = C([]), m = S({
 			owner: "",
 			driver: "",
 			broker: ""
-		}), h = S(""), _ = S(!1), y = S("owner"), w = S(""), E = S(null);
-		function O(e) {
+		}), h = C(""), _ = C(!1), v = C("owner"), b = C(""), T = C(null);
+		function D(e) {
 			u("update:modelValue", {
 				...l.modelValue,
 				...e
 			});
 		}
-		function A(e) {
+		function O(e) {
 			return p.value.find((t) => t.id === l.modelValue[`${e}_profile_id`]) || null;
 		}
-		function j(e) {
-			let t = A(e);
+		function A(e) {
+			let t = O(e);
 			return t ? {
 				id: t.id,
 				name: t.name,
@@ -2216,7 +2410,7 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 				addresses: []
 			} : null;
 		}
-		function N(e) {
+		function M(e) {
 			let t = m[e].trim().toLowerCase();
 			return p.value.filter((t) => t.type.toLowerCase() === e).filter((e) => !t || e.name.toLowerCase().includes(t)).map((e) => ({
 				id: e.id,
@@ -2224,55 +2418,55 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 				subtitle: e.phone || e.code || ""
 			}));
 		}
-		function F(e, t) {
+		function N(e, t) {
 			let n = l.modelValue[`${e}_profile_id`], r = { [`${e}_profile_id`]: t };
-			l.modelValue.paid_to_profile_id === n && n !== t && (r.paid_to_profile_id = null), O(r);
+			l.modelValue.paid_to_profile_id === n && n !== t && (r.paid_to_profile_id = null), D(r);
 		}
-		let I = t(() => d.map(A).filter((e) => e !== null)), L = t(() => I.value.map((e) => ({
+		let F = t(() => d.map(O).filter((e) => e !== null)), L = t(() => F.value.map((e) => ({
 			id: e.id,
 			label: `${e.name} (${e.type.toUpperCase()})`
 		}))), R = t({
 			get: () => l.modelValue.paid_to_profile_id,
 			set: (e) => {
-				e !== l.modelValue.paid_to_profile_id && O({ paid_to_profile_id: e });
+				e !== l.modelValue.paid_to_profile_id && D({ paid_to_profile_id: e });
 			}
 		});
 		function z(e) {
 			return t({
 				get: () => l.modelValue[e] ? (l.modelValue[e] || 0) / 100 : "",
-				set: (t) => O({ [e]: t === "" ? 0 : Math.round(Number(t) * 100) })
+				set: (t) => D({ [e]: t === "" ? 0 : Math.round(Number(t) * 100) })
 			});
 		}
 		let B = z("lorry_hire_amount"), V = z("advance_amount"), H = z("final_amount_paid"), U = t(() => (Math.max(l.modelValue.lorry_hire_amount - l.modelValue.advance_amount - (l.modelValue.final_amount_paid || 0), 0) / 100).toFixed(2));
-		function W(e, t) {
-			y.value = e, w.value = t || "", E.value = null, _.value = !0;
+		function ee(e, t) {
+			v.value = e, b.value = t || "", T.value = null, _.value = !0;
+		}
+		function W(e) {
+			v.value = e, b.value = "", T.value = O(e), _.value = !0;
 		}
 		function G(e) {
-			y.value = e, w.value = "", E.value = A(e), _.value = !0;
+			p.value = [...p.value.filter((t) => t.id !== e.id), e], N(e.type.toLowerCase(), e.id), _.value = !1;
 		}
-		function K(e) {
-			p.value = [...p.value.filter((t) => t.id !== e.id), e], F(e.type.toLowerCase(), e.id), _.value = !1;
-		}
-		function q() {
+		function K() {
 			return l.modelValue.paid_to_profile_id ? l.modelValue.advance_amount > l.modelValue.lorry_hire_amount ? "Advance Paid cannot be greater than Lorry Hire." : l.modelValue.advance_amount + (l.modelValue.final_amount_paid || 0) > l.modelValue.lorry_hire_amount ? "Advance Paid + Due / Final Paid cannot be greater than Lorry Hire." : "" : "Select Paid To from the selected Owner, Driver, or Broker.";
 		}
-		return M(() => A("driver")?.id, () => u("driver-profile-change", A("driver")), { immediate: !0 }), v(async () => {
+		return P(() => O("driver")?.id, () => u("driver-profile-change", O("driver")), { immediate: !0 }), y(async () => {
 			try {
 				let { data: e } = await l.client.get("/api/v1/lorry-party-profiles");
 				p.value = e.data;
 			} catch (e) {
 				h.value = e?.response?.data?.message || "Party profiles could not be loaded.";
 			}
-		}), o({ validate: q }), (t, o) => {
-			let s = T("BaseContactPicker"), l = T("BaseCard"), u = T("BaseSelectInput"), p = T("BaseInputGroup"), v = T("BaseInput");
-			return b(), i("div", null, [
-				h.value ? (b(), i("p", tn, D(h.value), 1)) : r("", !0),
+		}), o({ validate: K }), (t, o) => {
+			let s = E("BaseContactPicker"), l = E("BaseCard"), u = E("BaseSelectInput"), p = E("BaseInputGroup"), y = E("BaseInput");
+			return x(), i("div", null, [
+				h.value ? (x(), i("p", Nn, k(h.value), 1)) : r("", !0),
 				c(l, { class: "relative z-30 mb-4" }, {
-					header: P(() => [...o[5] ||= [a("h2", { class: "text-base font-semibold text-heading" }, "Select Party (Owner / Driver / Broker)", -1)]]),
-					default: P(() => [a("div", nn, [(b(), i(e, null, C(d, (e) => c(s, {
+					header: I(() => [...o[5] ||= [a("h2", { class: "text-base font-semibold text-heading" }, "Select Party (Owner / Driver / Broker)", -1)]]),
+					default: I(() => [a("div", Pn, [(x(), i(e, null, w(d, (e) => c(s, {
 						key: e,
-						selected: j(e),
-						choices: N(e),
+						selected: A(e),
+						choices: M(e),
 						label: f[e],
 						placeholder: "Click to select",
 						"empty-text": "No profiles found",
@@ -2281,10 +2475,10 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 						"create-label": "Add New Party",
 						"edit-label": "Edit",
 						onSearch: (t) => m[e] = t,
-						onSelect: (t) => F(e, Number(t)),
-						onClear: (t) => F(e, null),
-						onCreate: (t) => W(e, t),
-						onEdit: (t) => G(e)
+						onSelect: (t) => N(e, Number(t)),
+						onClear: (t) => N(e, null),
+						onCreate: (t) => ee(e, t),
+						onEdit: (t) => W(e)
 					}, null, 8, [
 						"selected",
 						"choices",
@@ -2298,13 +2492,13 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 					_: 1
 				}),
 				c(l, { class: "relative z-20" }, {
-					header: P(() => [...o[6] ||= [a("h2", { class: "text-base font-semibold text-heading" }, "Freight Rate Card", -1)]]),
-					default: P(() => [a("div", rn, [
+					header: I(() => [...o[6] ||= [a("h2", { class: "text-base font-semibold text-heading" }, "Freight Rate Card", -1)]]),
+					default: I(() => [a("div", Fn, [
 						c(p, {
 							label: "Paid To",
 							required: ""
 						}, {
-							default: P(() => [c(u, {
+							default: I(() => [c(u, {
 								modelValue: R.value,
 								"onUpdate:modelValue": o[0] ||= (e) => R.value = e,
 								options: L.value,
@@ -2318,8 +2512,8 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 							label: "Lorry Hire",
 							required: ""
 						}, {
-							default: P(() => [c(v, {
-								modelValue: k(B),
+							default: I(() => [c(y, {
+								modelValue: j(B),
 								"onUpdate:modelValue": o[1] ||= (e) => g(B) ? B.value = e : null,
 								type: "number",
 								min: "0",
@@ -2328,8 +2522,8 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 							_: 1
 						}),
 						c(p, { label: "Advance Paid" }, {
-							default: P(() => [c(v, {
-								modelValue: k(V),
+							default: I(() => [c(y, {
+								modelValue: j(V),
 								"onUpdate:modelValue": o[2] ||= (e) => g(V) ? V.value = e : null,
 								type: "number",
 								min: "0",
@@ -2338,8 +2532,8 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 							_: 1
 						}),
 						c(p, { label: "Due / Final Paid" }, {
-							default: P(() => [c(v, {
-								modelValue: k(H),
+							default: I(() => [c(y, {
+								modelValue: j(H),
 								"onUpdate:modelValue": o[3] ||= (e) => g(H) ? H.value = e : null,
 								type: "number",
 								min: "0",
@@ -2348,7 +2542,7 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 							_: 1
 						}),
 						c(p, { label: "Balance Due" }, {
-							default: P(() => [c(v, {
+							default: I(() => [c(y, {
 								"model-value": U.value,
 								readonly: ""
 							}, null, 8, ["model-value"])]),
@@ -2357,14 +2551,14 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 					])]),
 					_: 1
 				}),
-				c(en, {
+				c(Mn, {
 					show: _.value,
-					kind: y.value,
-					profile: E.value,
-					"initial-name": w.value,
+					kind: v.value,
+					profile: T.value,
+					"initial-name": b.value,
 					client: n.client,
 					onClose: o[4] ||= (e) => _.value = !1,
-					onSaved: K
+					onSaved: G
 				}, null, 8, [
 					"show",
 					"kind",
@@ -2375,142 +2569,10 @@ var lt = { class: "mb-3 flex flex-wrap items-center justify-between gap-2" }, ut
 			]);
 		};
 	}
-});
-//#endregion
-//#region ../../node_modules/@vueuse/shared/dist/index.js
-function on(e, t) {
-	return f() ? (y(e, t), !0) : !1;
-}
-var sn = /* @__PURE__ */ new WeakMap(), cn = (...e) => {
-	let t = e[0], n = d()?.proxy ?? f();
-	if (n == null && !m()) throw Error("injectLocal must be called in setup");
-	return n && sn.has(n) && t in sn.get(n) ? sn.get(n)[t] : h(...e);
-}, ln = typeof window < "u" && typeof document < "u";
-typeof WorkerGlobalScope < "u" && globalThis instanceof WorkerGlobalScope;
-var un = Object.prototype.toString, dn = (e) => un.call(e) === "[object Object]", fn = () => {};
-function pn(e, t) {
-	function n(...n) {
-		return new Promise((r, i) => {
-			Promise.resolve(e(() => t.apply(this, n), {
-				fn: t,
-				thisArg: this,
-				args: n
-			})).then(r).catch(i);
-		});
-	}
-	return n;
-}
-var mn = (e) => e();
-function hn(e, t = {}) {
-	let n, r, i = fn, a = (e) => {
-		clearTimeout(e), i(), i = fn;
-	}, o;
-	return (s) => {
-		let c = O(e), l = O(t.maxWait);
-		return n && a(n), c <= 0 || l !== void 0 && l <= 0 ? (r &&= (a(r), void 0), Promise.resolve(s())) : new Promise((e, u) => {
-			i = t.rejectOnCancel ? u : e, o = s, l && !r && (r = setTimeout(() => {
-				n && a(n), r = void 0, e(o());
-			}, l)), n = setTimeout(() => {
-				r && a(r), r = void 0, e(s());
-			}, c);
-		});
-	};
-}
-function gn(e) {
-	return e.endsWith("rem") ? Number.parseFloat(e) * 16 : Number.parseFloat(e);
-}
-function _n(e) {
-	return Array.isArray(e) ? e : [e];
-}
-function vn(e) {
-	if (!ln) return e;
-	let t = 0, n, r, i = () => {
-		--t, r && t <= 0 && (r.stop(), n = void 0, r = void 0);
-	};
-	return ((...a) => (t += 1, r || (r = u(!0), n = r.run(() => e(...a))), on(i), n));
-}
-function yn(e, t, n = {}) {
-	let { eventFilter: r = mn, ...i } = n;
-	return M(e, pn(r, t), i);
-}
-function bn(e, t, n = {}) {
-	let { debounce: r = 0, maxWait: i = void 0, ...a } = n;
-	return yn(e, t, {
-		...a,
-		eventFilter: hn(r, { maxWait: i })
-	});
-}
-var xn = bn;
-function Sn(e, t, n) {
-	return M(e, t, {
-		...n,
-		immediate: !0
-	});
-}
-//#endregion
-//#region ../../node_modules/@vueuse/core/dist/index.js
-var Cn = ln ? window : void 0;
-ln && window.document, ln && window.navigator, ln && window.location;
-function wn(e) {
-	let t = O(e);
-	return t?.$el ?? t;
-}
-function Tn(...e) {
-	let n = (e, t, n, r) => (e.addEventListener(t, n, r), () => e.removeEventListener(t, n, r)), r = t(() => {
-		let t = _n(O(e[0])).filter((e) => e != null);
-		return t.every((e) => typeof e != "string") ? t : void 0;
-	});
-	return Sn(() => [
-		r.value?.map((e) => wn(e)) ?? [Cn].filter((e) => e != null),
-		_n(O(r.value ? e[1] : e[0])),
-		_n(k(r.value ? e[2] : e[1])),
-		O(r.value ? e[3] : e[2])
-	], ([e, t, r, i], a, o) => {
-		if (!e?.length || !t?.length || !r?.length) return;
-		let s = dn(i) ? { ...i } : i, c = e.flatMap((e) => t.flatMap((t) => r.map((r) => n(e, t, r, s))));
-		o(() => {
-			c.forEach((e) => e());
-		});
-	}, { flush: "post" });
-}
-function En() {
-	let e = E(!1), t = d();
-	return t && v(() => {
-		e.value = !0;
-	}, t), e;
-}
-/* @__NO_SIDE_EFFECTS__ */
-function Dn(e) {
-	let n = En();
-	return t(() => (n.value, !!e()));
-}
-var On = Symbol("vueuse-ssr-width");
-/* @__NO_SIDE_EFFECTS__ */
-function kn() {
-	let e = m() ? cn(On, null) : null;
-	return typeof e == "number" ? e : void 0;
-}
-function An(e, n = {}) {
-	let { window: r = Cn, ssrWidth: i = /* @__PURE__ */ kn() } = n, a = /* @__PURE__ */ Dn(() => r && "matchMedia" in r && typeof r.matchMedia == "function"), o = E(typeof i == "number"), s = E(), c = E(!1);
-	return N(() => {
-		if (o.value) {
-			o.value = !a.value, c.value = O(e).split(",").some((e) => {
-				let t = e.includes("not all"), n = e.match(/\(\s*min-width:\s*(-?\d+(?:\.\d*)?[a-z]+\s*)\)/), r = e.match(/\(\s*max-width:\s*(-?\d+(?:\.\d*)?[a-z]+\s*)\)/), a = !!(n || r);
-				return n && a && (a = i >= gn(n[1])), r && a && (a = i <= gn(r[1])), t ? !a : a;
-			});
-			return;
-		}
-		a.value && (s.value = r.matchMedia(O(e)), c.value = s.value.matches);
-	}), Tn(s, "change", (e) => {
-		c.value = e.matches;
-	}, { passive: !0 }), t(() => c.value);
-}
-//#endregion
-//#region resources/js/components/TripLrSelector.vue?vue&type=script&setup=true&lang.ts
-var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn = { class: "text-sm text-muted" }, Nn = { class: "flex flex-wrap gap-2" }, Pn = {
+}), Ln = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Rn = { class: "text-sm text-muted" }, zn = { class: "flex flex-wrap gap-2" }, Bn = {
 	key: 0,
 	class: "mb-4 rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, Fn = { class: "absolute items-center start-6 top-3.5 z-10 select-none" }, In = { class: "text-body" }, Ln = { class: "font-medium text-heading" }, Rn = /* @__PURE__ */ l({
+}, Vn = { class: "absolute items-center start-6 top-3.5 z-10 select-none" }, Hn = { class: "text-body" }, Un = { class: "font-medium text-heading" }, Wn = /* @__PURE__ */ l({
 	__name: "TripLrSelector",
 	props: {
 		modelValue: {},
@@ -2519,11 +2581,11 @@ var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn
 	},
 	emits: ["update:modelValue", "create-lr"],
 	setup(e, { emit: o }) {
-		let l = e, u = o, d = S(null), f = S([]), p = S(!1), m = S(""), h = x({
+		let l = e, u = o, d = C(null), f = C([]), p = C(!1), m = C(""), h = S({
 			current_page: 1,
 			last_page: 1,
 			total: 0
-		}), g = x({
+		}), g = S({
 			customer_id: null,
 			status: "",
 			from_date: "",
@@ -2535,7 +2597,7 @@ var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn
 		}, {
 			id: "AWAITING_TRANSFER",
 			label: "Awaiting Transfer"
-		}], C = [
+		}], b = [
 			{
 				key: "checkbox",
 				thClass: "extra w-10",
@@ -2568,17 +2630,17 @@ var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn
 			}
 		], w = t({
 			get: () => f.value.length > 0 && f.value.every((e) => l.modelValue.some((t) => t.id === e.id)),
-			set: (e) => e ? O() : k()
+			set: (e) => e ? D() : O()
 		});
-		function E(e) {
+		function T(e) {
 			let t = l.modelValue.some((t) => t.id === e.id);
 			u("update:modelValue", t ? l.modelValue.filter((t) => t.id !== e.id) : [...l.modelValue, e]);
 		}
-		function O() {
+		function D() {
 			let e = f.value.filter((e) => !l.modelValue.some((t) => t.id === e.id));
 			e.length && u("update:modelValue", [...l.modelValue, ...e]);
 		}
-		function k() {
+		function O() {
 			let e = new Set(f.value.map((e) => e.id));
 			u("update:modelValue", l.modelValue.filter((t) => !e.has(t.id)));
 		}
@@ -2592,16 +2654,16 @@ var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn
 					from_date: g.from_date || void 0,
 					to_date: g.to_date || void 0,
 					search: g.search || void 0,
-					...Te(t),
+					...Oe(t),
 					page: e,
 					per_page: 5
 				});
 				return n === v ? (f.value = r.data, Object.assign(h, r.meta), {
 					data: r.data,
-					pagination: Ee(r.meta, r.data.length, 5)
+					pagination: ke(r.meta, r.data.length, 5)
 				}) : {
 					data: f.value,
-					pagination: Ee(h, f.value.length, 5)
+					pagination: ke(h, f.value.length, 5)
 				};
 			} catch (e) {
 				throw m.value = e?.response?.data?.message || "Eligible LRs could not be loaded.", e;
@@ -2619,39 +2681,39 @@ var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn
 		function M() {
 			p.value && j(), p.value = !p.value;
 		}
-		return xn(g, () => void d.value?.refresh(), { debounce: 500 }), (t, o) => {
-			let l = T("BaseIcon"), f = T("BaseButton"), h = T("BaseCustomerSelectInput"), v = T("BaseInputGroup"), x = T("BaseSelectInput"), S = T("BaseDatePicker"), O = T("BaseInput"), k = T("BaseFilterWrapper"), N = T("BaseCheckbox"), F = T("BaseTable"), I = T("BaseCard");
-			return b(), i("div", null, [
-				a("div", jn, [a("p", Mn, D(e.modelValue.length) + " LR" + D(e.modelValue.length === 1 ? "" : "s") + " selected. Selections persist across filters and pages.", 1), a("div", Nn, [c(f, {
+		return un(g, () => void d.value?.refresh(), { debounce: 500 }), (t, o) => {
+			let l = E("BaseIcon"), f = E("BaseButton"), h = E("BaseCustomerSelectInput"), v = E("BaseInputGroup"), S = E("BaseSelectInput"), C = E("BaseDatePicker"), D = E("BaseInput"), O = E("BaseFilterWrapper"), N = E("BaseCheckbox"), P = E("BaseTable"), F = E("BaseCard");
+			return x(), i("div", null, [
+				a("div", Ln, [a("p", Rn, k(e.modelValue.length) + " LR" + k(e.modelValue.length === 1 ? "" : "s") + " selected. Selections persist across filters and pages.", 1), a("div", zn, [c(f, {
 					variant: "primary-outline",
 					"aria-expanded": p.value,
 					onClick: M
 				}, {
-					right: P((e) => [c(l, {
+					right: I((e) => [c(l, {
 						name: p.value ? "XMarkIcon" : "FunnelIcon",
 						class: _(e.class)
 					}, null, 8, ["name", "class"])]),
-					default: P(() => [o[7] ||= s(" Filter ", -1)]),
+					default: I(() => [o[7] ||= s(" Filter ", -1)]),
 					_: 1
-				}, 8, ["aria-expanded"]), e.allowNewLr ? (b(), n(f, {
+				}, 8, ["aria-expanded"]), e.allowNewLr ? (x(), n(f, {
 					key: 0,
 					onClick: o[0] ||= (e) => u("create-lr")
 				}, {
-					left: P((e) => [c(l, {
+					left: I((e) => [c(l, {
 						name: "PlusIcon",
 						class: _(e.class)
 					}, null, 8, ["class"])]),
-					default: P(() => [o[8] ||= s(" New LR ", -1)]),
+					default: I(() => [o[8] ||= s(" New LR ", -1)]),
 					_: 1
 				})) : r("", !0)])]),
-				c(k, {
+				c(O, {
 					show: p.value,
 					"row-on-xl": !0,
 					onClear: j
 				}, {
-					default: P(() => [
+					default: I(() => [
 						c(v, { label: "Customer" }, {
-							default: P(() => [c(h, {
+							default: I(() => [c(h, {
 								modelValue: g.customer_id,
 								"onUpdate:modelValue": o[1] ||= (e) => g.customer_id = e,
 								"value-prop": "id",
@@ -2661,7 +2723,7 @@ var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn
 							_: 1
 						}),
 						c(v, { label: "Status" }, {
-							default: P(() => [c(x, {
+							default: I(() => [c(S, {
 								modelValue: g.status,
 								"onUpdate:modelValue": o[2] ||= (e) => g.status = e,
 								options: y,
@@ -2672,7 +2734,7 @@ var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn
 							_: 1
 						}),
 						c(v, { label: "From" }, {
-							default: P(() => [c(S, {
+							default: I(() => [c(C, {
 								modelValue: g.from_date,
 								"onUpdate:modelValue": o[3] ||= (e) => g.from_date = e,
 								"calendar-button": !0,
@@ -2681,7 +2743,7 @@ var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn
 							_: 1
 						}),
 						c(v, { label: "To" }, {
-							default: P(() => [c(S, {
+							default: I(() => [c(C, {
 								modelValue: g.to_date,
 								"onUpdate:modelValue": o[4] ||= (e) => g.to_date = e,
 								"calendar-button": !0,
@@ -2690,7 +2752,7 @@ var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn
 							_: 1
 						}),
 						c(v, { label: "LR / Route" }, {
-							default: P(() => [c(O, {
+							default: I(() => [c(D, {
 								modelValue: g.search,
 								"onUpdate:modelValue": o[5] ||= (e) => g.search = e,
 								type: "search",
@@ -2701,38 +2763,38 @@ var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn
 					]),
 					_: 1
 				}, 8, ["show"]),
-				m.value ? (b(), i("p", Pn, D(m.value), 1)) : r("", !0),
-				c(I, null, {
-					header: P(() => [...o[9] ||= [a("h2", { class: "font-semibold text-heading" }, "Select LRs", -1)]]),
-					default: P(() => [c(F, {
+				m.value ? (x(), i("p", Bn, k(m.value), 1)) : r("", !0),
+				c(F, null, {
+					header: I(() => [...o[9] ||= [a("h2", { class: "font-semibold text-heading" }, "Select LRs", -1)]]),
+					default: I(() => [c(P, {
 						ref_key: "tableRef",
 						ref: d,
 						class: "mt-4",
 						data: A,
-						columns: C,
+						columns: b,
 						"placeholder-count": 5,
 						"no-results-message": "No eligible Booked or Awaiting Transfer LRs match these filters.",
 						caption: "Eligible LR Receipts"
 					}, {
-						header: P(() => [a("div", Fn, [c(N, {
+						header: I(() => [a("div", Vn, [c(N, {
 							modelValue: w.value,
 							"onUpdate:modelValue": o[6] ||= (e) => w.value = e,
 							"aria-label": "Select all LRs on this page",
 							variant: "primary"
 						}, null, 8, ["modelValue"])])]),
-						"cell-checkbox": P(({ row: t }) => [c(N, {
+						"cell-checkbox": I(({ row: t }) => [c(N, {
 							"model-value": e.modelValue.some((e) => e.id === t.data.id),
 							"aria-label": `Select ${t.data.number}`,
-							"onUpdate:modelValue": (e) => E(t.data)
+							"onUpdate:modelValue": (e) => T(t.data)
 						}, null, 8, [
 							"model-value",
 							"aria-label",
 							"onUpdate:modelValue"
 						])]),
-						"cell-number": P(({ row: e }) => [a("p", In, D(e.data.customer || "—"), 1), a("p", Ln, D(e.data.number), 1)]),
-						"cell-route": P(({ row: e }) => [s(D(e.data.from) + " → " + D(e.data.to), 1)]),
-						"cell-consignee": P(({ row: e }) => [s(D(e.data.consignee || "—"), 1)]),
-						"cell-truck_no": P(({ row: e }) => [s(D(e.data.truck_no || "—"), 1)]),
+						"cell-number": I(({ row: e }) => [a("p", Hn, k(e.data.customer || "—"), 1), a("p", Un, k(e.data.number), 1)]),
+						"cell-route": I(({ row: e }) => [s(k(e.data.from) + " → " + k(e.data.to), 1)]),
+						"cell-consignee": I(({ row: e }) => [s(k(e.data.consignee || "—"), 1)]),
+						"cell-truck_no": I(({ row: e }) => [s(k(e.data.truck_no || "—"), 1)]),
 						_: 1
 					}, 512)]),
 					_: 1
@@ -2743,7 +2805,7 @@ var jn = { class: "mb-4 flex flex-wrap items-center justify-between gap-2" }, Mn
 });
 //#endregion
 //#region resources/js/support/trip-details.ts
-function zn(e) {
+function Gn(e) {
 	return {
 		lr_id: e.id,
 		lr_number: e.number,
@@ -2754,9 +2816,9 @@ function zn(e) {
 		charged_weight: e.charged_weight || ""
 	};
 }
-function Bn(e, t) {
+function Kn(e, t) {
 	return e.map((e) => ({
-		...zn(e),
+		...Gn(e),
 		...t[e.id],
 		lr_id: e.id,
 		lr_number: e.number
@@ -2764,7 +2826,7 @@ function Bn(e, t) {
 }
 //#endregion
 //#region resources/js/components/TripDestinationDetails.vue?vue&type=script&setup=true&lang.ts
-var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un = { key: 0 }, Wn = { class: "grid gap-4 md:grid-cols-3" }, Gn = /* @__PURE__ */ l({
+var qn = { class: "space-y-4" }, Jn = { class: "mt-1 text-sm text-muted" }, Yn = { key: 0 }, Xn = { class: "grid gap-4 md:grid-cols-3" }, Zn = /* @__PURE__ */ l({
 	__name: "TripDestinationDetails",
 	props: {
 		lrs: {},
@@ -2774,18 +2836,18 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 	setup(t, { emit: o }) {
 		let l = t, u = o;
 		function d(e) {
-			return l.details[e.id] || zn(e);
+			return l.details[e.id] || Gn(e);
 		}
 		function f(e, t, n) {
 			u("change", e, t, n == null ? "" : String(n));
 		}
 		return (o, l) => {
-			let u = T("BaseInput"), p = T("BaseInputGroup"), m = T("BaseCard");
-			return b(), i("div", Vn, [(b(!0), i(e, null, C(t.lrs, (e) => (b(), n(m, { key: e.id }, {
-				header: P(() => [a("div", null, [l[0] ||= a("h2", { class: "font-semibold text-heading" }, "Trip Details", -1), a("p", Hn, [s(D(e.customer || "No customer"), 1), e.consignee ? (b(), i("span", Un, " · " + D(e.consignee), 1)) : r("", !0)])])]),
-				default: P(() => [a("div", Wn, [
+			let u = E("BaseInput"), p = E("BaseInputGroup"), m = E("BaseCard");
+			return x(), i("div", qn, [(x(!0), i(e, null, w(t.lrs, (e) => (x(), n(m, { key: e.id }, {
+				header: I(() => [a("div", null, [l[0] ||= a("h2", { class: "font-semibold text-heading" }, "Trip Details", -1), a("p", Jn, [s(k(e.customer || "No customer"), 1), e.consignee ? (x(), i("span", Yn, " · " + k(e.consignee), 1)) : r("", !0)])])]),
+				default: I(() => [a("div", Xn, [
 					c(p, { label: "From" }, {
-						default: P(() => [c(u, {
+						default: I(() => [c(u, {
 							"model-value": d(e).from_name,
 							"onUpdate:modelValue": (t) => f(e.id, "from_name", t)
 						}, null, 8, ["model-value", "onUpdate:modelValue"])]),
@@ -2795,7 +2857,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 						label: "To",
 						required: ""
 					}, {
-						default: P(() => [c(u, {
+						default: I(() => [c(u, {
 							"model-value": d(e).to_name,
 							required: "",
 							"onUpdate:modelValue": (t) => f(e.id, "to_name", t)
@@ -2803,28 +2865,28 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 						_: 2
 					}, 1024),
 					c(p, { label: "LR Number" }, {
-						default: P(() => [c(u, {
+						default: I(() => [c(u, {
 							"model-value": e.number,
 							readonly: ""
 						}, null, 8, ["model-value"])]),
 						_: 2
 					}, 1024),
 					c(p, { label: "No. of Packages" }, {
-						default: P(() => [c(u, {
+						default: I(() => [c(u, {
 							"model-value": d(e).no_of_packages,
 							"onUpdate:modelValue": (t) => f(e.id, "no_of_packages", t)
 						}, null, 8, ["model-value", "onUpdate:modelValue"])]),
 						_: 2
 					}, 1024),
 					c(p, { label: "Actual Weight" }, {
-						default: P(() => [c(u, {
+						default: I(() => [c(u, {
 							"model-value": d(e).actual_weight,
 							"onUpdate:modelValue": (t) => f(e.id, "actual_weight", t)
 						}, null, 8, ["model-value", "onUpdate:modelValue"])]),
 						_: 2
 					}, 1024),
 					c(p, { label: "Charge Weight" }, {
-						default: P(() => [c(u, {
+						default: I(() => [c(u, {
 							"model-value": d(e).charged_weight,
 							"onUpdate:modelValue": (t) => f(e.id, "charged_weight", t)
 						}, null, 8, ["model-value", "onUpdate:modelValue"])]),
@@ -2835,13 +2897,13 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			}, 1024))), 128))]);
 		};
 	}
-}), Kn = { class: "grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2" }, qn = { class: "mt-4 flex flex-wrap items-center gap-2" }, Jn = {
+}), Qn = { class: "grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2" }, $n = { class: "mt-4 flex flex-wrap items-center gap-2" }, er = {
 	key: 0,
 	class: "mt-4 rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, Yn = {
+}, tr = {
 	key: 1,
 	class: "mt-5 rounded-lg bg-alert-info-bg p-4 text-alert-info-text"
-}, Xn = { class: "mt-4 grid gap-4 md:grid-cols-2" }, Zn = { class: "flex gap-2" }, Qn = { class: "flex gap-2" }, $n = /* @__PURE__ */ l({
+}, nr = { class: "mt-4 grid gap-4 md:grid-cols-2" }, rr = { class: "flex gap-2" }, ir = { class: "flex gap-2" }, ar = /* @__PURE__ */ l({
 	__name: "TripTrackingSelector",
 	props: {
 		modelValue: {},
@@ -2850,11 +2912,11 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 	},
 	emits: ["update:modelValue"],
 	setup(e, { emit: o }) {
-		let l = e, u = o, d = S(""), f = S(""), p = S(!1), m = S(""), h = S(""), g = S(!1), _ = S(null), y = t(() => _.value?.id === l.modelValue && _.value?.setup || null);
-		M(() => l.driverProfile, (e) => {
+		let l = e, u = o, d = C(""), f = C(""), p = C(!1), m = C(""), h = C(""), g = C(!1), _ = C(null), v = t(() => _.value?.id === l.modelValue && _.value?.setup || null);
+		P(() => l.driverProfile, (e) => {
 			!e || g.value || (!d.value.trim() && e.name && (d.value = e.name), !f.value.trim() && e.phone && (f.value = e.phone));
 		}, { immediate: !0 });
-		async function x() {
+		async function b() {
 			m.value = "";
 			let e = d.value.trim(), t = f.value.trim();
 			if (!e) {
@@ -2880,7 +2942,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 				p.value = !1;
 			}
 		}
-		function C() {
+		function S() {
 			_.value = null, d.value = "", f.value = "", g.value = !0, h.value = "", u("update:modelValue", null);
 		}
 		async function w(e, t) {
@@ -2893,7 +2955,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 				h.value = t;
 			}
 		}
-		return v(async () => {
+		return y(async () => {
 			if (l.modelValue) try {
 				let e = (await $.devices(l.client)).data.find((e) => e.id === l.modelValue) || null;
 				e && (_.value = e, e.driver_name && (d.value = e.driver_name), e.driver_phone && (f.value = e.driver_phone));
@@ -2901,15 +2963,15 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 				m.value = e?.response?.data?.message || "Tracking device details could not be loaded.";
 			}
 		}), (t, o) => {
-			let l = T("BaseInput"), u = T("BaseInputGroup"), g = T("BaseButton"), _ = T("BaseCard");
-			return b(), n(_, { class: "relative z-20" }, {
-				header: P(() => [...o[4] ||= [a("h2", { class: "font-semibold text-heading" }, "Register Tracking Device", -1)]]),
-				default: P(() => [
-					a("div", Kn, [c(u, {
+			let l = E("BaseInput"), u = E("BaseInputGroup"), g = E("BaseButton"), _ = E("BaseCard");
+			return x(), n(_, { class: "relative z-20" }, {
+				header: I(() => [...o[4] ||= [a("h2", { class: "font-semibold text-heading" }, "Register Tracking Device", -1)]]),
+				default: I(() => [
+					a("div", Qn, [c(u, {
 						label: "Driver Name",
 						required: ""
 					}, {
-						default: P(() => [c(l, {
+						default: I(() => [c(l, {
 							modelValue: d.value,
 							"onUpdate:modelValue": o[0] ||= (e) => d.value = e,
 							placeholder: "Enter driver name"
@@ -2919,7 +2981,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 						label: "Mobile Number",
 						required: ""
 					}, {
-						default: P(() => [c(l, {
+						default: I(() => [c(l, {
 							modelValue: f.value,
 							"onUpdate:modelValue": o[1] ||= (e) => f.value = e,
 							type: "tel",
@@ -2927,55 +2989,55 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 						}, null, 8, ["modelValue"])]),
 						_: 1
 					})]),
-					a("div", qn, [c(g, {
+					a("div", $n, [c(g, {
 						type: "button",
 						loading: p.value,
 						disabled: p.value,
-						onClick: x
+						onClick: b
 					}, {
-						default: P(() => [s(D(e.modelValue ? "Register New Device" : "Register Device"), 1)]),
+						default: I(() => [s(k(e.modelValue ? "Register New Device" : "Register Device"), 1)]),
 						_: 1
-					}, 8, ["loading", "disabled"]), e.modelValue ? (b(), n(g, {
+					}, 8, ["loading", "disabled"]), e.modelValue ? (x(), n(g, {
 						key: 0,
 						type: "button",
 						variant: "primary-outline",
 						disabled: p.value,
-						onClick: C
+						onClick: S
 					}, {
-						default: P(() => [...o[5] ||= [s(" Remove Tracking ", -1)]]),
+						default: I(() => [...o[5] ||= [s(" Remove Tracking ", -1)]]),
 						_: 1
 					}, 8, ["disabled"])) : r("", !0)]),
 					o[8] ||= a("p", { class: "mt-3 text-sm text-muted" }, "Enter Driver Name and Mobile Number to generate a Device ID for the Traccar Client APK. You can skip this now and register later via Edit Trip.", -1),
-					m.value ? (b(), i("p", Jn, D(m.value), 1)) : r("", !0),
-					y.value ? (b(), i("div", Yn, [
+					m.value ? (x(), i("p", er, k(m.value), 1)) : r("", !0),
+					v.value ? (x(), i("div", tr, [
 						o[6] ||= a("h3", { class: "font-semibold" }, "Traccar Client Setup", -1),
 						o[7] ||= a("p", { class: "mt-1 text-sm" }, "Enter these two values in the Traccar Client mobile APK on the driver’s phone.", -1),
-						a("div", Xn, [c(u, { label: "Server URL" }, {
-							default: P(() => [a("div", Zn, [c(l, {
-								"model-value": y.value.server_url || "Not configured",
+						a("div", nr, [c(u, { label: "Server URL" }, {
+							default: I(() => [a("div", rr, [c(l, {
+								"model-value": v.value.server_url || "Not configured",
 								readonly: "",
 								class: "flex-1"
 							}, null, 8, ["model-value"]), c(g, {
 								type: "button",
 								variant: "primary-outline",
-								disabled: !y.value.server_url,
-								onClick: o[2] ||= (e) => w(y.value.server_url, "server")
+								disabled: !v.value.server_url,
+								onClick: o[2] ||= (e) => w(v.value.server_url, "server")
 							}, {
-								default: P(() => [s(D(h.value === "server" ? "Copied" : "Copy"), 1)]),
+								default: I(() => [s(k(h.value === "server" ? "Copied" : "Copy"), 1)]),
 								_: 1
 							}, 8, ["disabled"])])]),
 							_: 1
 						}), c(u, { label: "Device Identifier" }, {
-							default: P(() => [a("div", Qn, [c(l, {
-								"model-value": y.value.device_id,
+							default: I(() => [a("div", ir, [c(l, {
+								"model-value": v.value.device_id,
 								readonly: "",
 								class: "flex-1"
 							}, null, 8, ["model-value"]), c(g, {
 								type: "button",
 								variant: "primary-outline",
-								onClick: o[3] ||= (e) => w(y.value.device_id, "device")
+								onClick: o[3] ||= (e) => w(v.value.device_id, "device")
 							}, {
-								default: P(() => [s(D(h.value === "device" ? "Copied" : "Copy"), 1)]),
+								default: I(() => [s(k(h.value === "device" ? "Copied" : "Copy"), 1)]),
 								_: 1
 							})])]),
 							_: 1
@@ -2986,13 +3048,13 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			});
 		};
 	}
-}), er = { class: "space-y-5 p-4 md:p-6" }, tr = { class: "flex flex-col justify-between gap-3 lg:flex-row lg:items-start" }, nr = { class: "mt-1 text-2xl font-semibold text-heading" }, rr = { class: "text-sm text-muted" }, ir = {
+}), or = { class: "space-y-5 p-4 md:p-6" }, sr = { class: "flex flex-col justify-between gap-3 lg:flex-row lg:items-start" }, cr = { class: "mt-1 text-2xl font-semibold text-heading" }, lr = { class: "text-sm text-muted" }, ur = {
 	class: "grid grid-cols-2 gap-2 md:grid-cols-4",
 	"aria-label": "Trip planning steps"
-}, ar = ["onClick"], or = {
+}, dr = ["onClick"], fr = {
 	key: 0,
 	class: "rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, sr = { class: "flex justify-between" }, cr = /* @__PURE__ */ l({
+}, pr = { class: "flex justify-between" }, mr = /* @__PURE__ */ l({
 	__name: "TripPlannerPage",
 	props: {
 		id: {},
@@ -3001,12 +3063,12 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 		notify: { type: Function }
 	},
 	setup(o) {
-		let l = o, u = l.router, d = l.id ? Number(l.id) : null, f = S(1), p = S(!1), m = S(""), h = S("PLANNED"), g = S(/* @__PURE__ */ new Map()), y = x({}), w = [
+		let l = o, u = l.router, d = l.id ? Number(l.id) : null, f = C(1), p = C(!1), m = C(""), h = C("PLANNED"), g = C(/* @__PURE__ */ new Map()), v = S({}), b = [
 			"Select LRs",
 			"Lorry Details",
 			"Destination",
 			"Track"
-		], E = x({ selected_device_id: null }), O = S({
+		], T = S({ selected_device_id: null }), D = C({
 			owner_profile_id: null,
 			driver_profile_id: null,
 			broker_profile_id: null,
@@ -3014,22 +3076,22 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			lorry_hire_amount: 0,
 			advance_amount: 0,
 			final_amount_paid: 0
-		}), A = S(null), M = S(null), N = t(() => [...g.value.values()]), I = t(() => [...new Set(N.value.map((e) => y[e.id]?.from_name.trim() || "").filter(Boolean))]);
-		function L(e) {
+		}), O = C(null), A = C(null), M = t(() => [...g.value.values()]), P = t(() => [...new Set(M.value.map((e) => v[e.id]?.from_name.trim() || "").filter(Boolean))]);
+		function F(e) {
 			g.value = new Map(e.map((e) => [e.id, e]));
 			let t = new Set(e.map((e) => e.id));
-			Object.keys(y).forEach((e) => {
-				t.has(Number(e)) || delete y[Number(e)];
+			Object.keys(v).forEach((e) => {
+				t.has(Number(e)) || delete v[Number(e)];
 			}), e.forEach((e) => {
-				y[e.id] || (y[e.id] = zn(e));
+				v[e.id] || (v[e.id] = Gn(e));
 			});
 		}
 		function R(e, t, n) {
 			let r = g.value.get(e);
-			r && (y[e] || (y[e] = zn(r)), y[e][t] = n);
+			r && (v[e] || (v[e] = Gn(r)), v[e][t] = n);
 		}
 		function z() {
-			return A.value ? A.value.validate() : O.value.paid_to_profile_id ? O.value.advance_amount > O.value.lorry_hire_amount ? "Advance Paid cannot be greater than Lorry Hire." : O.value.advance_amount + (O.value.final_amount_paid || 0) > O.value.lorry_hire_amount ? "Advance Paid + Due / Final Paid cannot be greater than Lorry Hire." : "" : "Select Paid To from the selected Owner, Driver, or Broker.";
+			return O.value ? O.value.validate() : D.value.paid_to_profile_id ? D.value.advance_amount > D.value.lorry_hire_amount ? "Advance Paid cannot be greater than Lorry Hire." : D.value.advance_amount + (D.value.final_amount_paid || 0) > D.value.lorry_hire_amount ? "Advance Paid + Due / Final Paid cannot be greater than Lorry Hire." : "" : "Select Paid To from the selected Owner, Driver, or Broker.";
 		}
 		function B(e) {
 			if (m.value = "", e > 2) {
@@ -3049,12 +3111,12 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			f.value = e;
 		}
 		function V() {
-			let e = N.value.find((e) => !y[e.id]?.to_name.trim());
+			let e = M.value.find((e) => !v[e.id]?.to_name.trim());
 			return e ? `Enter To Station for ${e.number}.` : "";
 		}
 		async function H(e) {
 			let [{ data: t }, { data: n }] = await Promise.all([$.trip(l.client, e), $.lorryDetails(l.client, e)]);
-			h.value = t.status, Object.assign(E, { selected_device_id: t.selected_device_id }), O.value = n;
+			h.value = t.status, Object.assign(T, { selected_device_id: t.selected_device_id }), D.value = n;
 			let r = [];
 			t.stops.forEach((e) => e.legs.filter((e) => e.active).forEach((e) => {
 				r.push({
@@ -3072,8 +3134,8 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 					charged_weight: e.trip_details?.charged_weight || null,
 					weight: null
 				});
-			})), L(r), t.stops.forEach((e) => e.legs.filter((e) => e.active).forEach((e) => {
-				e.trip_details && (y[e.lr.id] = { ...e.trip_details });
+			})), F(r), t.stops.forEach((e) => e.legs.filter((e) => e.active).forEach((e) => {
+				e.trip_details && (v[e.lr.id] = { ...e.trip_details });
 			}));
 		}
 		async function U() {
@@ -3091,12 +3153,12 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			p.value = !0;
 			try {
 				let e = {
-					...E,
-					...O.value,
-					origin_name: I.value.length === 1 ? I.value[0] : null,
+					...T,
+					...D.value,
+					origin_name: P.value.length === 1 ? P.value[0] : null,
 					origin_address: null,
 					lr_ids: [...g.value.keys()],
-					trip_details: Bn(N.value, y)
+					trip_details: Kn(M.value, v)
 				}, t = await $.saveTrip(l.client, e, d || void 0);
 				l.notify("success", "Trip and its linked Lorry Receipt saved successfully."), await u.push(`/admin/modules/lr-receipts/trips/${t.data.id}`);
 			} catch (e) {
@@ -3105,7 +3167,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 				p.value = !1;
 			}
 		}
-		return v(async () => {
+		return y(async () => {
 			try {
 				if (d) {
 					await H(d);
@@ -3113,7 +3175,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 					Number.isInteger(e) && e >= 1 && e <= 4 && (f.value = e);
 				} else {
 					let e = Number(u.currentRoute.value.query.lr_id);
-					e && L((await $.eligible(l.client, {
+					e && F((await $.eligible(l.client, {
 						lr_id: e,
 						per_page: 1
 					})).data);
@@ -3122,88 +3184,88 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 				m.value = e?.response?.data?.message || "Trip planning data could not be loaded.";
 			}
 		}), (t, o) => {
-			let g = T("BaseButton");
-			return b(), i("div", er, [
-				a("header", tr, [a("div", null, [
+			let g = E("BaseButton");
+			return x(), i("div", or, [
+				a("header", sr, [a("div", null, [
 					a("button", {
 						type: "button",
 						class: "text-sm text-primary-600",
-						onClick: o[0] ||= (e) => k(u).push("/admin/modules/lr-receipts/trips")
+						onClick: o[0] ||= (e) => j(u).push("/admin/modules/lr-receipts/trips")
 					}, "← Trips"),
-					a("h1", nr, D(k(d) ? "Edit Trip" : "New Trip"), 1),
-					a("p", rr, D(h.value === "DISPATCHED" ? "Update Lorry Details, station details, or tracking device for this Dispatched Trip." : "Plan the manifest and Lorry Details first. Saving creates the Planned Trip and its linked Lorry Receipt without dispatching it."), 1)
+					a("h1", cr, k(j(d) ? "Edit Trip" : "New Trip"), 1),
+					a("p", lr, k(h.value === "DISPATCHED" ? "Update Lorry Details, station details, or tracking device for this Dispatched Trip." : "Plan the manifest and Lorry Details first. Saving creates the Planned Trip and its linked Lorry Receipt without dispatching it."), 1)
 				])]),
-				a("nav", ir, [(b(), i(e, null, C(w, (e, t) => a("button", {
+				a("nav", ur, [(x(), i(e, null, w(b, (e, t) => a("button", {
 					key: e,
 					type: "button",
 					class: _(["rounded-lg border px-3 py-2 text-sm", f.value === t + 1 ? "border-primary-500 bg-primary-50 text-primary-700" : "border-line-default text-muted"]),
 					onClick: (e) => B(t + 1)
-				}, D(t + 1) + ". " + D(e), 11, ar)), 64))]),
-				m.value ? (b(), i("p", or, D(m.value), 1)) : r("", !0),
-				F(c(an, {
+				}, k(t + 1) + ". " + k(e), 11, dr)), 64))]),
+				m.value ? (x(), i("p", fr, k(m.value), 1)) : r("", !0),
+				L(c(In, {
 					ref_key: "lorryDetailsRef",
-					ref: A,
-					modelValue: O.value,
-					"onUpdate:modelValue": o[1] ||= (e) => O.value = e,
+					ref: O,
+					modelValue: D.value,
+					"onUpdate:modelValue": o[1] ||= (e) => D.value = e,
 					client: l.client,
-					onDriverProfileChange: o[2] ||= (e) => M.value = e
-				}, null, 8, ["modelValue", "client"]), [[j, f.value === 2]]),
-				f.value === 1 ? (b(), n(Rn, {
+					onDriverProfileChange: o[2] ||= (e) => A.value = e
+				}, null, 8, ["modelValue", "client"]), [[N, f.value === 2]]),
+				f.value === 1 ? (x(), n(Wn, {
 					key: 1,
-					"model-value": N.value,
+					"model-value": M.value,
 					client: l.client,
 					"allow-new-lr": !0,
-					"onUpdate:modelValue": L,
-					onCreateLr: o[3] ||= (e) => k(u).push({
+					"onUpdate:modelValue": F,
+					onCreateLr: o[3] ||= (e) => j(u).push({
 						path: "/admin/lr-receipts/create",
 						query: { from: "trip-create" }
 					})
 				}, null, 8, ["model-value", "client"])) : r("", !0),
-				f.value === 3 ? (b(), n(Gn, {
+				f.value === 3 ? (x(), n(Zn, {
 					key: 2,
-					lrs: N.value,
-					details: y,
+					lrs: M.value,
+					details: v,
 					onChange: R
 				}, null, 8, ["lrs", "details"])) : r("", !0),
-				f.value === 4 ? (b(), n($n, {
+				f.value === 4 ? (x(), n(ar, {
 					key: 3,
-					modelValue: E.selected_device_id,
-					"onUpdate:modelValue": o[4] ||= (e) => E.selected_device_id = e,
+					modelValue: T.selected_device_id,
+					"onUpdate:modelValue": o[4] ||= (e) => T.selected_device_id = e,
 					client: l.client,
-					"driver-profile": M.value
+					"driver-profile": A.value
 				}, null, 8, [
 					"modelValue",
 					"client",
 					"driver-profile"
 				])) : r("", !0),
-				a("div", sr, [c(g, {
+				a("div", pr, [c(g, {
 					variant: "primary-outline",
 					disabled: f.value === 1,
 					onClick: o[5] ||= (e) => f.value--
 				}, {
-					default: P(() => [...o[7] ||= [s("Previous", -1)]]),
+					default: I(() => [...o[7] ||= [s("Previous", -1)]]),
 					_: 1
-				}, 8, ["disabled"]), f.value < 4 ? (b(), n(g, {
+				}, 8, ["disabled"]), f.value < 4 ? (x(), n(g, {
 					key: 0,
 					onClick: o[6] ||= (e) => B(f.value + 1)
 				}, {
-					default: P(() => [...o[8] ||= [s("Continue", -1)]]),
+					default: I(() => [...o[8] ||= [s("Continue", -1)]]),
 					_: 1
-				})) : (b(), n(g, {
+				})) : (x(), n(g, {
 					key: 1,
 					loading: p.value,
 					onClick: U
 				}, {
-					default: P(() => [...o[9] ||= [s("Done", -1)]]),
+					default: I(() => [...o[9] ||= [s("Done", -1)]]),
 					_: 1
 				}, 8, ["loading"]))])
 			]);
 		};
 	}
-}), lr = { class: "text-sm text-muted" }, ur = {
+}), hr = { class: "text-sm text-muted" }, gr = {
 	key: 0,
 	class: "rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, dr = { class: "flex justify-end gap-2" }, fr = /* @__PURE__ */ l({
+}, _r = { class: "flex justify-end gap-2" }, vr = /* @__PURE__ */ l({
 	__name: "DeliveryModal",
 	props: {
 		show: { type: Boolean },
@@ -3212,13 +3274,13 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 	},
 	emits: ["close", "saved"],
 	setup(e, { emit: o }) {
-		let l = e, u = o, d = S(!1), f = S(""), p = x({
+		let l = e, u = o, d = C(!1), f = C(""), p = S({
 			occurred_at: "",
 			receiver_name: "",
 			receiver_phone: "",
 			notes: ""
 		}), m = t(() => `${l.leg?.lr.number ?? ""} · ${l.leg?.lr.customer ?? ""}`);
-		M(() => l.show, (e) => {
+		P(() => l.show, (e) => {
 			e && (f.value = "", p.occurred_at = (/* @__PURE__ */ new Date()).toISOString().slice(0, 16));
 		});
 		async function h() {
@@ -3237,23 +3299,23 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			}
 		}
 		return (t, o) => {
-			let l = T("BaseInput"), g = T("BaseInputGroup"), _ = T("BaseTextarea"), v = T("BaseButton"), y = T("BaseModal");
-			return b(), n(y, {
+			let l = E("BaseInput"), g = E("BaseInputGroup"), _ = E("BaseTextarea"), v = E("BaseButton"), y = E("BaseModal");
+			return x(), n(y, {
 				show: e.show,
 				closable: "",
 				onClose: o[5] ||= (e) => u("close")
 			}, {
-				header: P(() => [...o[6] ||= [s("Record Delivery", -1)]]),
-				default: P(() => [a("form", {
+				header: I(() => [...o[6] ||= [s("Record Delivery", -1)]]),
+				default: I(() => [a("form", {
 					class: "space-y-4 p-6",
-					onSubmit: L(h, ["prevent"])
+					onSubmit: z(h, ["prevent"])
 				}, [
-					a("p", lr, D(m.value), 1),
+					a("p", hr, k(m.value), 1),
 					c(g, {
 						label: "Actual time",
 						required: ""
 					}, {
-						default: P(() => [c(l, {
+						default: I(() => [c(l, {
 							modelValue: p.occurred_at,
 							"onUpdate:modelValue": o[0] ||= (e) => p.occurred_at = e,
 							type: "datetime-local",
@@ -3265,7 +3327,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 						label: "Receiver name",
 						required: ""
 					}, {
-						default: P(() => [c(l, {
+						default: I(() => [c(l, {
 							modelValue: p.receiver_name,
 							"onUpdate:modelValue": o[1] ||= (e) => p.receiver_name = e,
 							required: ""
@@ -3273,33 +3335,33 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 						_: 1
 					}),
 					c(g, { label: "Receiver phone" }, {
-						default: P(() => [c(l, {
+						default: I(() => [c(l, {
 							modelValue: p.receiver_phone,
 							"onUpdate:modelValue": o[2] ||= (e) => p.receiver_phone = e
 						}, null, 8, ["modelValue"])]),
 						_: 1
 					}),
 					c(g, { label: "Notes" }, {
-						default: P(() => [c(_, {
+						default: I(() => [c(_, {
 							modelValue: p.notes,
 							"onUpdate:modelValue": o[3] ||= (e) => p.notes = e,
 							rows: 3
 						}, null, 8, ["modelValue"])]),
 						_: 1
 					}),
-					f.value ? (b(), i("p", ur, D(f.value), 1)) : r("", !0),
-					a("div", dr, [c(v, {
+					f.value ? (x(), i("p", gr, k(f.value), 1)) : r("", !0),
+					a("div", _r, [c(v, {
 						type: "button",
 						variant: "primary-outline",
 						onClick: o[4] ||= (e) => u("close")
 					}, {
-						default: P(() => [...o[7] ||= [s("Cancel", -1)]]),
+						default: I(() => [...o[7] ||= [s("Cancel", -1)]]),
 						_: 1
 					}), c(v, {
 						type: "submit",
 						loading: d.value
 					}, {
-						default: P(() => [...o[8] ||= [s("Save outcome", -1)]]),
+						default: I(() => [...o[8] ||= [s("Save outcome", -1)]]),
 						_: 1
 					}, 8, ["loading"])])
 				], 32)]),
@@ -3307,13 +3369,13 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			}, 8, ["show"]);
 		};
 	}
-}), pr = { class: "space-y-5 p-6" }, mr = {
+}), yr = { class: "space-y-5 p-6" }, br = {
 	key: 0,
 	class: "rounded bg-alert-info-bg p-3 text-sm text-alert-info-text"
-}, hr = {
+}, xr = {
 	key: 2,
 	class: "rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, gr = { class: "flex justify-end gap-2" }, _r = /* @__PURE__ */ l({
+}, Sr = { class: "flex justify-end gap-2" }, Cr = /* @__PURE__ */ l({
 	__name: "TripAddLrsModal",
 	props: {
 		show: { type: Boolean },
@@ -3322,19 +3384,19 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 	},
 	emits: ["close", "saved"],
 	setup(e, { emit: t }) {
-		let o = e, l = t, u = S([]), d = x({}), f = S(!1), p = S("");
+		let o = e, l = t, u = C([]), d = S({}), f = C(!1), p = C("");
 		function m(e) {
 			u.value = e;
 			let t = new Set(e.map((e) => e.id));
 			Object.keys(d).forEach((e) => {
 				t.has(Number(e)) || delete d[Number(e)];
 			}), e.forEach((e) => {
-				d[e.id] || (d[e.id] = zn(e));
+				d[e.id] || (d[e.id] = Gn(e));
 			});
 		}
 		function h(e, t, n) {
 			let r = u.value.find((t) => t.id === e);
-			r && (d[e] || (d[e] = zn(r)), d[e][t] = n);
+			r && (d[e] || (d[e] = Gn(r)), d[e][t] = n);
 		}
 		async function g() {
 			let e = u.value.find((e) => !d[e.id]?.to_name.trim());
@@ -3346,7 +3408,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			try {
 				await $.addLrs(o.client, o.trip.id, {
 					lr_ids: u.value.map((e) => e.id),
-					trip_details: Bn(u.value, d)
+					trip_details: Kn(u.value, d)
 				}), l("saved"), l("close");
 			} catch (e) {
 				p.value = e?.response?.data?.message || "The LRs could not be added to this Trip.";
@@ -3354,44 +3416,44 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 				f.value = !1;
 			}
 		}
-		return M(() => o.show, (e) => {
+		return P(() => o.show, (e) => {
 			e && (m([]), p.value = "");
 		}), (t, o) => {
-			let _ = T("BaseButton"), v = T("BaseModal");
-			return b(), n(v, {
+			let _ = E("BaseButton"), v = E("BaseModal");
+			return x(), n(v, {
 				show: e.show,
 				closable: "",
 				size: "lg",
 				onClose: o[1] ||= (e) => l("close")
 			}, {
-				header: P(() => [s("Add LRs to " + D(e.trip.trip_number), 1)]),
-				default: P(() => [a("div", pr, [
+				header: I(() => [s("Add LRs to " + k(e.trip.trip_number), 1)]),
+				default: I(() => [a("div", yr, [
 					o[3] ||= a("p", { class: "text-sm text-muted" }, "Select additional LRs and enter their Trip Details. Existing LRs and delivery history will not change.", -1),
-					e.trip.status === "DISPATCHED" ? (b(), i("p", mr, "This Trip is already dispatched. Added LRs will immediately become In Transit and use its current tracking phone.")) : r("", !0),
-					c(Rn, {
+					e.trip.status === "DISPATCHED" ? (x(), i("p", br, "This Trip is already dispatched. Added LRs will immediately become In Transit and use its current tracking phone.")) : r("", !0),
+					c(Wn, {
 						"model-value": u.value,
 						client: e.client,
 						"onUpdate:modelValue": m
 					}, null, 8, ["model-value", "client"]),
-					u.value.length ? (b(), n(Gn, {
+					u.value.length ? (x(), n(Zn, {
 						key: 1,
 						lrs: u.value,
 						details: d,
 						onChange: h
 					}, null, 8, ["lrs", "details"])) : r("", !0),
-					p.value ? (b(), i("p", hr, D(p.value), 1)) : r("", !0),
-					a("div", gr, [c(_, {
+					p.value ? (x(), i("p", xr, k(p.value), 1)) : r("", !0),
+					a("div", Sr, [c(_, {
 						variant: "primary-outline",
 						onClick: o[0] ||= (e) => l("close")
 					}, {
-						default: P(() => [...o[2] ||= [s("Cancel", -1)]]),
+						default: I(() => [...o[2] ||= [s("Cancel", -1)]]),
 						_: 1
 					}), c(_, {
 						loading: f.value,
 						disabled: !u.value.length,
 						onClick: g
 					}, {
-						default: P(() => [s("Add " + D(u.value.length || "") + " LR" + D(u.value.length === 1 ? "" : "s") + " to Trip", 1)]),
+						default: I(() => [s("Add " + k(u.value.length || "") + " LR" + k(u.value.length === 1 ? "" : "s") + " to Trip", 1)]),
 						_: 1
 					}, 8, ["loading", "disabled"])])
 				])]),
@@ -3399,10 +3461,10 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			}, 8, ["show"]);
 		};
 	}
-}), vr = { class: "space-y-4 p-6" }, yr = { class: "grid gap-2 md:grid-cols-2" }, br = ["onClick"], xr = { class: "min-w-0" }, Sr = { class: "truncate text-sm font-semibold text-heading" }, Cr = { class: "mt-0.5 text-xs text-muted" }, wr = { key: 0 }, Tr = { class: "divide-y divide-line-light rounded-lg border border-line-default" }, Er = { class: "flex items-center gap-3 min-w-0" }, Dr = { class: "min-w-0" }, Or = { class: "text-sm font-medium text-heading" }, kr = { class: "truncate text-xs text-muted" }, Ar = { class: "shrink-0 text-xs text-subtle" }, jr = {
+}), wr = { class: "space-y-4 p-6" }, Tr = { class: "grid gap-2 md:grid-cols-2" }, Er = ["onClick"], Dr = { class: "min-w-0" }, Or = { class: "truncate text-sm font-semibold text-heading" }, kr = { class: "mt-0.5 text-xs text-muted" }, Ar = { key: 0 }, jr = { class: "divide-y divide-line-light rounded-lg border border-line-default" }, Mr = { class: "flex items-center gap-3 min-w-0" }, Nr = { class: "min-w-0" }, Pr = { class: "text-sm font-medium text-heading" }, Fr = { class: "truncate text-xs text-muted" }, Ir = { class: "shrink-0 text-xs text-subtle" }, Lr = {
 	key: 1,
 	class: "rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, Mr = { class: "flex justify-end gap-2" }, Nr = /* @__PURE__ */ l({
+}, Rr = { class: "flex justify-end gap-2" }, zr = /* @__PURE__ */ l({
 	__name: "TripBillingModal",
 	props: {
 		show: { type: Boolean },
@@ -3410,7 +3472,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 	},
 	emits: ["close", "proceed"],
 	setup(o, { emit: l }) {
-		let u = o, d = l, f = S(null), p = S([]), m = S(""), h = t(() => {
+		let u = o, d = l, f = C(null), p = C([]), m = C(""), h = t(() => {
 			let e = /* @__PURE__ */ new Map(), t = (t, n, r, i) => {
 				if (!t) return;
 				let a = e.get(t) || {
@@ -3434,7 +3496,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 		function v(e) {
 			f.value = e, m.value = "", p.value = g.value.map((e) => e.id);
 		}
-		M(() => u.show, (e) => {
+		P(() => u.show, (e) => {
 			if (!e) return;
 			m.value = "";
 			let t = h.value[0];
@@ -3451,26 +3513,26 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			});
 		}
 		return (t, l) => {
-			let u = T("BaseCheckbox"), x = T("BaseButton"), S = T("BaseModal");
-			return b(), n(S, {
+			let u = E("BaseCheckbox"), b = E("BaseButton"), S = E("BaseModal");
+			return x(), n(S, {
 				show: o.show,
 				size: "lg",
 				closable: "",
 				onClose: l[2] ||= (e) => d("close")
 			}, {
-				header: P(() => [...l[3] ||= [s("Create Invoice Receipt", -1)]]),
-				default: P(() => [a("div", vr, [
+				header: I(() => [...l[3] ||= [s("Create Invoice Receipt", -1)]]),
+				default: I(() => [a("div", wr, [
 					l[8] ||= a("p", { class: "text-sm text-muted" }, " Select the billing party and remaining unbilled LRs for this Invoice Receipt. You will enter the rate manually on the next screen. ", -1),
-					a("div", null, [l[4] ||= a("p", { class: "mb-2 text-xs font-semibold uppercase tracking-wide text-subtle" }, "Billing Party", -1), a("div", yr, [(b(!0), i(e, null, C(h.value, (e) => (b(), i("button", {
+					a("div", null, [l[4] ||= a("p", { class: "mb-2 text-xs font-semibold uppercase tracking-wide text-subtle" }, "Billing Party", -1), a("div", Tr, [(x(!0), i(e, null, w(h.value, (e) => (x(), i("button", {
 						key: e.customerId,
 						type: "button",
 						class: _(["flex items-start justify-between rounded-lg border px-3 py-2.5 text-left transition-colors", f.value === e.customerId ? "border-primary-500 bg-primary-50" : "border-line-default hover:bg-hover"]),
 						onClick: (t) => v(e.customerId)
-					}, [a("div", xr, [a("p", Sr, D(e.customerName), 1), a("p", Cr, D(e.roles.join(" / ")) + " · " + D(e.lrNumbers.length) + " LR" + D(e.lrNumbers.length === 1 ? "" : "s") + " (" + D(e.lrNumbers.join(", ")) + ") ", 1)])], 10, br))), 128))])]),
-					g.value.length ? (b(), i("div", wr, [l[5] ||= a("p", { class: "mb-2 text-xs font-semibold uppercase tracking-wide text-subtle" }, "Unbilled LRs for Selected Party", -1), a("div", Tr, [(b(!0), i(e, null, C(g.value, (e) => (b(), i("label", {
+					}, [a("div", Dr, [a("p", Or, k(e.customerName), 1), a("p", kr, k(e.roles.join(" / ")) + " · " + k(e.lrNumbers.length) + " LR" + k(e.lrNumbers.length === 1 ? "" : "s") + " (" + k(e.lrNumbers.join(", ")) + ") ", 1)])], 10, Er))), 128))])]),
+					g.value.length ? (x(), i("div", Ar, [l[5] ||= a("p", { class: "mb-2 text-xs font-semibold uppercase tracking-wide text-subtle" }, "Unbilled LRs for Selected Party", -1), a("div", jr, [(x(!0), i(e, null, w(g.value, (e) => (x(), i("label", {
 						key: e.id,
 						class: "flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 hover:bg-hover"
-					}, [a("div", Er, [c(u, {
+					}, [a("div", Mr, [c(u, {
 						modelValue: p.value,
 						"onUpdate:modelValue": l[0] ||= (e) => p.value = e,
 						value: e.id,
@@ -3479,22 +3541,22 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 						"modelValue",
 						"value",
 						"aria-label"
-					]), a("div", Dr, [a("p", Or, "LR #" + D(e.number), 1), a("p", kr, D(e.from || "-") + " → " + D(e.to || "-"), 1)])]), a("span", Ar, D(e.tr_gst_payable_by ? `GST: ${e.tr_gst_payable_by}` : "Consignor / Consignee"), 1)]))), 128))])])) : r("", !0),
-					m.value ? (b(), i("p", jr, D(m.value), 1)) : r("", !0),
-					a("div", Mr, [c(x, {
+					]), a("div", Nr, [a("p", Pr, "LR #" + k(e.number), 1), a("p", Fr, k(e.from || "-") + " → " + k(e.to || "-"), 1)])]), a("span", Ir, k(e.tr_gst_payable_by ? `GST: ${e.tr_gst_payable_by}` : "Consignor / Consignee"), 1)]))), 128))])])) : r("", !0),
+					m.value ? (x(), i("p", Lr, k(m.value), 1)) : r("", !0),
+					a("div", Rr, [c(b, {
 						type: "button",
 						variant: "primary-outline",
 						onClick: l[1] ||= (e) => d("close")
 					}, {
-						default: P(() => [...l[6] ||= [s("Cancel", -1)]]),
+						default: I(() => [...l[6] ||= [s("Cancel", -1)]]),
 						_: 1
-					}), c(x, {
+					}), c(b, {
 						type: "button",
 						variant: "primary",
 						disabled: !f.value || !p.value.length,
 						onClick: y
 					}, {
-						default: P(() => [...l[7] ||= [s(" Continue ", -1)]]),
+						default: I(() => [...l[7] ||= [s(" Continue ", -1)]]),
 						_: 1
 					}, 8, ["disabled"])])
 				])]),
@@ -3502,18 +3564,18 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			}, 8, ["show"]);
 		};
 	}
-}), Pr = ["aria-label"], Fr = {
+}), Br = ["aria-label"], Vr = {
 	key: 0,
 	class: "flex items-center gap-2 p-3 border-b border-line-light"
-}, Ir = { class: "flex items-center justify-center border rounded-lg w-9 h-9 border-line-default text-muted hover:bg-hover" }, Lr = { class: "px-3 pt-2 pb-1 text-xs font-medium text-muted" }, Rr = { class: "flex-1" }, zr = ["aria-label"], Br = {
+}, Hr = { class: "flex items-center justify-center border rounded-lg w-9 h-9 border-line-default text-muted hover:bg-hover" }, Ur = { class: "px-3 pt-2 pb-1 text-xs font-medium text-muted" }, Wr = { class: "flex-1" }, Gr = ["aria-label"], Kr = {
 	key: 0,
 	class: "flex items-center justify-center p-4",
 	role: "status"
-}, Vr = { class: "sr-only" }, Hr = {
+}, qr = { class: "sr-only" }, Jr = {
 	key: 1,
 	class: "px-4 py-8 text-sm text-center text-muted",
 	role: "status"
-}, Ur = /* @__PURE__ */ l({
+}, Yr = /* @__PURE__ */ l({
 	__name: "RecordListPane",
 	props: {
 		showControls: {
@@ -3545,16 +3607,16 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 		"toggleOrder"
 	],
 	setup(t, { expose: o, emit: s }) {
-		let l = s, u = S(null);
+		let l = s, u = C(null);
 		function d(e) {
 			l("update:search", String(e));
 		}
 		return o({ listEl: u }), (o, s) => {
-			let f = T("BaseIcon"), p = T("BaseInput"), m = T("BaseDropdownItem"), h = T("BaseDropdown"), g = T("BaseSpinner");
-			return b(), i("aside", {
+			let f = E("BaseIcon"), p = E("BaseInput"), m = E("BaseDropdownItem"), h = E("BaseDropdown"), g = E("BaseSpinner");
+			return x(), i("aside", {
 				"aria-label": t.label || o.$t("general.list"),
 				class: "order-first sticky top-(--app-top-inset) hidden xl:flex flex-col w-80 shrink-0 mt-3 ms-8 mb-10 border rounded-2xl glass h-[calc(100dvh-var(--app-top-inset)-1.5rem)] overflow-hidden"
-			}, [t.showControls ? (b(), i("div", Fr, [
+			}, [t.showControls ? (x(), i("div", Vr, [
 				c(p, {
 					"model-value": t.search ?? "",
 					placeholder: t.searchPlaceholder || o.$t("general.search"),
@@ -3563,7 +3625,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 					"container-class": "flex-1",
 					"onUpdate:modelValue": d
 				}, {
-					left: P(() => [c(f, {
+					left: I(() => [c(f, {
 						name: "MagnifyingGlassIcon",
 						class: "w-4 h-4 text-subtle",
 						"aria-hidden": "true"
@@ -3574,21 +3636,21 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 					"placeholder",
 					"aria-label"
 				]),
-				t.sortOptions.length ? (b(), n(h, {
+				t.sortOptions.length ? (x(), n(h, {
 					key: 0,
 					position: "bottom-start",
 					"width-class": "w-56",
 					label: o.$t("general.sort_by")
 				}, {
-					activator: P(() => [a("span", Ir, [c(f, {
+					activator: I(() => [a("span", Hr, [c(f, {
 						name: "FunnelIcon",
 						class: "w-4 h-4"
 					})])]),
-					default: P(() => [a("p", Lr, D(o.$t("general.sort_by")), 1), (b(!0), i(e, null, C(t.sortOptions, (e) => (b(), n(m, {
+					default: I(() => [a("p", Ur, k(o.$t("general.sort_by")), 1), (x(!0), i(e, null, w(t.sortOptions, (e) => (x(), n(m, {
 						key: e.value,
 						onClick: (t) => l("update:sortField", e.value)
 					}, {
-						default: P(() => [a("span", Rr, D(e.label), 1), t.sortField === e.value ? (b(), n(f, {
+						default: I(() => [a("span", Wr, k(e.label), 1), t.sortField === e.value ? (x(), n(f, {
 							key: 0,
 							name: "CheckIcon",
 							class: "w-4 h-4 text-primary-600"
@@ -3605,34 +3667,34 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 				}, [c(f, {
 					name: t.ascending ? "BarsArrowUpIcon" : "BarsArrowDownIcon",
 					class: "w-4 h-4"
-				}, null, 8, ["name"])], 8, zr)
+				}, null, 8, ["name"])], 8, Gr)
 			])) : r("", !0), a("div", {
 				ref_key: "listEl",
 				ref: u,
 				class: "flex-1 min-h-0 overflow-y-auto"
 			}, [
-				w(o.$slots, "default"),
-				t.loading ? (b(), i("div", Br, [c(g, {
+				T(o.$slots, "default"),
+				t.loading ? (x(), i("div", Kr, [c(g, {
 					class: "w-5 h-5 text-subtle",
 					"aria-hidden": "true"
-				}), a("span", Vr, D(o.$t("general.loading")), 1)])) : r("", !0),
-				t.empty && !t.loading ? (b(), i("p", Hr, D(t.emptyText), 1)) : r("", !0)
-			], 512)], 8, Pr);
+				}), a("span", qr, k(o.$t("general.loading")), 1)])) : r("", !0),
+				t.empty && !t.loading ? (x(), i("p", Jr, k(t.emptyText), 1)) : r("", !0)
+			], 512)], 8, Br);
 		};
 	}
-}), Wr = { class: "min-w-0" }, Gr = { class: "text-sm font-medium truncate text-heading" }, Kr = {
+}), Xr = { class: "min-w-0" }, Zr = { class: "text-sm font-medium truncate text-heading" }, Qr = {
 	key: 0,
 	class: "mt-0.5 text-xs truncate text-muted"
-}, qr = {
+}, $r = {
 	key: 1,
 	class: "flex flex-wrap gap-1 mt-2"
-}, Jr = { class: "text-end shrink-0" }, Yr = {
+}, ei = { class: "text-end shrink-0" }, ti = {
 	key: 0,
 	class: "text-sm font-semibold text-heading"
-}, Xr = {
+}, ni = {
 	key: 1,
 	class: "mt-0.5 text-xs text-muted"
-}, Zr = /* @__PURE__ */ l({
+}, ri = /* @__PURE__ */ l({
 	__name: "RecordListItem",
 	props: {
 		to: {},
@@ -3646,17 +3708,17 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 	},
 	setup(e) {
 		return (t, o) => {
-			let s = T("router-link");
-			return b(), n(s, {
+			let s = E("router-link");
+			return x(), n(s, {
 				to: e.to,
 				"aria-current": e.active ? "page" : void 0,
 				class: _([e.active ? "bg-primary-50" : "hover:bg-hover", "flex items-start justify-between gap-3 px-4 py-3 transition-colors border-b border-line-light"])
 			}, {
-				default: P(() => [a("div", Wr, [
-					a("p", Gr, D(e.title), 1),
-					e.subtitle ? (b(), i("p", Kr, D(e.subtitle), 1)) : r("", !0),
-					t.$slots.badges ? (b(), i("div", qr, [w(t.$slots, "badges")])) : r("", !0)
-				]), a("div", Jr, [t.$slots.amount ? (b(), i("div", Yr, [w(t.$slots, "amount")])) : r("", !0), e.meta ? (b(), i("p", Xr, D(e.meta), 1)) : r("", !0)])]),
+				default: I(() => [a("div", Xr, [
+					a("p", Zr, k(e.title), 1),
+					e.subtitle ? (x(), i("p", Qr, k(e.subtitle), 1)) : r("", !0),
+					t.$slots.badges ? (x(), i("div", $r, [T(t.$slots, "badges")])) : r("", !0)
+				]), a("div", ei, [t.$slots.amount ? (x(), i("div", ti, [T(t.$slots, "amount")])) : r("", !0), e.meta ? (x(), i("p", ni, k(e.meta), 1)) : r("", !0)])]),
 				_: 3
 			}, 8, [
 				"to",
@@ -3665,7 +3727,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			]);
 		};
 	}
-}), Qr = ["aria-pressed"], $r = { class: "mb-3 flex items-center justify-between gap-3" }, ei = { class: "grid grid-cols-2 gap-x-4 gap-y-3" }, ti = { key: 0 }, ni = { class: "mt-0.5 text-xs font-medium text-heading" }, ri = { key: 1 }, ii = { class: "mt-0.5 text-xs font-medium text-heading" }, ai = { key: 2 }, oi = { class: "mt-0.5 text-xs font-medium text-heading" }, si = { key: 3 }, ci = /* @__PURE__ */ l({
+}), ii = ["aria-pressed"], ai = { class: "mb-3 flex items-center justify-between gap-3" }, oi = { class: "grid grid-cols-2 gap-x-4 gap-y-3" }, si = { key: 0 }, ci = { class: "mt-0.5 text-xs font-medium text-heading" }, li = { key: 1 }, ui = { class: "mt-0.5 text-xs font-medium text-heading" }, di = { key: 2 }, fi = { class: "mt-0.5 text-xs font-medium text-heading" }, pi = { key: 3 }, mi = /* @__PURE__ */ l({
 	__name: "TripFinanceCard",
 	props: {
 		finance: {},
@@ -3681,24 +3743,24 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			})}`;
 		}
 		return (t, n) => {
-			let o = T("BaseIcon");
-			return b(), i("button", {
+			let o = E("BaseIcon");
+			return x(), i("button", {
 				type: "button",
 				class: _(["w-full border-t border-line-light px-4 py-4 text-left transition-colors", e.active ? "bg-primary-50" : "hover:bg-hover"]),
 				"aria-pressed": e.active,
 				onClick: n[0] ||= (e) => s("select")
-			}, [a("div", $r, [n[1] ||= a("span", { class: "text-sm font-semibold text-heading" }, "Finance", -1), c(o, {
+			}, [a("div", ai, [n[1] ||= a("span", { class: "text-sm font-semibold text-heading" }, "Finance", -1), c(o, {
 				name: "ChevronRightIcon",
 				class: "size-4 text-subtle"
-			})]), a("dl", ei, [
-				e.finance.permissions.supplier ? (b(), i("div", ti, [n[2] ||= a("dt", { class: "text-xs text-muted" }, "Supplier Payment", -1), a("dd", ni, D(d.value), 1)])) : r("", !0),
-				e.finance.permissions.revenue ? (b(), i("div", ri, [n[3] ||= a("dt", { class: "text-xs text-muted" }, "Invoice Receipt", -1), a("dd", ii, D(f(l.value)), 1)])) : r("", !0),
-				e.finance.permissions.revenue ? (b(), i("div", ai, [n[4] ||= a("dt", { class: "text-xs text-muted" }, "Payment Received", -1), a("dd", oi, D(f(u.value)), 1)])) : r("", !0),
-				e.finance.profit_loss ? (b(), i("div", si, [n[5] ||= a("dt", { class: "text-xs text-muted" }, "Profit & Loss", -1), a("dd", { class: _(["mt-0.5 text-xs font-semibold", e.finance.profit_loss.contribution === null ? "text-muted" : e.finance.profit_loss.contribution < 0 ? "text-status-red" : "text-status-green"]) }, D(e.finance.profit_loss.contribution === null ? "—" : f(e.finance.profit_loss.contribution)), 3)])) : r("", !0)
-			])], 10, Qr);
+			})]), a("dl", oi, [
+				e.finance.permissions.supplier ? (x(), i("div", si, [n[2] ||= a("dt", { class: "text-xs text-muted" }, "Supplier Payment", -1), a("dd", ci, k(d.value), 1)])) : r("", !0),
+				e.finance.permissions.revenue ? (x(), i("div", li, [n[3] ||= a("dt", { class: "text-xs text-muted" }, "Invoice Receipt", -1), a("dd", ui, k(f(l.value)), 1)])) : r("", !0),
+				e.finance.permissions.revenue ? (x(), i("div", di, [n[4] ||= a("dt", { class: "text-xs text-muted" }, "Payment Received", -1), a("dd", fi, k(f(u.value)), 1)])) : r("", !0),
+				e.finance.profit_loss ? (x(), i("div", pi, [n[5] ||= a("dt", { class: "text-xs text-muted" }, "Profit & Loss", -1), a("dd", { class: _(["mt-0.5 text-xs font-semibold", e.finance.profit_loss.contribution === null ? "text-muted" : e.finance.profit_loss.contribution < 0 ? "text-status-red" : "text-status-green"]) }, k(e.finance.profit_loss.contribution === null ? "—" : f(e.finance.profit_loss.contribution)), 3)])) : r("", !0)
+			])], 10, ii);
 		};
 	}
-}), li = ["aria-pressed"], ui = { class: "mb-3 flex items-center justify-between gap-3" }, di = { class: "flex items-center gap-2" }, fi = { class: "grid grid-cols-2 gap-x-4 gap-y-3" }, pi = { class: "mt-0.5 truncate text-xs font-medium text-heading" }, mi = { class: "mt-0.5 truncate text-xs font-medium text-heading" }, hi = { class: "col-span-2" }, gi = { class: "mt-0.5 truncate text-xs font-medium text-heading" }, _i = /* @__PURE__ */ l({
+}), hi = ["aria-pressed"], gi = { class: "mb-3 flex items-center justify-between gap-3" }, _i = { class: "flex items-center gap-2" }, vi = { class: "grid grid-cols-2 gap-x-4 gap-y-3" }, yi = { class: "mt-0.5 truncate text-xs font-medium text-heading" }, bi = { class: "mt-0.5 truncate text-xs font-medium text-heading" }, xi = { class: "col-span-2" }, Si = { class: "mt-0.5 truncate text-xs font-medium text-heading" }, Ci = /* @__PURE__ */ l({
 	__name: "TripTrackingCard",
 	props: {
 		trip: {},
@@ -3709,26 +3771,26 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 	setup(e, { emit: n }) {
 		let r = e, o = n, s = t(() => r.tracking?.status || (r.trip.selected_device_id ? "WAITING" : "UNTRACKED")), l = t(() => r.tracking?.driver_name || r.trip.driver_name || r.trip.selected_device?.label || "—"), u = t(() => r.tracking?.driver_phone || r.trip.driver_phone || "—"), d = t(() => r.tracking?.position?.city ? r.tracking.position.city : r.tracking?.position?.address ? r.tracking.position.address : r.tracking?.position ? `${r.tracking.position.latitude.toFixed(4)}, ${r.tracking.position.longitude.toFixed(4)}` : r.trip.selected_device_id ? "Waiting for GPS" : "Not configured");
 		return (t, n) => {
-			let r = T("BaseIcon");
-			return b(), i("button", {
+			let r = E("BaseIcon");
+			return x(), i("button", {
 				type: "button",
 				class: _(["w-full border-t border-line-light px-4 py-4 text-left transition-colors", e.active ? "bg-primary-50" : "hover:bg-hover"]),
 				"aria-pressed": e.active,
 				onClick: n[0] ||= (e) => o("select")
-			}, [a("div", ui, [a("div", di, [n[1] ||= a("span", { class: "text-sm font-semibold text-heading" }, "Tracking", -1), c(q, {
+			}, [a("div", gi, [a("div", _i, [n[1] ||= a("span", { class: "text-sm font-semibold text-heading" }, "Tracking", -1), c(J, {
 				kind: "tracking",
 				status: s.value
 			}, null, 8, ["status"])]), c(r, {
 				name: "ChevronRightIcon",
 				class: "size-4 text-subtle"
-			})]), a("dl", fi, [
-				a("div", null, [n[2] ||= a("dt", { class: "text-xs text-muted" }, "Driver", -1), a("dd", pi, D(l.value), 1)]),
-				a("div", null, [n[3] ||= a("dt", { class: "text-xs text-muted" }, "Phone", -1), a("dd", mi, D(u.value), 1)]),
-				a("div", hi, [n[4] ||= a("dt", { class: "text-xs text-muted" }, "Location", -1), a("dd", gi, D(d.value), 1)])
-			])], 10, li);
+			})]), a("dl", vi, [
+				a("div", null, [n[2] ||= a("dt", { class: "text-xs text-muted" }, "Driver", -1), a("dd", yi, k(l.value), 1)]),
+				a("div", null, [n[3] ||= a("dt", { class: "text-xs text-muted" }, "Phone", -1), a("dd", bi, k(u.value), 1)]),
+				a("div", xi, [n[4] ||= a("dt", { class: "text-xs text-muted" }, "Location", -1), a("dd", Si, k(d.value), 1)])
+			])], 10, hi);
 		};
 	}
-}), vi = /* @__PURE__ */ l({
+}), wi = /* @__PURE__ */ l({
 	__name: "TripLrList",
 	props: {
 		trip: {},
@@ -3746,7 +3808,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 		"selectFinance"
 	],
 	setup(a, { emit: o }) {
-		let s = a, l = o, u = S(""), d = S("invoice_number"), f = S(!0), p = [
+		let s = a, l = o, u = C(""), d = C("invoice_number"), f = C(!0), p = [
 			{
 				value: "invoice_number",
 				label: "LR Number"
@@ -3769,7 +3831,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 				t.to
 			].some((t) => t?.toLowerCase().includes(e))).slice().sort((e, n) => d.value === "invoice_date" ? t * (e.date.localeCompare(n.date) || e.number.localeCompare(n.number)) : d.value === "status" ? t * (`${e.status}:${e.pod_status}:${e.billing_status}`.localeCompare(`${n.status}:${n.pod_status}:${n.billing_status}`) || e.number.localeCompare(n.number)) : t * e.number.localeCompare(n.number, void 0, { numeric: !0 }));
 		});
-		return (t, o) => (b(), n(Ur, {
+		return (t, o) => (x(), n(Yr, {
 			label: "Trip LRs",
 			search: u.value,
 			"search-placeholder": "Search LRs",
@@ -3782,8 +3844,8 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			"onUpdate:sortField": o[3] ||= (e) => d.value = e,
 			onToggleOrder: o[4] ||= (e) => f.value = !f.value
 		}, {
-			default: P(() => [
-				(b(!0), i(e, null, C(m.value, (e) => (b(), n(Zr, {
+			default: I(() => [
+				(x(!0), i(e, null, w(m.value, (e) => (x(), n(ri, {
 					id: `trip-lr-${e.id}`,
 					key: e.id,
 					to: {},
@@ -3791,14 +3853,14 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 					title: e.number,
 					subtitle: `${e.consignor || "No consignor"} · ${e.from} → ${e.to}`,
 					meta: e.date?.slice(0, 10),
-					onClick: L((t) => l("select", e.id), ["prevent"])
+					onClick: z((t) => l("select", e.id), ["prevent"])
 				}, {
-					badges: P(() => [e.pod_status ? (b(), n(q, {
+					badges: I(() => [e.pod_status ? (x(), n(J, {
 						key: 0,
 						kind: "pod",
 						status: e.pod_status,
 						label: "POD"
-					}, null, 8, ["status"])) : r("", !0), c(q, {
+					}, null, 8, ["status"])) : r("", !0), c(J, {
 						kind: "billing",
 						status: e.billing_status,
 						overdue: e.billing_overdue,
@@ -3813,7 +3875,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 					"meta",
 					"onClick"
 				]))), 128)),
-				a.trackingAvailable && a.trip ? (b(), n(_i, {
+				a.trackingAvailable && a.trip ? (x(), n(Ci, {
 					key: 0,
 					trip: a.trip,
 					tracking: a.tracking,
@@ -3824,7 +3886,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 					"tracking",
 					"active"
 				])) : r("", !0),
-				a.finance ? (b(), n(ci, {
+				a.finance ? (x(), n(mi, {
 					key: 1,
 					finance: a.finance,
 					active: a.financeSelected,
@@ -3840,10 +3902,10 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			"empty-text"
 		]));
 	}
-}), yi = {
+}), Ti = {
 	"data-overflow": "",
 	class: "inline-flex size-11 items-center justify-center rounded-lg border border-line-default bg-surface text-body hover:bg-hover md:size-9"
-}, bi = /* @__PURE__ */ l({
+}, Ei = /* @__PURE__ */ l({
 	__name: "TripActionsDropdown",
 	props: {
 		tripNumber: {},
@@ -3862,78 +3924,78 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 	setup(e, { emit: i }) {
 		let o = e, l = i, u = t(() => !!o.finance && Object.values(o.finance.permissions).some(Boolean));
 		return (t, i) => {
-			let o = T("BaseIcon"), d = T("BaseDropdownItem"), f = T("BaseDropdown");
-			return b(), n(f, { label: `Actions for ${e.tripNumber}` }, {
-				activator: P(() => [a("span", yi, [c(o, {
+			let o = E("BaseIcon"), d = E("BaseDropdownItem"), f = E("BaseDropdown");
+			return x(), n(f, { label: `Actions for ${e.tripNumber}` }, {
+				activator: I(() => [a("span", Ti, [c(o, {
 					name: "EllipsisHorizontalIcon",
 					class: "size-5"
 				})])]),
-				default: P(() => [
-					e.canAddLrs ? (b(), n(d, {
+				default: I(() => [
+					e.canAddLrs ? (x(), n(d, {
 						key: 0,
 						onClick: i[0] ||= (e) => l("addLrs")
 					}, {
-						default: P(() => [c(o, {
+						default: I(() => [c(o, {
 							name: "PlusIcon",
 							class: "me-3 size-5 text-subtle group-hover:text-muted"
 						}), i[7] ||= s("Add LR", -1)]),
 						_: 1
 					})) : r("", !0),
-					e.canDeliver ? (b(), n(d, {
+					e.canDeliver ? (x(), n(d, {
 						key: 1,
 						onClick: i[1] ||= (e) => l("deliver")
 					}, {
-						default: P(() => [c(o, {
+						default: I(() => [c(o, {
 							name: "CheckCircleIcon",
 							class: "me-3 size-5 text-subtle group-hover:text-muted"
 						}), i[8] ||= s("Mark As Delivered", -1)]),
 						_: 1
 					})) : r("", !0),
-					e.lrPdfUrl ? (b(), n(d, {
+					e.lrPdfUrl ? (x(), n(d, {
 						key: 2,
 						onClick: i[2] ||= (e) => l("download", "lr")
 					}, {
-						default: P(() => [c(o, {
+						default: I(() => [c(o, {
 							name: "ArrowDownTrayIcon",
 							class: "me-3 size-5 text-subtle group-hover:text-muted"
 						}), i[9] ||= s("Download LR Receipt", -1)]),
 						_: 1
 					})) : r("", !0),
-					e.invoicePdfUrl && e.finance?.permissions.revenue ? (b(), n(d, {
+					e.invoicePdfUrl && e.finance?.permissions.revenue ? (x(), n(d, {
 						key: 3,
 						onClick: i[3] ||= (e) => l("download", "invoice")
 					}, {
-						default: P(() => [c(o, {
+						default: I(() => [c(o, {
 							name: "ArrowDownTrayIcon",
 							class: "me-3 size-5 text-subtle group-hover:text-muted"
 						}), i[10] ||= s("Download Invoice Receipt", -1)]),
 						_: 1
 					})) : r("", !0),
-					e.finance?.permissions.supplier && e.finance.supplier?.pdf_url ? (b(), n(d, {
+					e.finance?.permissions.supplier && e.finance.supplier?.pdf_url ? (x(), n(d, {
 						key: 4,
 						onClick: i[4] ||= (e) => l("download", "lorry")
 					}, {
-						default: P(() => [c(o, {
+						default: I(() => [c(o, {
 							name: "ArrowDownTrayIcon",
 							class: "me-3 size-5 text-subtle group-hover:text-muted"
 						}), i[11] ||= s("Download Lorry Receipt", -1)]),
 						_: 1
 					})) : r("", !0),
-					e.podDownloadUrl ? (b(), n(d, {
+					e.podDownloadUrl ? (x(), n(d, {
 						key: 5,
 						onClick: i[5] ||= (e) => l("download", "pod")
 					}, {
-						default: P(() => [c(o, {
+						default: I(() => [c(o, {
 							name: "ArrowDownTrayIcon",
 							class: "me-3 size-5 text-subtle group-hover:text-muted"
 						}), i[12] ||= s("Download POD Receipt", -1)]),
 						_: 1
 					})) : r("", !0),
-					u.value ? (b(), n(d, {
+					u.value ? (x(), n(d, {
 						key: 6,
 						onClick: i[6] ||= (e) => l("download", "finance")
 					}, {
-						default: P(() => [c(o, {
+						default: I(() => [c(o, {
 							name: "ArrowDownTrayIcon",
 							class: "me-3 size-5 text-subtle group-hover:text-muted"
 						}), i[13] ||= s("Download Finance Report", -1)]),
@@ -3944,7 +4006,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			}, 8, ["label"]);
 		};
 	}
-}), xi = { class: "flex flex-col gap-4 md:flex-row md:items-center md:justify-between" }, Si = { class: "mt-1 text-xs text-muted" }, Ci = { key: 0 }, wi = { class: "flex flex-wrap gap-2" }, Ti = /* @__PURE__ */ l({
+}), Di = { class: "flex flex-col gap-4 md:flex-row md:items-center md:justify-between" }, Oi = { class: "mt-1 text-xs text-muted" }, ki = { key: 0 }, Ai = { class: "flex flex-wrap gap-2" }, ji = /* @__PURE__ */ l({
 	__name: "TripFinanceActions",
 	props: {
 		lrNumber: {},
@@ -3961,16 +4023,16 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 	setup(e, { emit: t }) {
 		let o = t;
 		return (t, l) => {
-			let u = T("BaseButton"), d = T("BaseCard");
-			return b(), n(d, { class: "mt-4" }, {
-				default: P(() => [a("div", xi, [a("div", null, [l[3] ||= a("h2", { class: "font-semibold text-section text-heading" }, "Finance Actions", -1), a("p", Si, [s(D(e.unbilledCount > 0 ? `${e.unbilledCount} unbilled LR${e.unbilledCount === 1 ? "" : "s"} remaining on this Trip.` : "All LRs on this Trip have Invoice Receipts.") + " ", 1), e.lrNumber ? (b(), i("span", Ci, " · Selected: " + D(e.lrNumber), 1)) : r("", !0)])]), a("div", wi, [
+			let u = E("BaseButton"), d = E("BaseCard");
+			return x(), n(d, { class: "mt-4" }, {
+				default: I(() => [a("div", Di, [a("div", null, [l[3] ||= a("h2", { class: "font-semibold text-section text-heading" }, "Finance Actions", -1), a("p", Oi, [s(k(e.unbilledCount > 0 ? `${e.unbilledCount} unbilled LR${e.unbilledCount === 1 ? "" : "s"} remaining on this Trip.` : "All LRs on this Trip have Invoice Receipts.") + " ", 1), e.lrNumber ? (x(), i("span", ki, " · Selected: " + k(e.lrNumber), 1)) : r("", !0)])]), a("div", Ai, [
 					c(u, {
 						variant: "white",
 						size: "sm",
 						disabled: !e.canCreateInvoice,
 						onClick: l[0] ||= (e) => o("createInvoice")
 					}, {
-						default: P(() => [...l[4] ||= [s(" Create Invoice Receipt ", -1)]]),
+						default: I(() => [...l[4] ||= [s(" Create Invoice Receipt ", -1)]]),
 						_: 1
 					}, 8, ["disabled"]),
 					c(u, {
@@ -3979,7 +4041,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 						disabled: !e.canEditLorry,
 						onClick: l[1] ||= (e) => o("editLorry")
 					}, {
-						default: P(() => [...l[5] ||= [s(" Edit Lorry Receipt ", -1)]]),
+						default: I(() => [...l[5] ||= [s(" Edit Lorry Receipt ", -1)]]),
 						_: 1
 					}, 8, ["disabled"]),
 					c(u, {
@@ -3988,7 +4050,7 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 						disabled: !e.canEditLr,
 						onClick: l[2] ||= (e) => o("editLr")
 					}, {
-						default: P(() => [...l[6] ||= [s(" Edit LR ", -1)]]),
+						default: I(() => [...l[6] ||= [s(" Edit LR ", -1)]]),
 						_: 1
 					}, 8, ["disabled"])
 				])])]),
@@ -3996,13 +4058,13 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			});
 		};
 	}
-}), Ei = { class: "mt-4 space-y-4" }, Di = { class: "flex flex-col gap-4 md:flex-row md:items-center md:justify-between" }, Oi = { class: "flex flex-wrap items-center gap-2.5" }, ki = { class: "flex flex-wrap gap-2" }, Ai = ["href"], ji = {
+}), Mi = { class: "mt-4 space-y-4" }, Ni = { class: "flex flex-col gap-4 md:flex-row md:items-center md:justify-between" }, Pi = { class: "flex flex-wrap items-center gap-2.5" }, Fi = { class: "flex flex-wrap gap-2" }, Ii = ["href"], Li = {
 	key: 0,
 	class: "mt-4 rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, Mi = {
+}, Ri = {
 	key: 1,
 	class: "mt-4 rounded bg-alert-warning-bg p-3 text-sm text-alert-warning-text"
-}, Ni = { class: "mt-5 grid grid-cols-2 gap-4 text-sm md:grid-cols-3" }, Pi = { class: "mt-1 font-medium text-heading" }, Fi = { class: "mt-1 font-medium text-heading" }, Ii = { class: "mt-1 font-medium text-heading" }, Li = { class: "mt-1 font-medium text-heading" }, Ri = { class: "mt-1 font-medium text-heading" }, zi = { class: "mt-1 font-medium text-heading" }, Bi = { class: "col-span-2 md:col-span-3" }, Vi = { class: "mt-1 font-medium text-heading" }, Hi = /* @__PURE__ */ l({
+}, zi = { class: "mt-5 grid grid-cols-2 gap-4 text-sm md:grid-cols-3" }, Bi = { class: "mt-1 font-medium text-heading" }, Vi = { class: "mt-1 font-medium text-heading" }, Hi = { class: "mt-1 font-medium text-heading" }, Ui = { class: "mt-1 font-medium text-heading" }, Wi = { class: "mt-1 font-medium text-heading" }, Gi = { class: "mt-1 font-medium text-heading" }, Ki = { class: "col-span-2 md:col-span-3" }, qi = { class: "mt-1 font-medium text-heading" }, Ji = /* @__PURE__ */ l({
 	__name: "TripTrackingPanel",
 	props: {
 		trip: {},
@@ -4029,13 +4091,13 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 			}).format(t);
 		});
 		return (t, o) => {
-			let l = T("BaseButton"), m = T("BaseCard");
-			return b(), i("div", Ei, [c(m, null, {
-				default: P(() => [
-					a("div", Di, [a("div", Oi, [o[2] ||= a("h2", { class: "font-semibold text-section text-heading" }, "Tracking Details", -1), c(q, {
+			let l = E("BaseButton"), m = E("BaseCard");
+			return x(), i("div", Mi, [c(m, null, {
+				default: I(() => [
+					a("div", Ni, [a("div", Pi, [o[2] ||= a("h2", { class: "font-semibold text-section text-heading" }, "Tracking Details", -1), c(J, {
 						kind: "tracking",
 						status: e.tracking?.status || (e.trip.selected_device_id ? "WAITING" : "UNTRACKED")
-					}, null, 8, ["status"])]), a("div", ki, [
+					}, null, 8, ["status"])]), a("div", Fi, [
 						c(l, {
 							variant: "white",
 							size: "sm",
@@ -4043,48 +4105,45 @@ var Vn = { class: "space-y-4" }, Hn = { class: "mt-1 text-sm text-muted" }, Un =
 							disabled: e.loading,
 							onClick: o[0] ||= (e) => u("refresh")
 						}, {
-							default: P(() => [...o[3] ||= [s(" Refresh ", -1)]]),
+							default: I(() => [...o[3] ||= [s(" Refresh ", -1)]]),
 							_: 1
 						}, 8, ["loading", "disabled"]),
-						e.canEdit ? (b(), n(l, {
+						e.canEdit ? (x(), n(l, {
 							key: 0,
 							variant: "primary-outline",
 							size: "sm",
 							onClick: o[1] ||= (e) => u("editTracking")
 						}, {
-							default: P(() => [s(D(e.trip.selected_device_id ? "Edit Tracking" : "Register Tracking"), 1)]),
+							default: I(() => [s(k(e.trip.selected_device_id ? "Edit Tracking" : "Register Tracking"), 1)]),
 							_: 1
 						})) : r("", !0),
-						e.tracking?.position?.maps_url ? (b(), i("a", {
+						e.tracking?.position?.maps_url ? (x(), i("a", {
 							key: 1,
 							href: e.tracking.position.maps_url,
 							target: "_blank",
 							rel: "noopener noreferrer",
 							class: "inline-flex items-center rounded-lg border border-line-default bg-surface px-3 py-1.5 text-xs font-medium text-heading hover:bg-hover"
-						}, " Open in Maps ", 8, Ai)) : r("", !0)
+						}, " Open in Maps ", 8, Ii)) : r("", !0)
 					])]),
-					e.error ? (b(), i("p", ji, D(e.error), 1)) : e.tracking?.traccar_unavailable ? (b(), i("p", Mi, " The live tracking service is temporarily unreachable. Showing saved Trip driver details. ")) : r("", !0),
-					a("dl", Ni, [
-						a("div", null, [o[4] ||= a("dt", { class: "text-subtle" }, "From", -1), a("dd", Pi, D(e.tracking?.from || "-"), 1)]),
-						a("div", null, [o[5] ||= a("dt", { class: "text-subtle" }, "To", -1), a("dd", Fi, D(e.tracking?.to || "-"), 1)]),
-						a("div", null, [o[6] ||= a("dt", { class: "text-subtle" }, "Driver Name", -1), a("dd", Ii, D(e.tracking?.driver_name || e.trip.driver_name || "-"), 1)]),
-						a("div", null, [o[7] ||= a("dt", { class: "text-subtle" }, "Phone Number", -1), a("dd", Li, D(e.tracking?.driver_phone || e.trip.driver_phone || "-"), 1)]),
-						a("div", null, [o[8] ||= a("dt", { class: "text-subtle" }, "Driver Location (City)", -1), a("dd", Ri, D(d.value), 1)]),
-						a("div", null, [o[9] ||= a("dt", { class: "text-subtle" }, "Last GPS Fix", -1), a("dd", zi, D(p.value), 1)]),
-						a("div", Bi, [o[10] ||= a("dt", { class: "text-subtle" }, "Full Address", -1), a("dd", Vi, D(f.value), 1)])
+					e.error ? (x(), i("p", Li, k(e.error), 1)) : e.tracking?.traccar_unavailable ? (x(), i("p", Ri, " The live tracking service is temporarily unreachable. Showing saved Trip driver details. ")) : r("", !0),
+					a("dl", zi, [
+						a("div", null, [o[4] ||= a("dt", { class: "text-subtle" }, "From", -1), a("dd", Bi, k(e.tracking?.from || "-"), 1)]),
+						a("div", null, [o[5] ||= a("dt", { class: "text-subtle" }, "To", -1), a("dd", Vi, k(e.tracking?.to || "-"), 1)]),
+						a("div", null, [o[6] ||= a("dt", { class: "text-subtle" }, "Driver Name", -1), a("dd", Hi, k(e.tracking?.driver_name || e.trip.driver_name || "-"), 1)]),
+						a("div", null, [o[7] ||= a("dt", { class: "text-subtle" }, "Phone Number", -1), a("dd", Ui, k(e.tracking?.driver_phone || e.trip.driver_phone || "-"), 1)]),
+						a("div", null, [o[8] ||= a("dt", { class: "text-subtle" }, "Driver Location (City)", -1), a("dd", Wi, k(d.value), 1)]),
+						a("div", null, [o[9] ||= a("dt", { class: "text-subtle" }, "Last GPS Fix", -1), a("dd", Gi, k(p.value), 1)]),
+						a("div", Ki, [o[10] ||= a("dt", { class: "text-subtle" }, "Full Address", -1), a("dd", qi, k(f.value), 1)])
 					])
 				]),
 				_: 1
 			})]);
 		};
 	}
-}), Ui = vn(() => ({
-	isPhone: An("(max-width: 767.98px)"),
-	isDesktop: An("(min-width: 1024px)")
-}));
+});
 //#endregion
 //#region ../../resources/scripts/utils/lr-return.ts
-function Wi(e) {
+function Yi(e) {
 	return {
 		from_trip: String(e.id),
 		from_trip_number: e.number,
@@ -4094,25 +4153,31 @@ function Wi(e) {
 }
 //#endregion
 //#region resources/js/pages/TripDetailPage.vue?vue&type=script&setup=true&lang.ts
-var Gi = {
+var Xi = {
 	key: 0,
 	class: "flex min-h-full"
-}, Ki = { class: "mt-2 flex flex-wrap items-center gap-1.5" }, qi = { class: "grid grid-cols-2 gap-4 text-sm md:grid-cols-4" }, Ji = { class: "mt-1 font-medium text-heading" }, Yi = { class: "mt-1 font-medium text-heading" }, Xi = { class: "mt-1 font-medium text-heading" }, Zi = { class: "mt-1 font-medium text-heading" }, Qi = { class: "mt-1 font-medium text-heading" }, $i = { class: "mt-1 font-medium text-heading" }, ea = { class: "mt-1 font-medium text-heading" }, ta = { class: "mt-1 font-medium text-heading" }, na = { class: "mt-1 font-medium text-heading" }, ra = {
+}, Zi = { class: "mt-2 flex flex-wrap items-center gap-1.5" }, Qi = { class: "grid grid-cols-2 gap-4 text-sm" }, $i = { class: "mt-1 font-medium text-heading" }, ea = { class: "mt-1 font-medium text-heading" }, ta = { class: "col-span-2" }, na = { class: "mt-1 font-medium text-heading" }, ra = { class: "mt-4" }, ia = { class: "text-sm text-alert-error-text" }, aa = {
+	key: 2,
+	class: "mt-4 rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
+}, oa = {
+	key: 3,
+	class: "mt-4 space-y-4"
+}, sa = { class: "mb-2 text-xs font-semibold uppercase tracking-wide text-subtle" }, ca = { class: "text-sm text-muted" }, la = { class: "grid grid-cols-2 gap-4 text-sm md:grid-cols-4" }, ua = { class: "mt-1 font-medium text-heading" }, da = { class: "mt-1 font-medium text-heading" }, fa = { class: "mt-1 font-medium text-heading" }, pa = { class: "mt-1 font-medium text-heading" }, ma = { class: "mt-1 font-medium text-heading" }, ha = { class: "mt-1 font-medium text-heading" }, ga = { class: "mt-1 font-medium text-heading" }, _a = { class: "mt-1 font-medium text-heading" }, va = { class: "mt-1 font-medium text-heading" }, ya = {
 	key: 4,
 	class: "mt-4 rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, ia = {
+}, ba = {
 	key: 5,
 	class: "mt-4"
-}, aa = { class: "text-sm text-alert-error-text" }, oa = {
+}, xa = { class: "text-sm text-alert-error-text" }, Sa = {
 	key: 6,
 	class: "mt-4"
-}, sa = { class: "space-y-4 p-6" }, ca = {
+}, Ca = { class: "space-y-4 p-6" }, wa = {
 	key: 0,
 	class: "rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, la = { class: "flex justify-end gap-2" }, ua = {
+}, Ta = { class: "flex justify-end gap-2" }, Ea = {
 	key: 1,
 	class: "m-6 rounded bg-alert-error-bg p-3 text-sm text-alert-error-text"
-}, da = /* @__PURE__ */ l({
+}, Da = /* @__PURE__ */ l({
 	__name: "TripDetailPage",
 	props: {
 		id: {},
@@ -4120,212 +4185,217 @@ var Gi = {
 		router: {},
 		notify: { type: Function }
 	},
-	setup(e) {
-		let l = e, { isPhone: u } = Ui(), d = S(null), f = S([]), p = S(""), m = S(!1), h = S(!1), g = S(), _ = S(!1), y = S(!1), x = S(!1), C = S(""), w = S(null), E = S(!1), O = S(""), A = S(0), j = S(null), M = S(!1), N = S(""), F = S(""), I = t(() => d.value?.stops.flatMap((e) => e.legs) || []), L = l.router.currentRoute.value.query, R = t(() => {
-			if (L.from_dispatch !== "1" || typeof L.dispatch_return != "string") return null;
+	setup(l) {
+		let u = l, { isPhone: d } = bn(), f = typeof window < "u" ? window.matchMedia("(max-width: 1279.98px)") : null, p = C(f?.matches ?? !1);
+		function m(e) {
+			p.value = e.matches;
+		}
+		f?.addEventListener("change", m), v(() => f?.removeEventListener("change", m));
+		let h = C(null), g = C([]), _ = C(""), b = C(!1), S = C(!1), T = C(), D = C(!1), O = C(!1), A = C(!1), M = C(""), N = C(null), P = C(!1), F = C(""), L = C(0), R = C(null), z = C(!1), B = C(""), V = C(""), H = t(() => h.value?.stops.flatMap((e) => e.legs) || []), U = u.router.currentRoute.value.query, ee = t(() => {
+			if (U.from_dispatch !== "1" || typeof U.dispatch_return != "string") return null;
 			try {
-				let e = "https://transport.invalid", t = new URL(L.dispatch_return, e);
+				let e = "https://transport.invalid", t = new URL(U.dispatch_return, e);
 				return t.origin === e && t.pathname === "/admin/modules/lr-receipts/dispatch-board" ? `${t.pathname}${t.search}` : null;
 			} catch {
 				return null;
 			}
-		}), z = Number(L.lr), B = S(Number.isInteger(z) && z > 0 ? z : null), V = S(L.view === "finance"), H = S(L.view === "tracking"), U = t(() => f.value.find((e) => e.id === B.value) || null), W = t(() => w.value?.lr_invoice_lines.find((e) => e.lr_id === B.value) || null), G = t(() => w.value?.unbilled_lrs || []), K = t(() => G.value.length > 0 && !!w.value?.permissions.create_invoice_receipt), J = t(() => !!w.value?.supplier && !!w.value.permissions.edit_lorry_receipt), ee = t(() => !!U.value && !!w.value?.permissions.edit_lr_receipt), Y = t(() => ["PLANNED", "DISPATCHED"].includes(d.value?.status || ""));
-		async function X() {
+		}), W = Number(U.lr), G = C(Number.isInteger(W) && W > 0 ? W : null), K = C(U.view === "finance"), q = C(U.view === "tracking"), Y = t(() => g.value.find((e) => e.id === G.value) || null), X = t(() => N.value?.lr_invoice_lines.find((e) => e.lr_id === G.value) || null), te = t(() => N.value?.unbilled_lrs || []), ne = t(() => te.value.length > 0 && !!N.value?.permissions.create_invoice_receipt), re = t(() => !!N.value?.supplier && !!N.value.permissions.edit_lorry_receipt), ie = t(() => !!Y.value && !!N.value?.permissions.edit_lr_receipt), Z = t(() => ["PLANNED", "DISPATCHED"].includes(h.value?.status || "")), ae = t(() => R.value?.from || g.value.find((e) => e.from)?.from || "-"), oe = t(() => R.value?.to || [...g.value].reverse().find((e) => e.to)?.to || "-"), se = t(() => g.value.map((e) => e.number).join(", ") || "-");
+		async function ce() {
 			try {
-				let e = await $.trip(l.client, Number(l.id));
-				d.value = e.data, await Z(), d.value.hisabkitabb_available && await te(), d.value.can_view_tracking && await ne(), p.value = "";
+				let e = await $.trip(u.client, Number(u.id));
+				h.value = e.data, await le(), h.value.hisabkitabb_available && await ue(), h.value.can_view_tracking && await de(), _.value = "";
 			} catch (e) {
-				p.value = e?.response?.data?.message || "Trip could not be loaded.";
+				_.value = e?.response?.data?.message || "Trip could not be loaded.";
 			}
 		}
-		async function Z() {
-			d.value && (f.value = (await $.tripLrs(l.client, d.value.id)).data, f.value.some((e) => e.id === B.value) || (B.value = f.value[0]?.id || null));
+		async function le() {
+			h.value && (g.value = (await $.tripLrs(u.client, h.value.id)).data, g.value.some((e) => e.id === G.value) || (G.value = g.value[0]?.id || null));
 		}
-		async function te() {
-			if (d.value) {
-				E.value = !0, O.value = "";
+		async function ue() {
+			if (h.value) {
+				P.value = !0, F.value = "";
 				try {
-					w.value = (await $.tripFinance(l.client, d.value.id)).data, A.value++;
+					N.value = (await $.tripFinance(u.client, h.value.id)).data, L.value++;
 				} catch (e) {
-					O.value = e?.response?.data?.message || "Financial details could not be loaded.";
+					F.value = e?.response?.data?.message || "Financial details could not be loaded.";
 				} finally {
-					E.value = !1;
+					P.value = !1;
 				}
 			}
 		}
-		async function ne() {
-			if (d.value) {
-				M.value = !0, N.value = "";
+		async function de() {
+			if (h.value) {
+				z.value = !0, B.value = "";
 				try {
-					j.value = (await $.tripTracking(l.client, d.value.id)).data;
+					R.value = (await $.tripTracking(u.client, h.value.id)).data;
 				} catch (e) {
-					N.value = e?.response?.data?.message || "Tracking details could not be loaded.";
+					B.value = e?.response?.data?.message || "Tracking details could not be loaded.";
 				} finally {
-					M.value = !1;
+					z.value = !1;
 				}
 			}
 		}
-		function re(e) {
-			B.value = e, V.value = !1, H.value = !1;
+		function fe(e) {
+			G.value = e, K.value = !1, q.value = !1;
 		}
-		function ie() {
-			d.value?.can_view_tracking && (H.value = !0, V.value = !1, ne());
+		function pe() {
+			h.value?.can_view_tracking && (q.value = !0, K.value = !1, de());
 		}
-		function ae() {
-			w.value && (V.value = !0, H.value = !1);
+		function me() {
+			N.value && (K.value = !0, q.value = !1);
 		}
-		function oe(e, t = {}) {
-			d.value && l.router.push({
+		function he(e, t = {}) {
+			h.value && u.router.push({
 				path: e,
 				query: {
-					...Wi({
-						id: d.value.id,
-						number: d.value.trip_number,
-						view: V.value ? "finance" : "lr",
-						lrId: B.value
+					...Yi({
+						id: h.value.id,
+						number: h.value.trip_number,
+						view: K.value ? "finance" : "lr",
+						lrId: G.value
 					}),
 					...t
 				}
 			});
 		}
-		function se() {
-			if (!K.value || G.value.length === 0) return;
-			let e = G.value, t = e.some((e) => !e.tr_gst_payable_by && e.consignor_id && e.consignee_id && e.consignor_id !== e.consignee_id), n = [...new Set(e.map((e) => e.default_customer_id).filter((e) => !!e))];
+		function ge() {
+			if (!ne.value || te.value.length === 0) return;
+			let e = te.value, t = e.some((e) => !e.tr_gst_payable_by && e.consignor_id && e.consignee_id && e.consignor_id !== e.consignee_id), n = [...new Set(e.map((e) => e.default_customer_id).filter((e) => !!e))];
 			if (!t && n.length === 1) {
-				oe("/admin/invoice-receipts/create", {
+				he("/admin/invoice-receipts/create", {
 					prefill_lrs: e.map((e) => e.id).join(","),
 					customer_id: String(n[0])
 				});
 				return;
 			}
-			_.value = !0;
+			D.value = !0;
 		}
-		function ce({ customerId: e, lrIds: t }) {
-			_.value = !1, oe("/admin/invoice-receipts/create", {
+		function Q({ customerId: e, lrIds: t }) {
+			D.value = !1, he("/admin/invoice-receipts/create", {
 				prefill_lrs: t.join(","),
 				customer_id: String(e)
 			});
 		}
-		function le() {
-			J.value && w.value?.supplier && oe(`/admin/lorry-receipts/${w.value.supplier.lorry_receipt_id}/edit`);
+		function _e() {
+			re.value && N.value?.supplier && he(`/admin/lorry-receipts/${N.value.supplier.lorry_receipt_id}/edit`);
 		}
-		function ue() {
-			ee.value && U.value && oe(`/admin/lr-receipts/${U.value.id}/edit`);
+		function ve() {
+			ie.value && Y.value && he(`/admin/lr-receipts/${Y.value.id}/edit`);
 		}
-		function de() {
-			d.value && Y.value && l.router.push(`/admin/modules/lr-receipts/trips/${d.value.id}/edit`);
+		function ye() {
+			h.value && Z.value && u.router.push(`/admin/modules/lr-receipts/trips/${h.value.id}/edit`);
 		}
-		function fe() {
-			d.value && Y.value && l.router.push(`/admin/modules/lr-receipts/trips/${d.value.id}/edit?step=4`);
+		function be() {
+			h.value && Z.value && u.router.push(`/admin/modules/lr-receipts/trips/${h.value.id}/edit?step=4`);
 		}
-		function pe() {
-			C.value = "", y.value = !0;
+		function xe() {
+			M.value = "", O.value = !0;
 		}
-		function me() {
-			x.value || (y.value = !1);
+		function Se() {
+			A.value || (O.value = !1);
 		}
-		async function Q() {
-			if (!(!d.value || d.value.status !== "DISPATCHED")) {
-				x.value = !0, C.value = "";
+		async function Ce() {
+			if (!(!h.value || h.value.status !== "DISPATCHED")) {
+				A.value = !0, M.value = "";
 				try {
-					await $.transition(l.client, d.value.id, "complete"), y.value = !1, l.notify("success", "Trip marked as completed."), await X();
+					await $.transition(u.client, h.value.id, "complete"), O.value = !1, u.notify("success", "Trip marked as completed."), await ce();
 				} catch (e) {
-					C.value = e?.response?.data?.message || "Trip completion failed.";
+					M.value = e?.response?.data?.message || "Trip completion failed.";
 				} finally {
-					x.value = !1;
+					A.value = !1;
 				}
 			}
 		}
-		async function he() {
-			await X();
+		async function we() {
+			await ce();
 		}
-		function ge(e) {
-			return d.value?.stops.find((t) => t.legs.some((t) => t.id === e.current_leg_id));
+		function Te(e) {
+			return h.value?.stops.find((t) => t.legs.some((t) => t.id === e.current_leg_id));
 		}
-		function _e(e) {
-			return I.value.find((t) => t.id === e.current_leg_id);
+		function Ee(e) {
+			return H.value.find((t) => t.id === e.current_leg_id);
 		}
-		function ve(e) {
-			let t = _e(e), n = ge(e);
-			return d.value?.status === "DISPATCHED" && !!t?.active && n?.stop_type === "DELIVERY";
+		function De(e) {
+			let t = Ee(e), n = Te(e);
+			return h.value?.status === "DISPATCHED" && !!t?.active && n?.stop_type === "DELIVERY";
 		}
-		function ye(e) {
-			ve(e) && (g.value = _e(e), h.value = !0);
+		function Oe(e) {
+			De(e) && (T.value = Ee(e), S.value = !0);
 		}
-		async function be(e) {
-			if (!d.value || F.value) return;
+		async function ke(e) {
+			if (!h.value || V.value) return;
 			let t = "", n = "";
-			if (e === "lr" && U.value?.pdf_url ? (t = U.value.pdf_url, n = `${U.value.number}.pdf`) : e === "invoice" && W.value?.pdf_url ? (t = W.value.pdf_url, n = `${W.value.invoice_number}.pdf`) : e === "lorry" && w.value?.supplier?.pdf_url ? (t = w.value.supplier.pdf_url, n = `${w.value.supplier.lorry_receipt_number}.pdf`) : e === "pod" && U.value?.pod_download_url ? (t = U.value.pod_download_url, n = `${U.value.number}-POD`) : e === "finance" && (t = `/api/v1/lr-receipts/trips/${d.value.id}/finance-report`, n = `${d.value.trip_number}-finance-report.pdf`), t) {
-				F.value = e;
+			if (e === "lr" && Y.value?.pdf_url ? (t = Y.value.pdf_url, n = `${Y.value.number}.pdf`) : e === "invoice" && X.value?.pdf_url ? (t = X.value.pdf_url, n = `${X.value.invoice_number}.pdf`) : e === "lorry" && N.value?.supplier?.pdf_url ? (t = N.value.supplier.pdf_url, n = `${N.value.supplier.lorry_receipt_number}.pdf`) : e === "pod" && Y.value?.pod_download_url ? (t = Y.value.pod_download_url, n = `${Y.value.number}-POD`) : e === "finance" && (t = `/api/v1/lr-receipts/trips/${h.value.id}/finance-report`, n = `${h.value.trip_number}-finance-report.pdf`), t) {
+				V.value = e;
 				try {
-					await ct(l.client, t, n);
+					await pt(u.client, t, n);
 				} catch (e) {
-					l.notify("error", e?.response?.data?.message || "The document could not be downloaded.");
+					u.notify("error", e?.response?.data?.message || "The document could not be downloaded.");
 				} finally {
-					F.value = "";
+					V.value = "";
 				}
 			}
 		}
-		return v(() => void X()), (t, l) => {
-			let v = T("BaseBreadcrumbItem"), S = T("BaseBreadcrumb"), F = T("BaseLrReturnBreadcrumb"), I = T("BaseButton"), L = T("BasePageHeader"), z = T("BaseCard"), X = T("BaseSpinner"), Z = T("BasePdfPreview"), oe = T("BaseActionBar"), $ = T("BasePage"), ge = T("BaseModal");
-			return d.value ? (b(), i("div", Gi, [
-				c($, { class: "min-w-0" }, {
-					default: P(() => [
-						c(L, { title: d.value.trip_number }, o({
-							default: P(() => [R.value ? (b(), n(S, {
+		return y(() => void ce()), (t, u) => {
+			let f = E("BaseBreadcrumbItem"), m = E("BaseBreadcrumb"), v = E("BaseLrReturnBreadcrumb"), y = E("BaseButton"), C = E("BasePageHeader"), V = E("BaseCard"), H = E("BaseSpinner"), U = E("BasePdfPreview"), W = E("BaseActionBar"), ce = E("BasePage"), le = E("BaseModal");
+			return h.value ? (x(), i("div", Xi, [
+				c(ce, { class: "min-w-0" }, {
+					default: I(() => [
+						c(C, { title: h.value.trip_number }, o({
+							default: I(() => [ee.value ? (x(), n(m, {
 								key: 0,
-								"back-to": R.value,
+								"back-to": ee.value,
 								"back-label": "Back to Trip Board"
 							}, {
-								default: P(() => [c(v, {
+								default: I(() => [c(f, {
 									title: "Trip Board",
-									to: R.value
-								}, null, 8, ["to"]), c(v, { title: d.value.trip_number }, null, 8, ["title"])]),
+									to: ee.value
+								}, null, 8, ["to"]), c(f, { title: h.value.trip_number }, null, 8, ["title"])]),
 								_: 1
-							}, 8, ["back-to"])) : (b(), n(F, {
+							}, 8, ["back-to"])) : (x(), n(v, {
 								key: 1,
-								title: d.value.trip_number
+								title: h.value.trip_number
 							}, {
-								default: P(() => [c(S, null, {
-									default: P(() => [c(v, {
+								default: I(() => [c(m, null, {
+									default: I(() => [c(f, {
 										title: "Trips",
 										to: "/admin/modules/lr-receipts/trips"
 									})]),
 									_: 1
 								})]),
 								_: 1
-							}, 8, ["title"])), a("div", Ki, [c(q, {
+							}, 8, ["title"])), a("div", Zi, [c(J, {
 								kind: "operation",
-								status: d.value.status
+								status: h.value.status
 							}, null, 8, ["status"])])]),
 							_: 2
-						}, [k(u) ? void 0 : {
+						}, [j(d) ? void 0 : {
 							name: "actions",
-							fn: P(() => [!V.value && Y.value ? (b(), n(I, {
+							fn: I(() => [!K.value && Z.value ? (x(), n(y, {
 								key: 0,
 								variant: "primary",
-								onClick: de
+								onClick: ye
 							}, {
-								default: P(() => [...l[7] ||= [s("Edit Trip", -1)]]),
+								default: I(() => [...u[7] ||= [s("Edit Trip", -1)]]),
 								_: 1
-							})) : V.value && d.value.status === "DISPATCHED" ? (b(), n(I, {
+							})) : K.value && h.value.status === "DISPATCHED" ? (x(), n(y, {
 								key: 1,
 								variant: "primary",
-								onClick: pe
+								onClick: xe
 							}, {
-								default: P(() => [...l[8] ||= [s("Complete Trip", -1)]]),
+								default: I(() => [...u[8] ||= [s("Complete Trip", -1)]]),
 								_: 1
-							})) : r("", !0), c(bi, {
-								"trip-number": d.value.trip_number,
-								"can-add-lrs": ["PLANNED", "DISPATCHED"].includes(d.value.status),
-								"can-deliver": !!U.value && ve(U.value),
-								"lr-pdf-url": U.value?.pdf_url,
-								"invoice-pdf-url": W.value?.pdf_url,
-								"pod-download-url": U.value?.pod_download_url,
-								finance: w.value,
-								onAddLrs: l[0] ||= (e) => m.value = !0,
-								onDeliver: l[1] ||= (e) => U.value && ye(U.value),
-								onDownload: be
+							})) : r("", !0), c(Ei, {
+								"trip-number": h.value.trip_number,
+								"can-add-lrs": ["PLANNED", "DISPATCHED"].includes(h.value.status),
+								"can-deliver": !!Y.value && De(Y.value),
+								"lr-pdf-url": Y.value?.pdf_url,
+								"invoice-pdf-url": X.value?.pdf_url,
+								"pod-download-url": Y.value?.pod_download_url,
+								finance: N.value,
+								onAddLrs: u[0] ||= (e) => b.value = !0,
+								onDeliver: u[1] ||= (e) => Y.value && Oe(Y.value),
+								onDownload: ke
 							}, null, 8, [
 								"trip-number",
 								"can-add-lrs",
@@ -4337,148 +4407,231 @@ var Gi = {
 							])]),
 							key: "0"
 						}]), 1032, ["title"]),
-						H.value ? (b(), n(Hi, {
-							key: 0,
-							trip: d.value,
-							tracking: j.value,
-							loading: M.value,
-							error: N.value,
-							"can-edit": Y.value,
-							onRefresh: ne,
-							onEditTracking: fe
-						}, null, 8, [
-							"trip",
-							"tracking",
-							"loading",
-							"error",
-							"can-edit"
-						])) : !V.value && U.value ? (b(), n(z, {
-							key: 1,
-							class: "mt-4"
-						}, {
-							default: P(() => [l[18] ||= a("h2", { class: "mb-4 font-semibold text-section text-heading" }, "Transport Details", -1), a("dl", qi, [
-								a("div", null, [l[9] ||= a("dt", { class: "text-subtle" }, "LR Number", -1), a("dd", Ji, D(U.value.number), 1)]),
-								a("div", null, [l[10] ||= a("dt", { class: "text-subtle" }, "Trip Number", -1), a("dd", Yi, D(d.value.trip_number), 1)]),
-								a("div", null, [l[11] ||= a("dt", { class: "text-subtle" }, "Consignor", -1), a("dd", Xi, D(U.value.consignor || "-"), 1)]),
-								a("div", null, [l[12] ||= a("dt", { class: "text-subtle" }, "LR Date", -1), a("dd", Zi, D(U.value.date?.slice(0, 10) || "-"), 1)]),
-								a("div", null, [l[13] ||= a("dt", { class: "text-subtle" }, "Truck Number", -1), a("dd", Qi, D(d.value.vehicle_registration_number || "-"), 1)]),
-								a("div", null, [l[14] ||= a("dt", { class: "text-subtle" }, "Consignee", -1), a("dd", $i, D(U.value.consignee || "-"), 1)]),
-								a("div", null, [l[15] ||= a("dt", { class: "text-subtle" }, "From Station", -1), a("dd", ea, D(U.value.from), 1)]),
-								a("div", null, [l[16] ||= a("dt", { class: "text-subtle" }, "To Station", -1), a("dd", ta, D(U.value.to), 1)]),
-								a("div", null, [l[17] ||= a("dt", { class: "text-subtle" }, "Driver", -1), a("dd", na, D(d.value.driver_name || "-"), 1)])
-							])]),
-							_: 1
-						})) : !V.value && !H.value ? (b(), n(z, {
-							key: 2,
-							class: "mt-4"
-						}, {
-							default: P(() => [...l[19] ||= [a("p", { class: "text-sm text-muted" }, "No LRs are currently assigned to this Trip.", -1)]]),
-							_: 1
-						})) : r("", !0),
-						V.value ? (b(), n(Ti, {
-							key: 3,
-							"lr-number": U.value?.number || null,
-							"unbilled-count": G.value.length,
-							"can-create-invoice": K.value,
-							"can-edit-lorry": J.value,
-							"can-edit-lr": ee.value,
-							onCreateInvoice: se,
-							onEditLorry: le,
-							onEditLr: ue
-						}, null, 8, [
-							"lr-number",
-							"unbilled-count",
-							"can-create-invoice",
-							"can-edit-lorry",
-							"can-edit-lr"
-						])) : r("", !0),
-						p.value ? (b(), i("p", ra, D(p.value), 1)) : r("", !0),
-						V.value ? (b(), i("div", ia, [O.value ? (b(), n(z, { key: 0 }, {
-							default: P(() => [a("p", aa, D(O.value), 1), c(I, {
-								variant: "white",
-								size: "sm",
-								class: "mt-3",
-								onClick: te
-							}, {
-								default: P(() => [...l[20] ||= [s("Retry", -1)]]),
+						p.value ? (x(), i(e, { key: 0 }, [
+							c(V, { class: "mt-4" }, {
+								default: I(() => [u[12] ||= a("h2", { class: "mb-4 font-semibold text-section text-heading" }, "Transport Details", -1), a("dl", Qi, [
+									a("div", null, [u[9] ||= a("dt", { class: "text-subtle" }, "From", -1), a("dd", $i, k(ae.value), 1)]),
+									a("div", null, [u[10] ||= a("dt", { class: "text-subtle" }, "To", -1), a("dd", ea, k(oe.value), 1)]),
+									a("div", ta, [u[11] ||= a("dt", { class: "text-subtle" }, "LR Number", -1), a("dd", na, k(se.value), 1)])
+								])]),
 								_: 1
-							})]),
-							_: 1
-						})) : E.value && !w.value ? (b(), n(z, {
-							key: 1,
-							class: "flex justify-center py-12"
-						}, {
-							default: P(() => [c(X, { class: "size-7 text-subtle" })]),
-							_: 1
-						})) : w.value ? (b(), n(Z, {
-							key: `finance-${A.value}`,
-							src: `/api/v1/lr-receipts/trips/${d.value.id}/finance-report`,
-							title: `Trip Finance Report - ${d.value.trip_number}.pdf`
-						}, null, 8, ["src", "title"])) : (b(), n(z, { key: 3 }, {
-							default: P(() => [...l[21] ||= [a("p", { class: "text-sm text-muted" }, "Financial details are not available.", -1)]]),
-							_: 1
-						}))])) : !H.value && U.value ? (b(), i("div", oa, [U.value.pdf_url ? (b(), n(Z, {
-							key: U.value.id,
-							src: U.value.pdf_url,
-							title: `LR Receipt - ${U.value.number}.pdf`
-						}, null, 8, ["src", "title"])) : (b(), n(z, { key: 1 }, {
-							default: P(() => [...l[22] ||= [a("p", { class: "text-sm text-muted" }, "No LR Receipt PDF is available.", -1)]]),
-							_: 1
-						}))])) : r("", !0),
-						c(oe, null, {
-							default: P(() => [!V.value && Y.value ? (b(), n(I, {
+							}),
+							h.value.can_view_tracking ? (x(), n(Ji, {
 								key: 0,
-								variant: "primary",
-								class: "flex-1",
-								onClick: de
-							}, {
-								default: P(() => [...l[23] ||= [s("Edit Trip", -1)]]),
-								_: 1
-							})) : V.value && d.value.status === "DISPATCHED" ? (b(), n(I, {
-								key: 1,
-								variant: "primary",
-								class: "flex-1",
-								onClick: pe
-							}, {
-								default: P(() => [...l[24] ||= [s("Complete Trip", -1)]]),
-								_: 1
-							})) : r("", !0), c(bi, {
-								"trip-number": d.value.trip_number,
-								"can-add-lrs": ["PLANNED", "DISPATCHED"].includes(d.value.status),
-								"can-deliver": !!U.value && ve(U.value),
-								"lr-pdf-url": U.value?.pdf_url,
-								"invoice-pdf-url": W.value?.pdf_url,
-								"pod-download-url": U.value?.pod_download_url,
-								finance: w.value,
-								onAddLrs: l[2] ||= (e) => m.value = !0,
-								onDeliver: l[3] ||= (e) => U.value && ye(U.value),
-								onDownload: be
+								trip: h.value,
+								tracking: R.value,
+								loading: z.value,
+								error: B.value,
+								"can-edit": Z.value,
+								onRefresh: de,
+								onEditTracking: be
 							}, null, 8, [
-								"trip-number",
-								"can-add-lrs",
-								"can-deliver",
-								"lr-pdf-url",
-								"invoice-pdf-url",
-								"pod-download-url",
-								"finance"
-							])]),
+								"trip",
+								"tracking",
+								"loading",
+								"error",
+								"can-edit"
+							])) : r("", !0),
+							h.value.hisabkitabb_available ? (x(), i(e, { key: 1 }, [c(ji, {
+								"lr-number": Y.value?.number || null,
+								"unbilled-count": te.value.length,
+								"can-create-invoice": ne.value,
+								"can-edit-lorry": re.value,
+								"can-edit-lr": ie.value,
+								onCreateInvoice: ge,
+								onEditLorry: _e,
+								onEditLr: ve
+							}, null, 8, [
+								"lr-number",
+								"unbilled-count",
+								"can-create-invoice",
+								"can-edit-lorry",
+								"can-edit-lr"
+							]), a("div", ra, [F.value ? (x(), n(V, { key: 0 }, {
+								default: I(() => [a("p", ia, k(F.value), 1), c(y, {
+									variant: "white",
+									size: "sm",
+									class: "mt-3",
+									onClick: ue
+								}, {
+									default: I(() => [...u[13] ||= [s("Retry", -1)]]),
+									_: 1
+								})]),
+								_: 1
+							})) : P.value && !N.value ? (x(), n(V, {
+								key: 1,
+								class: "flex justify-center py-12"
+							}, {
+								default: I(() => [c(H, { class: "size-7 text-subtle" })]),
+								_: 1
+							})) : N.value ? (x(), n(U, {
+								key: `stacked-finance-${L.value}`,
+								src: `/api/v1/lr-receipts/trips/${h.value.id}/finance-report`,
+								title: `Trip Finance Report - ${h.value.trip_number}.pdf`
+							}, null, 8, ["src", "title"])) : r("", !0)])], 64)) : r("", !0),
+							_.value ? (x(), i("p", aa, k(_.value), 1)) : r("", !0),
+							g.value.length ? (x(), i("div", oa, [(x(!0), i(e, null, w(g.value, (e) => (x(), i("div", { key: `stacked-lr-${e.id}` }, [a("p", sa, " LR #" + k(e.number) + " · " + k(e.from) + " → " + k(e.to), 1), e.pdf_url ? (x(), n(U, {
+								key: 0,
+								src: e.pdf_url,
+								title: `LR Receipt - ${e.number}.pdf`
+							}, null, 8, ["src", "title"])) : (x(), n(V, { key: 1 }, {
+								default: I(() => [a("p", ca, "No LR Receipt PDF is available for " + k(e.number) + ".", 1)]),
+								_: 2
+							}, 1024))]))), 128))])) : (x(), n(V, {
+								key: 4,
+								class: "mt-4"
+							}, {
+								default: I(() => [...u[14] ||= [a("p", { class: "text-sm text-muted" }, "No LRs are currently assigned to this Trip.", -1)]]),
+								_: 1
+							}))
+						], 64)) : (x(), i(e, { key: 1 }, [
+							q.value ? (x(), n(Ji, {
+								key: 0,
+								trip: h.value,
+								tracking: R.value,
+								loading: z.value,
+								error: B.value,
+								"can-edit": Z.value,
+								onRefresh: de,
+								onEditTracking: be
+							}, null, 8, [
+								"trip",
+								"tracking",
+								"loading",
+								"error",
+								"can-edit"
+							])) : !K.value && Y.value ? (x(), n(V, {
+								key: 1,
+								class: "mt-4"
+							}, {
+								default: I(() => [u[24] ||= a("h2", { class: "mb-4 font-semibold text-section text-heading" }, "Transport Details", -1), a("dl", la, [
+									a("div", null, [u[15] ||= a("dt", { class: "text-subtle" }, "LR Number", -1), a("dd", ua, k(Y.value.number), 1)]),
+									a("div", null, [u[16] ||= a("dt", { class: "text-subtle" }, "Trip Number", -1), a("dd", da, k(h.value.trip_number), 1)]),
+									a("div", null, [u[17] ||= a("dt", { class: "text-subtle" }, "Consignor", -1), a("dd", fa, k(Y.value.consignor || "-"), 1)]),
+									a("div", null, [u[18] ||= a("dt", { class: "text-subtle" }, "LR Date", -1), a("dd", pa, k(Y.value.date?.slice(0, 10) || "-"), 1)]),
+									a("div", null, [u[19] ||= a("dt", { class: "text-subtle" }, "Truck Number", -1), a("dd", ma, k(h.value.vehicle_registration_number || "-"), 1)]),
+									a("div", null, [u[20] ||= a("dt", { class: "text-subtle" }, "Consignee", -1), a("dd", ha, k(Y.value.consignee || "-"), 1)]),
+									a("div", null, [u[21] ||= a("dt", { class: "text-subtle" }, "From Station", -1), a("dd", ga, k(Y.value.from), 1)]),
+									a("div", null, [u[22] ||= a("dt", { class: "text-subtle" }, "To Station", -1), a("dd", _a, k(Y.value.to), 1)]),
+									a("div", null, [u[23] ||= a("dt", { class: "text-subtle" }, "Driver", -1), a("dd", va, k(h.value.driver_name || "-"), 1)])
+								])]),
+								_: 1
+							})) : !K.value && !q.value ? (x(), n(V, {
+								key: 2,
+								class: "mt-4"
+							}, {
+								default: I(() => [...u[25] ||= [a("p", { class: "text-sm text-muted" }, "No LRs are currently assigned to this Trip.", -1)]]),
+								_: 1
+							})) : r("", !0),
+							K.value ? (x(), n(ji, {
+								key: 3,
+								"lr-number": Y.value?.number || null,
+								"unbilled-count": te.value.length,
+								"can-create-invoice": ne.value,
+								"can-edit-lorry": re.value,
+								"can-edit-lr": ie.value,
+								onCreateInvoice: ge,
+								onEditLorry: _e,
+								onEditLr: ve
+							}, null, 8, [
+								"lr-number",
+								"unbilled-count",
+								"can-create-invoice",
+								"can-edit-lorry",
+								"can-edit-lr"
+							])) : r("", !0),
+							_.value ? (x(), i("p", ya, k(_.value), 1)) : r("", !0),
+							K.value ? (x(), i("div", ba, [F.value ? (x(), n(V, { key: 0 }, {
+								default: I(() => [a("p", xa, k(F.value), 1), c(y, {
+									variant: "white",
+									size: "sm",
+									class: "mt-3",
+									onClick: ue
+								}, {
+									default: I(() => [...u[26] ||= [s("Retry", -1)]]),
+									_: 1
+								})]),
+								_: 1
+							})) : P.value && !N.value ? (x(), n(V, {
+								key: 1,
+								class: "flex justify-center py-12"
+							}, {
+								default: I(() => [c(H, { class: "size-7 text-subtle" })]),
+								_: 1
+							})) : N.value ? (x(), n(U, {
+								key: `finance-${L.value}`,
+								src: `/api/v1/lr-receipts/trips/${h.value.id}/finance-report`,
+								title: `Trip Finance Report - ${h.value.trip_number}.pdf`
+							}, null, 8, ["src", "title"])) : (x(), n(V, { key: 3 }, {
+								default: I(() => [...u[27] ||= [a("p", { class: "text-sm text-muted" }, "Financial details are not available.", -1)]]),
+								_: 1
+							}))])) : !q.value && Y.value ? (x(), i("div", Sa, [Y.value.pdf_url ? (x(), n(U, {
+								key: Y.value.id,
+								src: Y.value.pdf_url,
+								title: `LR Receipt - ${Y.value.number}.pdf`
+							}, null, 8, ["src", "title"])) : (x(), n(V, { key: 1 }, {
+								default: I(() => [...u[28] ||= [a("p", { class: "text-sm text-muted" }, "No LR Receipt PDF is available.", -1)]]),
+								_: 1
+							}))])) : r("", !0)
+						], 64)),
+						c(W, null, {
+							default: I(() => [
+								Z.value && (p.value || !K.value) ? (x(), n(y, {
+									key: 0,
+									variant: "primary",
+									class: "flex-1",
+									onClick: ye
+								}, {
+									default: I(() => [...u[29] ||= [s("Edit Trip", -1)]]),
+									_: 1
+								})) : r("", !0),
+								h.value.status === "DISPATCHED" && (p.value || K.value) ? (x(), n(y, {
+									key: 1,
+									variant: "primary",
+									class: "flex-1",
+									onClick: xe
+								}, {
+									default: I(() => [...u[30] ||= [s("Complete Trip", -1)]]),
+									_: 1
+								})) : r("", !0),
+								c(Ei, {
+									"trip-number": h.value.trip_number,
+									"can-add-lrs": ["PLANNED", "DISPATCHED"].includes(h.value.status),
+									"can-deliver": !!Y.value && De(Y.value),
+									"lr-pdf-url": Y.value?.pdf_url,
+									"invoice-pdf-url": X.value?.pdf_url,
+									"pod-download-url": Y.value?.pod_download_url,
+									finance: N.value,
+									onAddLrs: u[2] ||= (e) => b.value = !0,
+									onDeliver: u[3] ||= (e) => Y.value && Oe(Y.value),
+									onDownload: ke
+								}, null, 8, [
+									"trip-number",
+									"can-add-lrs",
+									"can-deliver",
+									"lr-pdf-url",
+									"invoice-pdf-url",
+									"pod-download-url",
+									"finance"
+								])
+							]),
 							_: 1
 						})
 					]),
 					_: 1
 				}),
-				c(vi, {
-					trip: d.value,
-					cards: f.value,
-					"selected-id": V.value || H.value ? null : B.value,
-					tracking: j.value,
-					"tracking-available": !!d.value.can_view_tracking,
-					"tracking-selected": H.value,
-					finance: w.value,
-					"finance-selected": V.value,
-					onSelect: re,
-					onSelectTracking: ie,
-					onSelectFinance: ae
+				c(wi, {
+					trip: h.value,
+					cards: g.value,
+					"selected-id": K.value || q.value ? null : G.value,
+					tracking: R.value,
+					"tracking-available": !!h.value.can_view_tracking,
+					"tracking-selected": q.value,
+					finance: N.value,
+					"finance-selected": K.value,
+					onSelect: fe,
+					onSelectTracking: pe,
+					onSelectFinance: me
 				}, null, 8, [
 					"trip",
 					"cards",
@@ -4489,66 +4642,66 @@ var Gi = {
 					"finance",
 					"finance-selected"
 				]),
-				c(_r, {
-					show: m.value,
-					trip: d.value,
-					client: e.client,
-					onClose: l[4] ||= (e) => m.value = !1,
-					onSaved: he
+				c(Cr, {
+					show: b.value,
+					trip: h.value,
+					client: l.client,
+					onClose: u[4] ||= (e) => b.value = !1,
+					onSaved: we
 				}, null, 8, [
 					"show",
 					"trip",
 					"client"
 				]),
-				c(fr, {
-					show: h.value,
-					leg: g.value,
-					client: e.client,
-					onClose: l[5] ||= (e) => h.value = !1,
-					onSaved: he
+				c(vr, {
+					show: S.value,
+					leg: T.value,
+					client: l.client,
+					onClose: u[5] ||= (e) => S.value = !1,
+					onSaved: we
 				}, null, 8, [
 					"show",
 					"leg",
 					"client"
 				]),
-				c(Nr, {
-					show: _.value,
-					"unbilled-lrs": G.value,
-					onClose: l[6] ||= (e) => _.value = !1,
-					onProceed: ce
+				c(zr, {
+					show: D.value,
+					"unbilled-lrs": te.value,
+					onClose: u[6] ||= (e) => D.value = !1,
+					onProceed: Q
 				}, null, 8, ["show", "unbilled-lrs"]),
-				c(ge, {
-					show: y.value,
+				c(le, {
+					show: O.value,
 					closable: "",
-					onClose: me
+					onClose: Se
 				}, {
-					header: P(() => [s("Complete " + D(d.value.trip_number), 1)]),
-					default: P(() => [a("div", sa, [
-						l[27] ||= a("p", { class: "text-sm text-muted" }, "Complete this Trip after every active LR leg has a final delivery or exception outcome. POD and financial settlement remain independent.", -1),
-						C.value ? (b(), i("p", ca, D(C.value), 1)) : r("", !0),
-						a("div", la, [c(I, {
+					header: I(() => [s("Complete " + k(h.value.trip_number), 1)]),
+					default: I(() => [a("div", Ca, [
+						u[33] ||= a("p", { class: "text-sm text-muted" }, "Complete this Trip after every active LR leg has a final delivery or exception outcome. POD and financial settlement remain independent.", -1),
+						M.value ? (x(), i("p", wa, k(M.value), 1)) : r("", !0),
+						a("div", Ta, [c(y, {
 							variant: "primary-outline",
-							disabled: x.value,
-							onClick: me
+							disabled: A.value,
+							onClick: Se
 						}, {
-							default: P(() => [...l[25] ||= [s("Cancel", -1)]]),
+							default: I(() => [...u[31] ||= [s("Cancel", -1)]]),
 							_: 1
-						}, 8, ["disabled"]), c(I, {
+						}, 8, ["disabled"]), c(y, {
 							variant: "primary",
-							loading: x.value,
-							onClick: Q
+							loading: A.value,
+							onClick: Ce
 						}, {
-							default: P(() => [...l[26] ||= [s("Complete Trip", -1)]]),
+							default: I(() => [...u[32] ||= [s("Complete Trip", -1)]]),
 							_: 1
 						}, 8, ["loading"])])
 					])]),
 					_: 1
 				}, 8, ["show"])
-			])) : p.value ? (b(), i("p", ua, D(p.value), 1)) : r("", !0);
+			])) : _.value ? (x(), i("p", Ea, k(_.value), 1)) : r("", !0);
 		};
 	}
 });
-function fa(e, t) {
+function Oa(e, t) {
 	return l({ setup: (n, { attrs: r }) => () => p(t, {
 		...r,
 		client: e.client,
@@ -4560,8 +4713,8 @@ function fa(e, t) {
 }
 //#endregion
 //#region resources/js/registrations/dispatch-board.ts
-function pa(e) {
-	let t = fa(e, Jt), n = [
+function ka(e) {
+	let t = Oa(e, En), n = [
 		{
 			id: "dispatch-board",
 			path: "dispatch-board",
@@ -4584,21 +4737,21 @@ function pa(e) {
 		{
 			id: "trip-create",
 			path: "trips/create",
-			component: cr,
+			component: mr,
 			ability: "lr-receipts:manage-trips",
 			title: "New Trip"
 		},
 		{
 			id: "trip-edit",
 			path: "trips/:id/edit",
-			component: cr,
+			component: mr,
 			ability: "lr-receipts:manage-trips",
 			title: "Edit Trip"
 		},
 		{
 			id: "trip-detail",
 			path: "trips/:id",
-			component: da,
+			component: Da,
 			ability: "lr-receipts:view-dispatch-board",
 			title: "Trip Detail"
 		}
@@ -4616,7 +4769,7 @@ function pa(e) {
 		id: t.id,
 		module: "lr-receipts",
 		path: t.path,
-		component: fa(e, t.component),
+		component: Oa(e, t.component),
 		meta: {
 			ability: t.ability,
 			title: t.title
@@ -4626,6 +4779,6 @@ function pa(e) {
 //#endregion
 //#region resources/js/init.ts
 window.InvoiceShelf.booting((e, t, n) => {
-	n.addMessages({ en: z }), pa(n);
+	n.addMessages({ en: V }), ka(n);
 });
 //#endregion

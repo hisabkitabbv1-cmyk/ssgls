@@ -23,13 +23,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import BoardStageButtons from './BoardStageButtons.vue'
 import TransportCard from './TransportCard.vue'
 import type { BoardStatus, DispatchCard } from '../types/transport'
-const props = defineProps<{ cards: DispatchCard[] }>()
-const emit = defineEmits<{ 'open-trip': [card: DispatchCard] }>()
-const activeKey = ref<BoardStatus | ''>('BOOKED')
+const props = defineProps<{ cards: DispatchCard[], initialStage?: BoardStatus }>()
+const emit = defineEmits<{ 'open-trip': [card: DispatchCard], 'stage-change': [stage: BoardStatus] }>()
+const activeKey = ref<BoardStatus>(props.initialStage || 'BOOKED')
+watch(activeKey, (stage) => emit('stage-change', stage))
 const groups = computed(() => [
   { key: 'BOOKED' as const, label: 'Booked', cards: props.cards.filter((card) => card.board_status === 'BOOKED') },
   { key: 'IN_TRANSIT' as const, label: 'In Transit', cards: props.cards.filter((card) => card.board_status === 'IN_TRANSIT') },

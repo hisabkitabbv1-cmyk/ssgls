@@ -19,7 +19,7 @@
     <p v-if="error" class="rounded bg-alert-error-bg p-3 text-sm text-alert-error-text">{{ error }}</p>
     <template v-if="view === 'board'">
       <BaseCard v-if="loading"><p class="text-sm text-muted">Loading outstanding work…</p></BaseCard>
-      <DispatchBoard v-else :cards="cards" @open-trip="openCardTrip" />
+      <DispatchBoard v-else :cards="cards" :initial-stage="boardStage" @stage-change="boardStage = $event" @open-trip="openCardTrip" />
       <div class="flex items-center justify-between text-sm text-muted"><span>{{ meta.total }} LRs</span><div class="flex gap-2"><BaseButton variant="primary-outline" :disabled="meta.current_page <= 1" @click="load(meta.current_page - 1)">Previous</BaseButton><BaseButton variant="primary-outline" :disabled="meta.current_page >= meta.last_page" @click="load(meta.current_page + 1)">Next</BaseButton></div></div>
     </template>
     <div v-else class="space-y-3">
@@ -28,6 +28,7 @@
         ref="listTableRef"
         :data="fetchList"
         :columns="listColumns"
+        :row-to="cardTripLocation"
         :selected-count="selectedLrIds.length"
         :placeholder-count="7"
         :sort-by="initialSort.fieldName"
@@ -121,6 +122,10 @@ for (const key of Object.keys(filters) as Array<keyof typeof filters>) {
   if (typeof initialQuery[key] === 'string') filters[key] = initialQuery[key]
 }
 const states = ['BOOKED', 'IN_TRANSIT', 'DELIVERED', 'SETTLED'].map((id) => ({ id, label: id.replaceAll('_', ' ') }))
+const initialBoardStage = ['BOOKED', 'IN_TRANSIT', 'DELIVERED', 'SETTLED'].includes(String(initialQuery.stage))
+  ? initialQuery.stage as BoardStatus
+  : 'BOOKED'
+const boardStage = ref<BoardStatus>(initialBoardStage)
 const listStage = computed<BoardStatus | ''>(() => (['BOOKED', 'IN_TRANSIT', 'DELIVERED', 'SETTLED'].includes(filters.dispatch_status) ? filters.dispatch_status as BoardStatus : ''))
 const podStates = ['MISSING', 'PENDING', 'APPROVED', 'REJECTED'].map((id) => ({ id, label: id }))
 const listColumns: TableColumn[] = [
@@ -184,10 +189,11 @@ function selectMobileStage(status: BoardStatus | ''): void {
   refresh()
 }
 function reset(): void { Object.assign(filters, blankFilters()); refresh() }
-async function openTrip(id: number, lrId?: number): Promise<void> {
+function tripRouteLocation(id: number, lrId?: number) {
   const query: Record<string, string | undefined> = {
     ...periodRouteQuery(props.period),
     view: view.value,
+    stage: view.value === 'board' ? boardStage.value : undefined,
     page: String(meta.current_page || initialPage),
     orderByField: listSort.fieldName || undefined,
     order: listSort.order || undefined,
@@ -195,15 +201,22 @@ async function openTrip(id: number, lrId?: number): Promise<void> {
   for (const [key, value] of Object.entries(filters)) {
     if (value) query[key] = value
   }
-  await router.replace({ query })
-  await router.push({
+  const dispatchReturn = router.resolve({ path: router.currentRoute.value.path, query }).fullPath
+  return {
     path: `/admin/modules/lr-receipts/trips/${id}`,
-    query: { from_dispatch: '1', dispatch_return: router.currentRoute.value.fullPath, lr: lrId ? String(lrId) : undefined },
-  })
+    query: { from_dispatch: '1', dispatch_return: dispatchReturn, lr: lrId ? String(lrId) : undefined },
+  }
+}
+function cardTripLocation(card: DispatchCard) {
+  const trip = card.current_trip || card.associated_trip
+  return trip ? tripRouteLocation(trip.id, card.id) : null
+}
+function openTrip(id: number, lrId?: number): void {
+  void router.push(tripRouteLocation(id, lrId))
 }
 function openCardTrip(card: DispatchCard): void {
   const trip = card.current_trip || card.associated_trip
-  if (trip) void openTrip(trip.id, card.id)
+  if (trip) openTrip(trip.id, card.id)
 }
 watch(() => props.showFilters, (visible, wasVisible) => {
   if (wasVisible && !visible) reset()

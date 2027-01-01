@@ -11,15 +11,19 @@ class TripResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $canViewCosts = $request->user()?->can(Registry::abilityId(Abilities::SLUG, Abilities::VIEW_TRANSPORT_COSTS));
+        $user = $request->user();
+        $canViewCosts = (bool) $user?->can(Registry::abilityId(Abilities::SLUG, Abilities::VIEW_TRANSPORT_COSTS));
+        $canViewTracking = (bool) $user?->can(Registry::abilityId(Abilities::SLUG, Abilities::VIEW_TRANSPORT_TRACKING));
 
         return [
             'id' => $this->id,
             'trip_number' => $this->trip_number,
             'hisabkitabb_available' => collect([Abilities::VIEW_TRANSPORT_REVENUE, Abilities::VIEW_TRANSPORT_COSTS, Abilities::VIEW_TRANSPORT_PROFITABILITY])
-                ->contains(fn (string $ability): bool => $request->user()?->can(Registry::abilityId(Abilities::SLUG, $ability))),
-            'can_view_tracking' => (bool) $request->user()?->can(Registry::abilityId(Abilities::SLUG, Abilities::VIEW_TRANSPORT_TRACKING)),
+                ->contains(fn (string $ability): bool => (bool) $user?->can(Registry::abilityId(Abilities::SLUG, $ability))),
+            'can_view_tracking' => $canViewTracking,
             'status' => $this->status,
+            'tracking_status' => $canViewTracking ? $this->tracking_status : null,
+            'route' => $this->whenLoaded('legs', fn (): array => $this->resolveRoute()),
             'vehicle_id' => $this->vehicle_id,
             'vehicle_registration_number' => $this->vehicle_registration_number,
             'vehicle_type' => $this->vehicle_type,
@@ -54,6 +58,24 @@ class TripResource extends JsonResource
                 'expense_date' => $expense->expense_date,
                 'notes' => $expense->notes,
             ])),
+        ];
+    }
+
+    /** @return array{from: ?string, to: ?string} */
+    private function resolveRoute(): array
+    {
+        $legs = ($this->relationLoaded('activeLegs') && $this->activeLegs->isNotEmpty())
+            ? $this->activeLegs
+            : $this->legs;
+        $ordered = $legs->sortBy('id')->values();
+        $firstStation = fn ($leg): ?string => $leg->from_name
+            ?: ($leg->lr?->tr_from_name ?: ($leg->lr?->relationLoaded('items') ? $leg->lr->items->first()?->tr_from_name : null));
+        $lastStation = fn ($leg): ?string => $leg->to_name
+            ?: ($leg->lr?->tr_to_name ?: ($leg->lr?->relationLoaded('items') ? $leg->lr->items->first()?->tr_to_name : null));
+
+        return [
+            'from' => $ordered->map($firstStation)->filter()->first() ?: $this->origin_name,
+            'to' => $ordered->reverse()->map($lastStation)->filter()->first(),
         ];
     }
 }

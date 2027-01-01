@@ -79,12 +79,12 @@ const TRANSPORT_PREFERRED_LINKS = [
   '/admin/dashboard',
   '/admin/invoice-receipts',
   '/admin/lr-receipts',
-  '/admin/lorry-receipts',
+  '/admin/modules/lr-receipts/dispatch-board',
 ]
 const MOBILE_TAB_LABELS: Record<string, string> = {
   '/admin/invoice-receipts': 'Invoice',
   '/admin/lr-receipts': 'LR',
-  '/admin/lorry-receipts': 'Lorry',
+  '/admin/modules/lr-receipts/dispatch-board': 'Trips',
   // The Sales and Purchases groups both contain a "Payments" entry, which the
   // duplicate-name logic below would shorten to the group name ("Sales"); the
   // tab should say "Payments".

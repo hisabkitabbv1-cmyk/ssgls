@@ -23,67 +23,131 @@
         </template>
       </BasePageHeader>
 
-      <TripTrackingPanel
-        v-if="trackingSelected"
-        :trip="trip"
-        :tracking="tracking"
-        :loading="trackingLoading"
-        :error="trackingError"
-        :can-edit="canEditTrip"
-        @refresh="loadTracking"
-        @edit-tracking="editTracking"
-      />
-      <BaseCard v-else-if="!financeSelected && selectedCard" class="mt-4">
-        <h2 class="mb-4 font-semibold text-section text-heading">Transport Details</h2>
-        <dl class="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
-          <div><dt class="text-subtle">LR Number</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.number }}</dd></div>
-          <div><dt class="text-subtle">Trip Number</dt><dd class="mt-1 font-medium text-heading">{{ trip.trip_number }}</dd></div>
-          <div><dt class="text-subtle">Consignor</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.consignor || '-' }}</dd></div>
-          <div><dt class="text-subtle">LR Date</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.date?.slice(0, 10) || '-' }}</dd></div>
-          <div><dt class="text-subtle">Truck Number</dt><dd class="mt-1 font-medium text-heading">{{ trip.vehicle_registration_number || '-' }}</dd></div>
-          <div><dt class="text-subtle">Consignee</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.consignee || '-' }}</dd></div>
-          <div><dt class="text-subtle">From Station</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.from }}</dd></div>
-          <div><dt class="text-subtle">To Station</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.to }}</dd></div>
-          <div><dt class="text-subtle">Driver</dt><dd class="mt-1 font-medium text-heading">{{ trip.driver_name || '-' }}</dd></div>
-        </dl>
-      </BaseCard>
-      <BaseCard v-else-if="!financeSelected && !trackingSelected" class="mt-4"><p class="text-sm text-muted">No LRs are currently assigned to this Trip.</p></BaseCard>
-
-      <TripFinanceActions
-        v-if="financeSelected"
-        :lr-number="selectedCard?.number || null"
-        :unbilled-count="unbilledLrs.length"
-        :can-create-invoice="canCreateInvoice"
-        :can-edit-lorry="canEditLorry"
-        :can-edit-lr="canEditLr"
-        @create-invoice="createInvoiceReceipt"
-        @edit-lorry="editLorryReceipt"
-        @edit-lr="editLr"
-      />
-
-      <p v-if="error" class="mt-4 rounded bg-alert-error-bg p-3 text-sm text-alert-error-text">{{ error }}</p>
-      <div v-if="financeSelected" class="mt-4">
-        <BaseCard v-if="financeError">
-          <p class="text-sm text-alert-error-text">{{ financeError }}</p>
-          <BaseButton variant="white" size="sm" class="mt-3" @click="loadFinance">Retry</BaseButton>
+      <template v-if="isStackedView">
+        <BaseCard class="mt-4">
+          <h2 class="mb-4 font-semibold text-section text-heading">Transport Details</h2>
+          <dl class="grid grid-cols-2 gap-4 text-sm">
+            <div><dt class="text-subtle">From</dt><dd class="mt-1 font-medium text-heading">{{ mobileFrom }}</dd></div>
+            <div><dt class="text-subtle">To</dt><dd class="mt-1 font-medium text-heading">{{ mobileTo }}</dd></div>
+            <div class="col-span-2"><dt class="text-subtle">LR Number</dt><dd class="mt-1 font-medium text-heading">{{ mobileLrNumbers }}</dd></div>
+          </dl>
         </BaseCard>
-        <BaseCard v-else-if="financeLoading && !finance" class="flex justify-center py-12"><BaseSpinner class="size-7 text-subtle" /></BaseCard>
-        <BasePdfPreview
-          v-else-if="finance"
-          :key="`finance-${financeRevision}`"
-          :src="`/api/v1/lr-receipts/trips/${trip.id}/finance-report`"
-          :title="`Trip Finance Report - ${trip.trip_number}.pdf`"
+
+        <TripTrackingPanel
+          v-if="trip.can_view_tracking"
+          :trip="trip"
+          :tracking="tracking"
+          :loading="trackingLoading"
+          :error="trackingError"
+          :can-edit="canEditTrip"
+          @refresh="loadTracking"
+          @edit-tracking="editTracking"
         />
-        <BaseCard v-else><p class="text-sm text-muted">Financial details are not available.</p></BaseCard>
-      </div>
-      <div v-else-if="!trackingSelected && selectedCard" class="mt-4">
-        <BasePdfPreview v-if="selectedCard.pdf_url" :key="selectedCard.id" :src="selectedCard.pdf_url" :title="`LR Receipt - ${selectedCard.number}.pdf`" />
-        <BaseCard v-else><p class="text-sm text-muted">No LR Receipt PDF is available.</p></BaseCard>
-      </div>
+
+        <template v-if="trip.hisabkitabb_available">
+          <TripFinanceActions
+            :lr-number="selectedCard?.number || null"
+            :unbilled-count="unbilledLrs.length"
+            :can-create-invoice="canCreateInvoice"
+            :can-edit-lorry="canEditLorry"
+            :can-edit-lr="canEditLr"
+            @create-invoice="createInvoiceReceipt"
+            @edit-lorry="editLorryReceipt"
+            @edit-lr="editLr"
+          />
+
+          <div class="mt-4">
+            <BaseCard v-if="financeError">
+              <p class="text-sm text-alert-error-text">{{ financeError }}</p>
+              <BaseButton variant="white" size="sm" class="mt-3" @click="loadFinance">Retry</BaseButton>
+            </BaseCard>
+            <BaseCard v-else-if="financeLoading && !finance" class="flex justify-center py-12"><BaseSpinner class="size-7 text-subtle" /></BaseCard>
+            <BasePdfPreview
+              v-else-if="finance"
+              :key="`stacked-finance-${financeRevision}`"
+              :src="`/api/v1/lr-receipts/trips/${trip.id}/finance-report`"
+              :title="`Trip Finance Report - ${trip.trip_number}.pdf`"
+            />
+          </div>
+        </template>
+
+        <p v-if="error" class="mt-4 rounded bg-alert-error-bg p-3 text-sm text-alert-error-text">{{ error }}</p>
+
+        <div v-if="cards.length" class="mt-4 space-y-4">
+          <div v-for="card in cards" :key="`stacked-lr-${card.id}`">
+            <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-subtle">
+              LR #{{ card.number }} · {{ card.from }} → {{ card.to }}
+            </p>
+            <BasePdfPreview v-if="card.pdf_url" :src="card.pdf_url" :title="`LR Receipt - ${card.number}.pdf`" />
+            <BaseCard v-else><p class="text-sm text-muted">No LR Receipt PDF is available for {{ card.number }}.</p></BaseCard>
+          </div>
+        </div>
+        <BaseCard v-else class="mt-4"><p class="text-sm text-muted">No LRs are currently assigned to this Trip.</p></BaseCard>
+      </template>
+
+      <template v-else>
+        <TripTrackingPanel
+          v-if="trackingSelected"
+          :trip="trip"
+          :tracking="tracking"
+          :loading="trackingLoading"
+          :error="trackingError"
+          :can-edit="canEditTrip"
+          @refresh="loadTracking"
+          @edit-tracking="editTracking"
+        />
+        <BaseCard v-else-if="!financeSelected && selectedCard" class="mt-4">
+          <h2 class="mb-4 font-semibold text-section text-heading">Transport Details</h2>
+          <dl class="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+            <div><dt class="text-subtle">LR Number</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.number }}</dd></div>
+            <div><dt class="text-subtle">Trip Number</dt><dd class="mt-1 font-medium text-heading">{{ trip.trip_number }}</dd></div>
+            <div><dt class="text-subtle">Consignor</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.consignor || '-' }}</dd></div>
+            <div><dt class="text-subtle">LR Date</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.date?.slice(0, 10) || '-' }}</dd></div>
+            <div><dt class="text-subtle">Truck Number</dt><dd class="mt-1 font-medium text-heading">{{ trip.vehicle_registration_number || '-' }}</dd></div>
+            <div><dt class="text-subtle">Consignee</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.consignee || '-' }}</dd></div>
+            <div><dt class="text-subtle">From Station</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.from }}</dd></div>
+            <div><dt class="text-subtle">To Station</dt><dd class="mt-1 font-medium text-heading">{{ selectedCard.to }}</dd></div>
+            <div><dt class="text-subtle">Driver</dt><dd class="mt-1 font-medium text-heading">{{ trip.driver_name || '-' }}</dd></div>
+          </dl>
+        </BaseCard>
+        <BaseCard v-else-if="!financeSelected && !trackingSelected" class="mt-4"><p class="text-sm text-muted">No LRs are currently assigned to this Trip.</p></BaseCard>
+
+        <TripFinanceActions
+          v-if="financeSelected"
+          :lr-number="selectedCard?.number || null"
+          :unbilled-count="unbilledLrs.length"
+          :can-create-invoice="canCreateInvoice"
+          :can-edit-lorry="canEditLorry"
+          :can-edit-lr="canEditLr"
+          @create-invoice="createInvoiceReceipt"
+          @edit-lorry="editLorryReceipt"
+          @edit-lr="editLr"
+        />
+
+        <p v-if="error" class="mt-4 rounded bg-alert-error-bg p-3 text-sm text-alert-error-text">{{ error }}</p>
+        <div v-if="financeSelected" class="mt-4">
+          <BaseCard v-if="financeError">
+            <p class="text-sm text-alert-error-text">{{ financeError }}</p>
+            <BaseButton variant="white" size="sm" class="mt-3" @click="loadFinance">Retry</BaseButton>
+          </BaseCard>
+          <BaseCard v-else-if="financeLoading && !finance" class="flex justify-center py-12"><BaseSpinner class="size-7 text-subtle" /></BaseCard>
+          <BasePdfPreview
+            v-else-if="finance"
+            :key="`finance-${financeRevision}`"
+            :src="`/api/v1/lr-receipts/trips/${trip.id}/finance-report`"
+            :title="`Trip Finance Report - ${trip.trip_number}.pdf`"
+          />
+          <BaseCard v-else><p class="text-sm text-muted">Financial details are not available.</p></BaseCard>
+        </div>
+        <div v-else-if="!trackingSelected && selectedCard" class="mt-4">
+          <BasePdfPreview v-if="selectedCard.pdf_url" :key="selectedCard.id" :src="selectedCard.pdf_url" :title="`LR Receipt - ${selectedCard.number}.pdf`" />
+          <BaseCard v-else><p class="text-sm text-muted">No LR Receipt PDF is available.</p></BaseCard>
+        </div>
+      </template>
 
       <BaseActionBar>
-        <BaseButton v-if="!financeSelected && canEditTrip" variant="primary" class="flex-1" @click="editTrip">Edit Trip</BaseButton>
-        <BaseButton v-else-if="financeSelected && trip.status === 'DISPATCHED'" variant="primary" class="flex-1" @click="openComplete">Complete Trip</BaseButton>
+        <BaseButton v-if="canEditTrip && (isStackedView || !financeSelected)" variant="primary" class="flex-1" @click="editTrip">Edit Trip</BaseButton>
+        <BaseButton v-if="trip.status === 'DISPATCHED' && (isStackedView || financeSelected)" variant="primary" class="flex-1" @click="openComplete">Complete Trip</BaseButton>
         <TripActionsDropdown :trip-number="trip.trip_number" :can-add-lrs="['PLANNED', 'DISPATCHED'].includes(trip.status)" :can-deliver="!!selectedCard && canDeliver(selectedCard)" :lr-pdf-url="selectedCard?.pdf_url" :invoice-pdf-url="selectedInvoice?.pdf_url" :pod-download-url="selectedCard?.pod_download_url" :finance="finance" @add-lrs="addLrsModal = true" @deliver="selectedCard && openDelivery(selectedCard)" @download="download" />
       </BaseActionBar>
     </BasePage>
@@ -126,7 +190,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { AxiosInstance } from 'axios'
 import type { Router } from 'vue-router'
 import { transportApi } from '../api/transport'
@@ -146,6 +210,13 @@ import { tripReturnQuery } from '../../../../../resources/scripts/utils/lr-retur
 
 const props = defineProps<{ id: string | number, client: AxiosInstance, router: Router, notify: Notify }>()
 const { isPhone } = useBreakpoints()
+const stackedMedia = typeof window !== 'undefined' ? window.matchMedia('(max-width: 1279.98px)') : null
+const isStackedView = ref(stackedMedia?.matches ?? false)
+function updateStackedView(event: MediaQueryListEvent): void {
+  isStackedView.value = event.matches
+}
+stackedMedia?.addEventListener('change', updateStackedView)
+onBeforeUnmount(() => stackedMedia?.removeEventListener('change', updateStackedView))
 const trip = ref<Trip | null>(null), cards = ref<DispatchCard[]>([]), error = ref('')
 const addLrsModal = ref(false)
 const deliveryModal = ref(false), deliveryLeg = ref<JourneyLeg>()
@@ -180,6 +251,9 @@ const canCreateInvoice = computed(() => unbilledLrs.value.length > 0 && !!financ
 const canEditLorry = computed(() => !!finance.value?.supplier && !!finance.value.permissions.edit_lorry_receipt)
 const canEditLr = computed(() => !!selectedCard.value && !!finance.value?.permissions.edit_lr_receipt)
 const canEditTrip = computed(() => ['PLANNED', 'DISPATCHED'].includes(trip.value?.status || ''))
+const mobileFrom = computed(() => tracking.value?.from || cards.value.find((card) => card.from)?.from || '-')
+const mobileTo = computed(() => tracking.value?.to || [...cards.value].reverse().find((card) => card.to)?.to || '-')
+const mobileLrNumbers = computed(() => cards.value.map((card) => card.number).join(', ') || '-')
 
 async function load(): Promise<void> {
   try {

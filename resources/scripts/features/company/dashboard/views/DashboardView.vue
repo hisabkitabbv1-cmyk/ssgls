@@ -10,6 +10,7 @@ import { ABILITIES } from '@/scripts/config/abilities'
 import { formatPeriodRange, periodParams, yearPresets } from '@/scripts/utils/period'
 import ReceivablesHero from '../components/ReceivablesHero.vue'
 import PayablesCard from '../components/PayablesCard.vue'
+import LiveTrackCard from '../components/LiveTrackCard.vue'
 import DashboardChart from '../components/DashboardChart.vue'
 import DashboardTable from '../components/DashboardTable.vue'
 import SendInvoiceModal from '@/scripts/features/company/invoices/components/SendInvoiceModal.vue'
@@ -147,6 +148,7 @@ onMounted(() => {
         </div>
 
         <PayablesCard v-if="userStore.hasAbilities('view-bill')" />
+        <LiveTrackCard />
         <DashboardChart />
         <DashboardTable />
       </template>

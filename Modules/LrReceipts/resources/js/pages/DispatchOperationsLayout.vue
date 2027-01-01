@@ -3,7 +3,12 @@
     <BasePageHeader title="Trips" phone-actions="inline">
       <template #actions>
         <BasePeriodPicker v-model="period" :presets="dispatchPeriodPresets" :summary="periodSummary" />
-        <BaseButton @click="router.push('/admin/modules/lr-receipts/trips/create')">New Trip</BaseButton>
+        <BaseButton @click="router.push('/admin/modules/lr-receipts/trips/create')">
+          <template #left="slotProps">
+            <BaseIcon name="PlusIcon" :class="slotProps.class" />
+          </template>
+          New Trip
+        </BaseButton>
       </template>
     </BasePageHeader>
     <p class="-mt-3 text-sm text-muted">Every LR in Sight. Every Action on Time.</p>
@@ -23,7 +28,7 @@
         </button>
       </nav>
       <div v-if="activeSection === 'board'" class="flex shrink-0 flex-wrap gap-2 pb-2">
-        <BaseButton variant="primary-outline" size="sm" @click="view = view === 'board' ? 'list' : 'board'">{{ view === 'board' ? 'List View' : 'Board View' }}</BaseButton>
+        <BaseButton v-if="!isPhone" variant="primary-outline" size="sm" @click="view = view === 'board' ? 'list' : 'board'">{{ view === 'board' ? 'List View' : 'Board View' }}</BaseButton>
         <BaseButton variant="primary-outline" size="sm" :aria-expanded="showFilters" @click="showFilters = !showFilters">
           Filter
           <template #right="slotProps"><BaseIcon :name="showFilters ? 'XMarkIcon' : 'FunnelIcon'" :class="slotProps.class" /></template>
@@ -37,7 +42,7 @@
       :router="router"
       :notify="notify"
       :period="period"
-      :view="view"
+      :view="isPhone ? 'board' : view"
       :show-filters="showFilters"
       @period-resolved="resolvedPeriod = $event"
     />
@@ -66,12 +71,14 @@ import DispatchOperationsPage from './DispatchOperationsPage.vue'
 import TripsIndexPage from './TripsIndexPage.vue'
 import PodCenterPage from './PodCenterPage.vue'
 import type { Notify } from '../support/page'
+import { useBreakpoints } from '../../../../../resources/scripts/composables/use-breakpoints'
 import { dispatchPeriodPresets, dispatchPeriodValue, formatPeriodSummary, periodRouteQuery, readStoredPeriod, saveStoredPeriod } from '../support/period'
 import type { PeriodValue, ResolvedPeriod } from '../support/period'
 
 type Section = 'board' | 'trips' | 'pod'
 
 const props = defineProps<{ client: AxiosInstance, router: Router, notify: Notify }>()
+const { isPhone } = useBreakpoints()
 const client = props.client, router = props.router, notify = props.notify
 const sections = [
   { id: 'board', label: 'Trip Board', path: '/admin/modules/lr-receipts/dispatch-board' },

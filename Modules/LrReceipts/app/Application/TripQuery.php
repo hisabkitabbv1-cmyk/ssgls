@@ -19,7 +19,15 @@ class TripQuery
 
     public function paginate(int $companyId, array $filters, ?ReportingPeriod $period = null): LengthAwarePaginator
     {
-        $query = Trip::query()->forCompany($companyId)->with(['vehicle', 'driverProfile', 'selectedDevice', 'lorryReceipt.challanBill'])
+        $query = Trip::query()->forCompany($companyId)->with([
+            'vehicle',
+            'driverProfile',
+            'selectedDevice',
+            'lorryReceipt.challanBill',
+            'legs.lr.items',
+            'activeLegs.lr.items',
+            'trackingAssignments' => fn ($query) => $query->active()->with('device'),
+        ])
             ->withCount(['legs', 'activeLegs', 'stops']);
         if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);

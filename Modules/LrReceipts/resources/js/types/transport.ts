@@ -111,6 +111,8 @@ export interface Trip {
   lorry_receipt_id: number | null
   lorry_receipt_number?: string | null
   transporter_document_status: string
+  tracking_status?: string | null
+  route?: { from: string | null, to: string | null } | null
   stops: TripStop[]
   legs_count?: number
   active_legs_count?: number

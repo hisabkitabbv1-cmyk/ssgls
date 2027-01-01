@@ -413,6 +413,57 @@ class TrackingQueryService
         return $summary;
     }
 
+    /**
+     * Resolve Traccar statuses for paginated Trips that have tracking registered
+     * (either an active tracking assignment or a registered device on an open Trip).
+     *
+     * @param  iterable<int, Trip>  $trips
+     * @return array<int, string>
+     */
+    public function trackingStatusesForTrips(iterable $trips): array
+    {
+        $tripList = collect($trips);
+        $hasActiveAssignment = $tripList->contains(function (Trip $trip): bool {
+            $assignment = $trip->relationLoaded('trackingAssignments')
+                ? $trip->trackingAssignments->first()
+                : null;
+
+            return $assignment !== null && $assignment->device !== null;
+        });
+
+        $positions = collect();
+        if ($hasActiveAssignment) {
+            try {
+                $positions = collect($this->traccar->latestPositions())
+                    ->filter(fn (array $position): bool => isset($position['deviceId']))
+                    ->keyBy(fn (array $position): int => (int) $position['deviceId']);
+            } catch (TraccarException $exception) {
+                report($exception);
+            }
+        }
+
+        $statuses = [];
+        foreach ($tripList as $trip) {
+            $assignment = $trip->relationLoaded('trackingAssignments')
+                ? $trip->trackingAssignments->first()
+                : null;
+            $assignmentDevice = $assignment?->device;
+
+            if ($assignmentDevice !== null) {
+                $rawPosition = $positions->get((int) $assignmentDevice->traccar_device_id);
+                $position = is_array($rawPosition) ? $this->position($rawPosition) : null;
+                $statuses[(int) $trip->id] = $this->status($position);
+                continue;
+            }
+
+            if (in_array($trip->status, [Trip::PLANNED, Trip::DISPATCHED], true) && $trip->selected_device_id !== null) {
+                $statuses[(int) $trip->id] = 'WAITING';
+            }
+        }
+
+        return $statuses;
+    }
+
     /** @return array<string, mixed> */
     public function tripTracking(Trip $trip): array
     {
